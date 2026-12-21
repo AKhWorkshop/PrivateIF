@@ -105,8 +105,8 @@ function setup(){G=null;const c=S.cfg;
     <label><span>وقت النقاش</span><span class="step"><button id="tdn">−</button><b id="tv">${c.talk/60}</b><button id="tup">+</button></span></label>
   </div>
   <p class="err" id="err"></p>
-  <button class="btn go" id="go">وزّع الأدوار على جوال واحد</button><button class="btn" id="onl">العب أونلاين (كل واحد بجواله)</button>`);
-  $('#onl').onclick=mOnline;
+  <button class="btn go" id="go">وزّع الأدوار</button><button class="btn ghost" id="mb">رجوع</button>`);
+  $('#mb').onclick=mMenu;
   const nm=$('#names');
   const draw=()=>{nm.innerHTML=S.names.map((v,i)=>`<div class="n"><input id="p${i}" maxlength="14" placeholder="لاعب ${i+1}" value="${esc(v)}"><button data-x="${i}" aria-label="احذف">×</button></div>`).join('');
     nm.querySelectorAll('input').forEach((el,i)=>el.oninput=()=>{S.names[i]=el.value;save()})};
@@ -196,8 +196,13 @@ function win(){const a=alive(),m=a.filter(x=>x.role==='mafia').length,t=a.length
 /* ---------- online: each player on their own phone, the app is the narrator. The host's phone runs the game. ---------- */
 const MOPTS={game:'mafia',title:'مافيا الليل',min:4,max:16,accent:'var(--blood)',onAccent:'#fff',
   note:'الأدوار توصل كل واحد على جواله بالسر، والليل والتصويت من الجوال. تكلموا بمكالمة أو وأنتم قاعدين.',
-  ready:n=>n+' لاعبين · '+mCount(n)+' مافيا',start:mStart,back:()=>{}};
-function mOnline(){PIFOnline.open(MOPTS)}
+  ready:n=>n+' لاعبين · '+mCount(n)+' مافيا',start:mStart,back:()=>mMenu()};
+function mMenu(){G=null;view('');PIFOnline.menu({title:'مافيا الليل',sub:'المافيا بينكم. اكشفوهم قبل لا يخلصون عليكم.',net:MOPTS,
+  local:'وزّع الأدوار على جوال واحد',localSub:'جوال واحد في نص القعدة، وهو الراوي',onLocal:setup,onSettings:done=>{setup();setOnly(done)}})}
+/* the settings screen: the same page as setup() without the players and the start button */
+function setOnly(done){['#names','#add','#go','#err','#mb'].forEach(q=>{const e=$(q);if(e)e.hidden=true});app.querySelectorAll('.sub').forEach(e=>e.hidden=true);
+  app.querySelector('h1').textContent='الإعدادات';const b=document.createElement('button');b.className='btn go';b.textContent='تم';b.onclick=done;app.querySelector('.fade').appendChild(b)}
+
 function mCount(n){const c=S.cfg.mafia;return c*2<n?c:autoMafia(n)}
 let NET=null,mSaid='',mTick=null;
 function mStart(net){NET=net;
@@ -254,8 +259,8 @@ function mStart(net){NET=net;
     if(M.ph==='vote'&&live().every(j=>M.votes[j]!=null))return count();
     if(!win())push()});
   deal()}
-function mEnd(t){clearInterval(mTick);NET=null;G=null;view(`<h1>انتهت اللعبة</h1><p class="sub">${esc(t)}</p><button class="btn go" id="b">رجوع</button>`);$('#b').onclick=setup}
-function mQuit(){if(NET)NET.leave();NET=null;G=null;clearInterval(mTick);setup()}
+function mEnd(t){clearInterval(mTick);NET=null;G=null;view(`<h1>انتهت اللعبة</h1><p class="sub">${esc(t)}</p><button class="btn go" id="b">رجوع</button>`);$('#b').onclick=mMenu}
+function mQuit(){if(NET)NET.leave();NET=null;G=null;clearInterval(mTick);mMenu()}
 function mDraw(v){if(!NET)return;clearInterval(mTick);
   G={day:v.day,p:v.pub};if(v.say&&v.say!==mSaid){mSaid=v.say;speak(v.say)}
   const deadNote=v.me?'':'<p class="sub">طلعت من اللعبة. تقدر تتابع بس.</p>';
@@ -307,7 +312,7 @@ function mDraw(v){if(!NET)return;clearInterval(mTick);
     view(`<h1>${v.mafiaWin?'فازت المافيا':'فاز المواطنين'}</h1><div class="card" style="text-align:start">${v.roles.map(x=>`<div class="row" style="align-items:center"><span>${esc(x.name)}${x.alive?'':' ✝'}</span><span class="role ${x.role}" style="font-size:17px;text-align:end">${ROLE[x.role]}</span></div>`).join('')}</div>
       ${v.host?'<button class="btn go" id="again">جولة جديدة بنفس اللاعبين</button>':'<p class="sub">ننتظر المضيف</p>'}<button class="btn ghost" id="out">اطلع</button>`,v.mafiaWin?'':'day');
     if(v.host)$('#again').onclick=()=>NET.toHost({again:1});$('#out').onclick=mQuit}}
-setup();PIFOnline.fromLink(MOPTS);
+if(!PIFOnline.fromLink(MOPTS))mMenu();
 </script>
 </body>
 </html>

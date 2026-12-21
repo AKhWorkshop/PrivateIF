@@ -14,7 +14,7 @@
   --font:"Tajawal","Segoe UI",Tahoma,sans-serif;
   padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 }
-*{box-sizing:border-box}
+*{box-sizing:border-box}[hidden]{display:none!important}
 html,body{min-height:100%}
 body{margin:0;background:radial-gradient(900px 500px at 50% -15%,#2d2412,var(--bg));color:var(--ink);font-family:var(--font);-webkit-tap-highlight-color:transparent}
 button,input{font:inherit;color:inherit}
@@ -113,8 +113,8 @@ function setup(){G=null;
   <div class="set"><label><span>عدد الأسئلة</span></label><div class="chips" id="rn">${[5,8,10,15].map(n=>`<button data-n="${n}" aria-pressed="${S.rounds===n}">${n}</button>`).join('')}</div>
   <label><span>الأقسام</span></label><div class="chips" id="cats">${CATS.map(c=>`<button data-c="${c}" aria-pressed="${S.cats.includes(c)}">${c}</button>`).join('')}</div></div>
   <p class="sub">تختار الجواب الصح: ${POINT_TRUTH} نقاط · كل واحد ينخدع بكذبتك: نقطة</p>
-  <p class="err" id="err"></p><button class="btn go" id="go">ابدأ على جوال واحد</button><button class="btn" id="onl">العب أونلاين (كل واحد بجواله)</button>`);
-  $('#onl').onclick=kOnline;
+  <p class="err" id="err"></p><button class="btn go" id="go">ابدأ</button><button class="btn ghost" id="mb">رجوع</button>`);
+  $('#mb').onclick=kMenu;
   const nm=$('#names');
   const draw=()=>{nm.innerHTML=S.names.map((v,i)=>`<div class="n"><input id="p${i}" maxlength="14" placeholder="لاعب ${i+1}" value="${esc(v)}"><button data-x="${i}" aria-label="احذف">×</button></div>`).join('');
     nm.querySelectorAll('input').forEach((el,i)=>el.oninput=()=>{S.names[i]=el.value;save()})};
@@ -167,8 +167,13 @@ function final(){const ps=[...G.p].sort((a,b)=>b.score-a.score),top=ps.filter(p=
 /* ---------- online: each player on their own phone. The host's phone runs the game. ---------- */
 const KOPTS={game:'kalak',title:'كذبة القعدة',min:3,max:10,accent:'var(--sun)',onAccent:'#1b1505',
   note:'كل واحد يكتب كذبته ويختار الجواب من جواله. افتح غرفة وأرسل الرابط لربعك.',
-  ready:n=>`${n} لاعبين · ${S.rounds} أسئلة`,start:kStart,back:()=>{}};
-function kOnline(){PIFOnline.open(KOPTS)}
+  ready:n=>`${n} لاعبين · ${S.rounds} أسئلة`,start:kStart,back:()=>kMenu()};
+function kMenu(){G=null;view('');PIFOnline.menu({title:'كذبة القعدة',sub:'اكتب كذبة تقنع فيها الباقين، واكشف الجواب الصح.',net:KOPTS,
+  local:'العب على جوال واحد',localSub:'جوال واحد يدور على القعدة',onLocal:setup,onSettings:done=>{setup();setOnly(done)}})}
+/* the settings screen: the same page as setup() without the players and the start button */
+function setOnly(done){['#names','#add','#go','#err','#mb'].forEach(q=>{const e=$(q);if(e)e.hidden=true});app.querySelectorAll('.sub').forEach(e=>e.hidden=true);
+  app.querySelector('h1').textContent='الإعدادات';const b=document.createElement('button');b.className='btn go';b.textContent='تم';b.onclick=done;app.querySelector('.fade').appendChild(b)}
+
 let NET=null;
 function kStart(net){NET=net;const HS={};
   net.onEnd(t=>{NET=null;G=null;view(`<h1>انتهت اللعبة</h1><p class="sub">${esc(t)}</p><button class="btn go" id="b">رجوع</button>`);$('#b').onclick=setup});
@@ -209,7 +214,7 @@ function kStart(net){NET=net;const HS={};
     if(i===0&&K.ph==='final'&&a.again){const pool=shuffle(Q.filter(x=>S.cats.includes(x[0])));Object.assign(K,{pool,rounds:Math.min(S.rounds,pool.length),r:0});K.p.forEach(p=>p.score=0);round()}});
   net.onDrop(id=>{const i=idx(id);if(i<0)return;K.p[i].out=true;if(live().length<2){net.all({end:'ما بقى لاعبين كفاية.'});return net.leave(),kEnd('ما بقى لاعبين كفاية.')}check()});
   round()}
-function kEnd(t){NET=null;G=null;view(`<h1>انتهت اللعبة</h1><p class="sub">${esc(t)}</p><button class="btn go" id="b">رجوع</button>`);$('#b').onclick=setup}
+function kEnd(t){NET=null;G=null;view(`<h1>انتهت اللعبة</h1><p class="sub">${esc(t)}</p><button class="btn go" id="b">رجوع</button>`);$('#b').onclick=kMenu}
 function kDraw(v){if(!NET)return;
   if(v.ph==='final'){G=null;const top=v.board.filter(p=>p.score===v.board[0].score);
     view(`<h1>${top.length>1?'تعادل بين '+top.map(p=>esc(p.name)).join(' و'):'الفايز '+esc(top[0].name)}</h1>${kBoard(v.board)}
@@ -234,8 +239,8 @@ function kDraw(v){if(!NET)return;
       ${kBoard(v.board)}${v.host?`<button class="btn go" id="n">${v.last?'النتيجة النهائية':'السؤال الجاي'}</button>`:'<p class="sub">ننتظر المضيف يكمّل</p>'}`);
     if(v.host)$('#n').onclick=()=>{$('#n').disabled=true;NET.toHost({next:1})}}}
 function kBoard(b){return `<div class="board">${b.map((p,i)=>`<div class="${i===0&&p.score>0?'first':''}"><span>${esc(p.name)}</span>${p.gain?`<em>+${p.gain}</em>`:''}<b>${p.score}</b></div>`).join('')}</div>`}
-function kQuit(){if(NET)NET.leave();NET=null;G=null;setup()}
-setup();PIFOnline.fromLink(KOPTS);
+function kQuit(){if(NET)NET.leave();NET=null;G=null;kMenu()}
+if(!PIFOnline.fromLink(KOPTS))kMenu();
 </script>
 </body>
 </html>

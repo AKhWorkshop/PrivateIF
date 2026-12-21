@@ -8,6 +8,10 @@
      back() { … },                           // the player left the online screen without playing
    });
    A link with ?room=CODE opens the room straight away (PIFOnline.fromLink(opts) returns true if it did).
+   opts.leave() (optional): a "اطلع" button on the status bar while playing calls it.
+
+   PIFOnline.menu({ title, sub, local: "على جوال واحد", localSub, onLocal(), onSettings(), net: opts })
+     the game's first screen: play over the network, the game's own way, settings.
 
    net (host-run game: the host's device runs the game and tells each player what to show):
      net.me, net.isHost, net.players [{id,name}] (fixed at start, host first)
@@ -47,8 +51,16 @@
 .onl .err{color:#e8735f;text-align:center;font-size:14px;min-height:20px;margin:0}
 .onl .dot{width:8px;height:8px;border-radius:50%;background:#6fcf8a;flex:none}
 .onl .dot.off{background:var(--muted)}
-.onl-bar{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);left:8px;z-index:40;font-size:12px;color:var(--muted);background:rgb(127 127 127/.16);border-radius:999px;padding:3px 10px;pointer-events:none;direction:rtl}
-.onl-bar.bad{color:#e8735f}`;
+.onl-bar{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);left:8px;z-index:40;font-size:12px;color:var(--muted);background:rgb(127 127 127/.16);border-radius:999px;padding:3px 10px;direction:rtl;display:inline-flex;align-items:center;gap:8px;pointer-events:auto}
+.pifbar .onl-bar{position:static;margin-inline-start:auto;font-size:12.5px;padding:4px 6px 4px 12px}
+.onl-bar.bad{color:#e8735f}
+.onl-bar button{border:0;background:var(--onl-acc,rgb(127 127 127/.3));color:var(--onl-on,inherit);font:inherit;font-weight:700;border-radius:999px;padding:2px 10px;cursor:pointer}
+.onl.mnu{z-index:48}
+.onl.mnu .in{justify-content:center;min-height:100%;gap:12px;padding-top:64px}
+.onl .logo{display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:14px}
+.onl .logo img{width:84px;height:84px;border-radius:22px}
+.onl .opt{display:flex;flex-direction:column;align-items:center;gap:3px;padding:16px 14px}
+.onl .opt small{font-size:13px;font-weight:500;opacity:.75}`;
   function addCss() { if (document.getElementById("onl-css")) return; const s = document.createElement("style"); s.id = "onl-css"; s.textContent = css; document.head.appendChild(s); }
 
   function myName() {
@@ -71,7 +83,7 @@
     const back = () => { if (room) room.leave(); room = null; dropLink(); close(); opts.back && opts.back(); };
 
     function first() {
-      el.innerHTML = `<div class="in"><h1>${esc(opts.title)} أونلاين</h1><p class="s">${opts.note ? esc(opts.note) : "كل واحد يلعب من جواله. افتح غرفة وأرسل الرابط لربعك، أو ادخل بكود."}</p>
+      el.innerHTML = `<div class="in"><h1>${esc(opts.title)}</h1><p class="s" style="margin-top:-8px">عبر الشبكة</p><p class="s">${opts.note ? esc(opts.note) : "كل واحد يلعب من جواله. افتح غرفة وأرسل الرابط لربعك، أو ادخل بكود."}</p>
         <label>اسمك</label><input id="nm" maxlength="14" placeholder="اسمك" value="${esc(myName())}" autocomplete="off">
         <button class="b go" id="mk">افتح غرفة</button>
         <div class="row"><input class="code" id="cd" maxlength="6" placeholder="الكود" autocomplete="off" value="${esc(codeIn || "")}"><button class="b" id="jn">ادخل</button></div>
@@ -106,7 +118,7 @@
       const draw = () => {
         if (started || !room) return;
         const ps = [...room.players.values()], n = ps.length, host = room.isHost;
-        el.innerHTML = `<div class="in"><h1>${esc(opts.title)} أونلاين</h1>
+        el.innerHTML = `<div class="in"><h1>${esc(opts.title)}</h1><p class="s" style="margin-top:-8px">عبر الشبكة</p>
           <div class="box"><p class="s">كود الغرفة</p><div class="big">${esc(room.code)}</div><button class="b" id="sh">أرسل الرابط لربعك</button></div>
           <div class="ps">${ps.map(p => `<div><span class="dot"></span>${esc(p.name)}${p.id === room.id ? " (أنت)" : ""}<small>${p.id === room.host ? "المضيف" : ""}</small>${host && p.id !== room.id ? `<button class="x" data-k="${esc(p.id)}" aria-label="طلّعه">×</button>` : ""}</div>`).join("")}</div>
           <p class="s">${n < opts.min ? `ننتظر ${opts.min - n} ${opts.min - n === 1 ? "لاعب" : "لاعبين"} على الأقل` : host ? (opts.ready ? esc(opts.ready(n)) : "جاهزين؟") : "ننتظر المضيف يبدأ"}</p>
@@ -144,8 +156,11 @@
     const isHost = room.id === hostId;
     const H = { action: [], view: [], event: [], drop: [], end: [] }, last = new Map(), gone = new Map();
     let ended = false;
-    const bar = document.createElement("div"); bar.className = "onl-bar"; document.body.appendChild(bar);
-    const status = () => { bar.textContent = (room.status === "online" ? "أونلاين · " : "يحاول يرجع… · ") + room.code; bar.classList.toggle("bad", room.status !== "online"); };
+    const bar = document.createElement("div"), txt = document.createElement("span"); bar.className = "onl-bar"; bar.appendChild(txt);
+    bar.style.setProperty("--onl-acc", opts.accent || "var(--ink)"); bar.style.setProperty("--onl-on", opts.onAccent || "var(--bg)");
+    if (opts.leave) { const lb = document.createElement("button"); lb.type = "button"; lb.textContent = "اطلع"; lb.onclick = () => opts.leave(); bar.appendChild(lb); }
+    const row = document.querySelector(".pifbar>div"); if (row) row.insertBefore(bar, row.querySelector(".pifth")); else document.body.appendChild(bar);
+    const status = () => { txt.textContent = (room.status === "online" ? "عبر الشبكة · " : "يحاول يرجع… · ") + room.code; bar.classList.toggle("bad", room.status !== "online"); };
     status(); room.on("status", s => { status(); if (s === "closed") end("انقطع الاتصال باللعبة."); });
     const end = t => { if (ended) return; ended = true; bar.remove(); H.end.forEach(f => f(t)); };
     room.on("msg", (d, from) => {
@@ -199,8 +214,26 @@
     return net;
   }
 
+  // the first screen of a game that can be played over the network
+  function menu(m) {
+    addCss(); document.querySelectorAll(".onl.mnu").forEach(e => e.remove());
+    const el = document.createElement("div"); el.className = "onl mnu"; el.dir = "rtl"; el.lang = "ar";
+    const o = m.net || {}; el.style.setProperty("--onl-acc", o.accent || "var(--ink)"); el.style.setProperty("--onl-on", o.onAccent || "var(--bg)");
+    const icon = document.querySelector('link[rel="icon"]');
+    el.innerHTML = `<div class="in"><div class="logo">${icon ? `<img src="${esc(icon.href)}" alt="">` : ""}<h1>${esc(m.title || o.title || "")}</h1>${m.sub ? `<p class="s">${esc(m.sub)}</p>` : ""}</div>
+      <button class="b go opt" id="mNet">العب عبر الشبكة<small>كل واحد يلعب من جواله</small></button>
+      <button class="b opt" id="mLoc">${esc(m.local || "العب")}${m.localSub ? `<small>${esc(m.localSub)}</small>` : ""}</button>
+      ${m.onSettings ? `<button class="b opt" id="mSet">الإعدادات</button>` : ""}</div>`;
+    document.body.appendChild(el);
+    const close = () => el.remove();
+    el.querySelector("#mNet").onclick = () => { close(); open(Object.assign({}, o, { back() { o.back && o.back(); menu(m); } }), ""); };
+    el.querySelector("#mLoc").onclick = () => { close(); m.onLocal && m.onLocal(); };
+    const st = el.querySelector("#mSet"); if (st) st.onclick = () => { close(); m.onSettings(() => menu(m)); };
+    return close;
+  }
+
   window.PIFOnline = {
-    open: opts => open(opts, ""),
+    open: opts => open(opts, ""), menu,
     fromLink(opts) {
       if (new URLSearchParams(location.search).has("online")) { dropLink(); open(opts, ""); return true; }   // ?online=1: the site's "open a room" link
       const c = codeFromLink(); if (!c) return false; open(opts, c); return true;
