@@ -2,6 +2,13 @@ name = "privateif"
 main = "src/index.js"
 compatibility_date = "2025-06-01"
 
+# the site's own domain (and www); the old workers.dev address keeps working too
+workers_dev = true
+routes = [
+  { pattern = "privateif.site", custom_domain = true },
+  { pattern = "www.privateif.site", custom_domain = true },
+]
+
 # One Durable Object per room, one per game for the public room list.
 # SQLite-backed classes are the ones allowed on Cloudflare's free plan.
 [[durable_objects.bindings]]
