@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>كُليَمة</title>
+<link rel="icon" type="image/svg+xml" href="../brand/games/kalima.svg"><script src="../track.js" data-game="kalima"></script><title>كُليَمة</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
 <style>
 /* Layout: one-screen word game. Controls row, guess grid centered, Arabic keyboard pinned at the bottom. Single committed dark look. */
@@ -401,7 +401,11 @@ function hist(){let h=ls.get('kalima-hist',null);
   if(!h){h=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i),m=/^kalima-d-(w|c)-(\d)-(\d{4}-\d\d-\d\d)$/.exec(k);if(!m)continue;const g=JSON.parse(localStorage.getItem(k));
     if(g&&g.done)h.push({w:g.ans,d:m[3],ts:Date.parse(m[3]+'T12:00:00'),m:m[1],l:+m[2],k:'d',won:g.won,n:g.rows.length,T:g.tries,f:g.rows[0]&&g.rows[0].w})}}catch(e){}
     h.sort((a,b)=>a.ts-b.ts);ls.set('kalima-hist',h)}return h}
-function addHist(won){const h=hist().slice();h.push({w:G.ans,d:today(),ts:Date.now(),m:S.mode,l:S.len,k:S.kind,won,n:G.rows.length,T:G.tries,f:G.rows[0]&&G.rows[0].w,s:G.t0?Math.round((Date.now()-G.t0)/1000):null});ls.set('kalima-hist',h);cloud.addEntry(h[h.length-1])}
+function addHist(won){const h=hist().slice();h.push({w:G.ans,d:today(),ts:Date.now(),m:S.mode,l:S.len,k:S.kind,won,n:G.rows.length,T:G.tries,f:G.rows[0]&&G.rows[0].w,s:G.t0?Math.round((Date.now()-G.t0)/1000):null});ls.set('kalima-hist',h);cloud.addEntry(h[h.length-1]);if(window.PIF)PIF.kalima(h[h.length-1])}
+/* the site's stats: send this device's old results once (the server keeps them only if it has none yet) */
+setTimeout(()=>{if(!window.PIF||!PIF.signedIn)return;const fk='kalima-pif-import-'+PIF.user;try{if(localStorage.getItem(fk))return}catch(e){return}
+  const h=hist().map(e=>({m:e.m,l:e.l,k:e.k||'d',won:e.won,n:e.n,s:e.s}));const done=()=>{try{localStorage.setItem(fk,'1')}catch(e){}};
+  if(!h.length)return done();PIF.kalimaImport(h).then(r=>{if(r&&!r.error)done()})},2000);
 function dateAdd(d,n){const t=new Date(d+'T12:00:00');t.setDate(t.getDate()+n);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}
 function calc(list){const won=list.filter(e=>e.won),dist={};won.forEach(e=>dist[e.n]=(dist[e.n]||0)+1);
   const dl=list.filter(e=>e.k==='d'),wonD=new Set(dl.filter(e=>e.won).map(e=>e.d)),playD=new Set(dl.map(e=>e.d));

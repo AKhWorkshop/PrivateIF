@@ -30,6 +30,13 @@
 //    GET    /site                  the site's look and its list of games (public)
 //    PUT    /site                  {title, accent, bg, games:[{id,name,desc,path,online}]}   (admin)
 //    POST   /admin/commit          {message, files:[{path, b64 | text | del}]} → one commit on GitHub (admin)
+//    friends and stats (auth; accounts with a name only)
+//    GET  /friends                 {friends, incoming, outgoing}
+//    POST /friends/add|accept|remove  {user}
+//    POST /stats/play              {game, secs, start}   play time from a game page (max 180 s a call)
+//    POST /stats/kalima            {m,l,k,won,n,s} one finished word, or {list:[...], import:true} once
+//    GET  /stats/me | /stats/friends | /stats/public
+//    PUT  /stats/privacy           {priv: pub | anon | friends | none}
 //                                  needs the secrets GITHUB_TOKEN and GITHUB_REPO ("owner/repo"); only paths under public/
 // =====================================================================
 import { DurableObject } from "cloudflare:workers";
@@ -76,7 +83,7 @@ export default {
 
     const [route, game, codeRaw] = url.pathname.split("/").filter(Boolean);
     if (!route) return json({ ok: true, service: "game-rooms", version: VERSION }, headers);
-    if (route === "account" || route === "save" || route === "transfer" || route === "auth" || route === "site" || route === "admin") {
+    if (route === "account" || route === "save" || route === "transfer" || route === "auth" || route === "site" || route === "admin" || route === "stats" || route === "friends") {
       try { return await accountRoutes(req, env, url, route, game, headers); }
       catch (e) { return json({ error: e.message || "server error" }, headers, e.status || 500); }
     }
@@ -109,6 +116,7 @@ const sha = async s => [...new Uint8Array(await crypto.subtle.digest("SHA-256", 
 const fail = (status, msg) => Object.assign(new Error(msg), { status });
 const accountStub = (env, id) => env.ACCOUNTS.get(env.ACCOUNTS.idFromName(id));
 const codesStub = env => env.CODES.get(env.CODES.idFromName("codes"));
+const socialStub = env => env.SOCIAL.get(env.SOCIAL.idFromName("social"));
 
 async function readJSON(req, max) {
   const text = await req.text();
@@ -219,6 +227,39 @@ async function accountRoutes(req, env, url, route, sub, headers) {
     if (sub === "reset" && M === "POST") { await me.acc.reset(me.hash); return json({ ok: true }, headers); }
   }
   if (route === "transfer" && !sub && M === "POST") return json(await codesStub(env).create(me.id), headers);
+  if (route === "stats" || route === "friends") {
+    const u = isAdmin ? "admin" : (await me.acc.info()).name;
+    if (!u) throw fail(403, "sign in with a name");
+    const X = socialStub(env), out = r => { if (r && r.error) throw fail(r.status || 400, r.error); return json(r, headers); };
+    if (route === "stats") {
+      if (sub === "play" && M === "POST") {
+        const b = await readJSON(req, 500), g = String(b.game || "").toLowerCase();
+        if (!validGame(g)) throw fail(400, "bad game name");
+        return out(await X.play(me.id, u, g, Math.max(0, Math.min(180, Math.round(+b.secs || 0))), !!b.start));
+      }
+      if (sub === "kalima" && M === "POST") {
+        const b = await readJSON(req, 512 * 1024);
+        return out(await X.kal(me.id, u, Array.isArray(b.list) ? b.list.slice(0, 5000) : [b], !!b.import));
+      }
+      if (sub === "privacy" && M === "PUT") {
+        const { priv } = await readJSON(req, 200);
+        if (!["pub", "anon", "friends", "none"].includes(priv)) throw fail(400, "bad privacy");
+        return out(await X.setPriv(me.id, u, priv));
+      }
+      if (M === "GET" && sub === "me") return out(await X.me(me.id, u));
+      if (M === "GET" && sub === "friends") return out(await X.friendStats(me.id));
+      if (M === "GET" && sub === "public") return out(await X.pub(me.id));
+    }
+    if (route === "friends") {
+      if (!sub && M === "GET") return out(await X.friends(me.id, u));
+      const t = String((await readJSON(req, 200)).user || "").trim().toLowerCase();
+      const rec = t === "admin" ? { a: ADMIN_ID } : await codesStub(env).userGet(t);
+      if (!rec) throw fail(404, "no such player");
+      if (sub === "add" && M === "POST") return out(await X.request(me.id, u, rec.a, t));
+      if (sub === "accept" && M === "POST") return out(await X.accept(me.id, rec.a));
+      if (sub === "remove" && M === "POST") return out(await X.remove(me.id, rec.a));
+    }
+  }
   if (route === "save") {
     if (!validGame(sub || "")) throw fail(400, "bad game name");
     const game = sub.toLowerCase();
@@ -265,7 +306,7 @@ export class Account extends DurableObject {
 }
 
 // one for everybody: transfer codes and wrong-guess counters
-const SITE_DEFAULT = { title: "صندوق الاستثمارات الخاصة", title_en: "Private Investment Fund", accent: "#2446F5", bg: "#F4F2ED", card: "#FFFFFF",
+const SITE_DEFAULT = { title: "صندوق الاستثمارات الخاصة", title_en: "Private Investment Fund", accent: "#C9A227", bg: "#EFE6D2", card: "#FAF6EC",
   games: [] };
 export class Codes extends DurableObject {
   async userGet(u) { return (await this.ctx.storage.get("u:" + u)) || null; }
@@ -296,6 +337,89 @@ export class Codes extends DurableObject {
     if (!rec || rec.until < now) { t.n++; await this.ctx.storage.put(k, t); return { error: "bad" }; }
     await this.ctx.storage.delete(["c:" + code, "a:" + rec.a]);
     return { a: rec.a };
+  }
+}
+
+// one for everybody (SQLite): friends, privacy, play time, Kalima results
+//  priv: pub = in public stats with the name, anon = in public stats without it,
+//        friends = only friends see it, none = nobody
+export class Social extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    ctx.storage.sql.exec(`CREATE TABLE IF NOT EXISTS users(a TEXT PRIMARY KEY, u TEXT, priv TEXT DEFAULT 'friends', at INTEGER);
+      CREATE TABLE IF NOT EXISTS fr(a TEXT, b TEXT, st TEXT, at INTEGER, PRIMARY KEY(a, b));
+      CREATE TABLE IF NOT EXISTS play(a TEXT, g TEXT, secs INTEGER DEFAULT 0, n INTEGER DEFAULT 0, last INTEGER, PRIMARY KEY(a, g));
+      CREATE TABLE IF NOT EXISTS kal(a TEXT, m TEXT, l INTEGER, k TEXT, played INTEGER, won INTEGER, gsum INTEGER, ssum INTEGER, sn INTEGER, best INTEGER, dist TEXT, cur INTEGER, mx INTEGER, PRIMARY KEY(a, m, l, k));`);
+  }
+  q(s, ...b) { return this.ctx.storage.sql.exec(s, ...b).toArray(); }
+  touch(a, u) { this.q("INSERT INTO users(a, u, at) VALUES(?, ?, ?) ON CONFLICT(a) DO UPDATE SET u = excluded.u, at = excluded.at", a, u, Date.now()); }
+  play(a, u, g, secs, start) {
+    this.touch(a, u);
+    this.q("INSERT INTO play(a, g, secs, n, last) VALUES(?, ?, ?, ?, ?) ON CONFLICT(a, g) DO UPDATE SET secs = secs + excluded.secs, n = n + excluded.n, last = excluded.last", a, g, secs, start ? 1 : 0, Date.now());
+    return { ok: true };
+  }
+  kal(a, u, list, imp) {
+    this.touch(a, u);
+    if (imp && this.q("SELECT 1 FROM kal WHERE a = ? LIMIT 1", a).length) return { skipped: true };
+    let n = 0;
+    for (const e of list) {
+      if (!e || !/^[wcp]$/.test(e.m) || !(e.l >= 2 && e.l <= 9)) continue;
+      const m = e.m, l = e.l | 0, k = e.k === "o" ? "o" : "d", won = !!e.won, tries = Math.max(1, Math.min(12, e.n | 0)), s = e.s > 0 && e.s < 86400 ? Math.round(e.s) : 0;
+      const r = this.q("SELECT * FROM kal WHERE a = ? AND m = ? AND l = ? AND k = ?", a, m, l, k)[0] || { played: 0, won: 0, gsum: 0, ssum: 0, sn: 0, best: null, dist: "{}", cur: 0, mx: 0 };
+      const dist = JSON.parse(r.dist || "{}"); if (won) dist[tries] = (dist[tries] || 0) + 1;
+      const cur = won ? r.cur + 1 : 0, timed = won && s > 0;
+      this.q("INSERT OR REPLACE INTO kal VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", a, m, l, k, r.played + 1, r.won + (won ? 1 : 0), r.gsum + (won ? tries : 0),
+        r.ssum + (timed ? s : 0), r.sn + (timed ? 1 : 0), timed ? (r.best == null ? s : Math.min(r.best, s)) : r.best, JSON.stringify(dist), cur, Math.max(r.mx, cur));
+      n++;
+    }
+    return { ok: true, added: n };
+  }
+  statsOf(a) {
+    return { play: this.q("SELECT g, secs, n, last FROM play WHERE a = ? ORDER BY secs DESC", a),
+      kal: this.q("SELECT m, l, k, played, won, gsum, ssum, sn, best, dist, cur, mx FROM kal WHERE a = ?", a).map(r => ({ ...r, dist: JSON.parse(r.dist || "{}") })) };
+  }
+  me(a, u) { this.touch(a, u); return { priv: this.q("SELECT priv FROM users WHERE a = ?", a)[0].priv, ...this.statsOf(a) }; }
+  setPriv(a, u, p) { this.touch(a, u); this.q("UPDATE users SET priv = ? WHERE a = ?", p, a); return { ok: true, priv: p }; }
+  friends(a, u) {
+    this.touch(a, u);
+    return { friends: this.q("SELECT u.u FROM fr f JOIN users u ON u.a = f.b WHERE f.a = ? AND f.st = 'ok' ORDER BY u.u", a).map(r => r.u),
+      incoming: this.q("SELECT u.u FROM fr f JOIN users u ON u.a = f.a WHERE f.b = ? AND f.st = 'req'", a).map(r => r.u),
+      outgoing: this.q("SELECT u.u FROM fr f JOIN users u ON u.a = f.b WHERE f.a = ? AND f.st = 'req'", a).map(r => r.u) };
+  }
+  request(a, u, b, bu) {
+    if (a === b) return { error: "that is you" };
+    this.touch(a, u);
+    this.q("INSERT OR IGNORE INTO users(a, u, at) VALUES(?, ?, ?)", b, bu, Date.now());
+    const st = (x, y) => (this.q("SELECT st FROM fr WHERE a = ? AND b = ?", x, y)[0] || {}).st;
+    if (st(a, b) === "ok") return { state: "friends" };
+    if (st(b, a) === "req") return this.accept(a, b);
+    if (this.q("SELECT COUNT(*) n FROM fr WHERE a = ?", a)[0].n >= 300) return { error: "too many friends" };
+    this.q("INSERT OR REPLACE INTO fr VALUES(?, ?, 'req', ?)", a, b, Date.now());
+    return { state: "sent" };
+  }
+  accept(a, b) {
+    if ((this.q("SELECT st FROM fr WHERE a = ? AND b = ?", b, a)[0] || {}).st !== "req") return { error: "no request", status: 404 };
+    const now = Date.now();
+    this.q("INSERT OR REPLACE INTO fr VALUES(?, ?, 'ok', ?)", a, b, now); this.q("INSERT OR REPLACE INTO fr VALUES(?, ?, 'ok', ?)", b, a, now);
+    return { state: "friends" };
+  }
+  remove(a, b) { this.q("DELETE FROM fr WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)", a, b, b, a); return { ok: true }; }
+  friendStats(a) {
+    return { friends: this.q("SELECT u.a, u.u, u.priv FROM fr f JOIN users u ON u.a = f.b WHERE f.a = ? AND f.st = 'ok' ORDER BY u.u", a)
+      .map(r => r.priv === "none" ? { u: r.u, hidden: true } : { u: r.u, ...this.statsOf(r.a) }) };
+  }
+  pub(me) {
+    const P = "JOIN users u ON u.a = x.a AND u.priv IN ('pub', 'anon')";
+    const name = r => ({ u: r.priv === "pub" || r.a === me ? r.u : null, me: r.a === me });
+    const tot = this.q(`SELECT COUNT(DISTINCT x.a) players, COALESCE(SUM(x.secs), 0) secs, COALESCE(SUM(x.n), 0) n FROM play x ${P}`)[0];
+    return {
+      players: tot.players, secs: tot.secs, sessions: tot.n,
+      games: this.q(`SELECT x.g, SUM(x.secs) secs, COUNT(DISTINCT x.a) players, SUM(x.n) n FROM play x ${P} GROUP BY x.g ORDER BY secs DESC`),
+      top: this.q(`SELECT x.a, u.u, u.priv, SUM(x.secs) secs FROM play x ${P} GROUP BY x.a ORDER BY secs DESC LIMIT 20`).map(r => ({ ...name(r), secs: r.secs })),
+      kalTop: this.q(`SELECT x.a, u.u, u.priv, SUM(x.played) played, SUM(x.won) won, SUM(x.gsum) gsum, MAX(x.mx) mx FROM kal x ${P} GROUP BY x.a ORDER BY won DESC, played ASC LIMIT 20`)
+        .map(r => ({ ...name(r), played: r.played, won: r.won, gsum: r.gsum, mx: r.mx })),
+      kal: this.q(`SELECT x.m, x.l, x.k, COUNT(*) players, SUM(x.played) played, SUM(x.won) won, SUM(x.gsum) gsum, SUM(x.ssum) ssum, SUM(x.sn) sn, MIN(x.best) best, MAX(x.mx) mx FROM kal x ${P} GROUP BY x.m, x.l, x.k`),
+    };
   }
 }
 
