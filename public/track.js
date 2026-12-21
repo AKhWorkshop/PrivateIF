@@ -32,20 +32,32 @@
     fitCss.textContent = z <= 1.05 ? "" : `body{zoom:${z}}` + (full ? `${full}{height:${h / z}px!important}` : "") + (minFull ? `${minFull}{min-height:${h / z}px!important}` : "");
   };
   if (base) { fit(); addEventListener("resize", fit); }
-  // the site's colours are every game's default look; a small switch beside "home" goes back to the game's own colours
+  // the site's colours are every game's default look (pages with data-themes); a small switch goes back to the game's own colours
+  let th = null; const tk = "pif-th-" + game;
   if (me && me.dataset.themes) {
-    const tk = "pif-th-" + game; let th = "pif";
-    try { th = localStorage.getItem(tk) || "pif"; } catch (e) {}
+    th = "pif"; try { th = localStorage.getItem(tk) || "pif"; } catch (e) {}
     document.documentElement.dataset.th = th;
-    addEventListener("DOMContentLoaded", () => {
-      const home = document.querySelector(".home"); if (!home) return;
-      const b = document.createElement("button"); b.type = "button"; b.className = "home pifth";
-      const label = () => { b.textContent = th === "pif" ? "الألوان: الصندوق" : "الألوان: الأصلية"; };
-      label(); b.style.cssText = "border:0;cursor:pointer;font-family:inherit;left:" + (home.offsetLeft + home.offsetWidth + 6) + "px";
-      b.onclick = () => { th = th === "pif" ? "own" : "pif"; document.documentElement.dataset.th = th; try { localStorage.setItem(tk, th); } catch (e) {} label(); };
-      home.after(b);
-    });
   }
+  // the top bar: "home" (and the colours switch) sit right above the game, as wide as the game, on phones and computers
+  const barCss = document.createElement("style"); document.head.appendChild(barCss);
+  addEventListener("DOMContentLoaded", () => {
+    const home = document.querySelector(".home"); if (!home) return;
+    const box = document.querySelector(".app,.wrap"), mw = box ? parseFloat(getComputedStyle(box).maxWidth) || 480 : 480;
+    barCss.textContent = `.pifbar{position:fixed;top:calc(env(safe-area-inset-top,0px) + 6px);left:0;right:0;z-index:50;display:flex;justify-content:center;pointer-events:none}
+.pifbar>div{width:100%;max-width:${mw}px;padding-inline:14px;box-sizing:border-box;display:flex;align-items:center;gap:6px;direction:rtl}
+.pifbar .home,.pifbar .pifth{position:static!important;inset:auto!important;pointer-events:auto;display:inline-flex;align-items:center;gap:4px;font:600 13px/1.2 inherit;font-family:inherit;color:var(--muted,inherit);opacity:.9;text-decoration:none;background:rgb(127 127 127/.16);border:0;border-radius:999px;padding:5px 12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pifbar .home:hover,.pifbar .pifth:hover{opacity:1;background:rgb(127 127 127/.26)}
+.pifbar .pifth{margin-inline-start:auto}`;
+    const bar = document.createElement("div"), row = document.createElement("div"); bar.className = "pifbar"; bar.appendChild(row);
+    home.textContent = "→ الرئيسية"; home.setAttribute("aria-label", "الرئيسية"); row.appendChild(home);
+    if (th) {
+      const b = document.createElement("button"); b.type = "button"; b.className = "pifth";
+      const label = () => { b.textContent = th === "pif" ? "الألوان: الصندوق" : "الألوان: الأصلية"; };
+      label(); b.onclick = () => { th = th === "pif" ? "own" : "pif"; document.documentElement.dataset.th = th; try { localStorage.setItem(tk, th); } catch (e) {} label(); };
+      row.appendChild(b);
+    }
+    document.body.appendChild(bar);
+  });
   window.PIF = { signedIn: ok, user: ok ? cred.user : null,
     kalima: e => send("/stats/kalima", e),
     kalimaImport: list => send("/stats/kalima", { list, import: true }) };
