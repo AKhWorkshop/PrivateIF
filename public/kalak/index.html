@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="icon" type="image/svg+xml" href="../brand/games/kalak.svg"><script src="../track.js" data-game="kalak" data-base="700"></script><title>كذبة القعدة</title>
+<link rel="icon" type="image/svg+xml" href="../brand/games/kalak.svg"><script src="../track.js" data-game="kalak" data-themes="1" data-base="700"></script><title>كذبة القعدة</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
 <style>
 /* Layout: one column game-show stage. Question card on top, the current action below, scores at the end. Single committed bright-on-dark look. */
@@ -64,11 +64,14 @@ h1{margin:0;font-size:clamp(26px,7vw,34px);font-weight:800;line-height:1.25;text
 @keyframes fade{from{opacity:0;transform:translateY(8px)}}
 .home{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:10px;font-size:13px;color:var(--muted);text-decoration:none;background:rgb(255 255 255/.06);border-radius:999px;padding:4px 12px;z-index:5}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+:root[data-th="pif"]{--bg:#141414;--panel:#1F1D19;--ink:#EFE6D2;--muted:#A8A08F;--line:#3A352C;--sun:#C9A227;--pink:#D9826B;--mint:#9CC5A1}
+[data-th="pif"] body{background:radial-gradient(900px 500px at 50% -15%,#2A2620,var(--bg))}
 </style>
 </head>
 <body>
 <a class="home" href="../">الرئيسية</a>
 <div class="wrap" id="app"></div>
+<script src="../net.js"></script><script src="../online.js"></script>
 <script>
 /* question bank: q = question, a = the true answer, c = category */
 const Q=[
@@ -110,7 +113,8 @@ function setup(){G=null;
   <div class="set"><label><span>عدد الأسئلة</span></label><div class="chips" id="rn">${[5,8,10,15].map(n=>`<button data-n="${n}" aria-pressed="${S.rounds===n}">${n}</button>`).join('')}</div>
   <label><span>الأقسام</span></label><div class="chips" id="cats">${CATS.map(c=>`<button data-c="${c}" aria-pressed="${S.cats.includes(c)}">${c}</button>`).join('')}</div></div>
   <p class="sub">تختار الجواب الصح: ${POINT_TRUTH} نقاط · كل واحد ينخدع بكذبتك: نقطة</p>
-  <p class="err" id="err"></p><button class="btn go" id="go">ابدأ</button>`);
+  <p class="err" id="err"></p><button class="btn go" id="go">ابدأ على جوال واحد</button><button class="btn" id="onl">العب أونلاين (كل واحد بجواله)</button>`);
+  $('#onl').onclick=kOnline;
   const nm=$('#names');
   const draw=()=>{nm.innerHTML=S.names.map((v,i)=>`<div class="n"><input id="p${i}" maxlength="14" placeholder="لاعب ${i+1}" value="${esc(v)}"><button data-x="${i}" aria-label="احذف">×</button></div>`).join('');
     nm.querySelectorAll('input').forEach((el,i)=>el.oninput=()=>{S.names[i]=el.value;save()})};
@@ -160,7 +164,78 @@ function final(){const ps=[...G.p].sort((a,b)=>b.score-a.score),top=ps.filter(p=
   view(`<h1>${top.length>1?'تعادل بين '+top.map(p=>esc(p.name)).join(' و'):'الفايز '+esc(top[0].name)}</h1>${board()}
     <div style="display:flex;gap:8px"><button class="btn go" id="again">جولة جديدة</button><button class="btn" id="back">الإعدادات</button></div>`);
   $('#again').onclick=()=>{setup();$('#go').click()};$('#back').onclick=setup}
-setup();
+/* ---------- online: each player on their own phone. The host's phone runs the game. ---------- */
+const KOPTS={game:'kalak',title:'كذبة القعدة',min:3,max:10,accent:'var(--sun)',onAccent:'#1b1505',
+  note:'كل واحد يكتب كذبته ويختار الجواب من جواله. افتح غرفة وأرسل الرابط لربعك.',
+  ready:n=>`${n} لاعبين · ${S.rounds} أسئلة`,start:kStart,back:()=>{}};
+function kOnline(){PIFOnline.open(KOPTS)}
+let NET=null;
+function kStart(net){NET=net;const HS={};
+  net.onEnd(t=>{NET=null;G=null;view(`<h1>انتهت اللعبة</h1><p class="sub">${esc(t)}</p><button class="btn go" id="b">رجوع</button>`);$('#b').onclick=setup});
+  net.onView(kDraw);
+  if(!net.isHost){view(`<h1>…</h1><p class="sub">ننتظر المضيف</p>`);return}
+  /* the host keeps the game; players are by index, net.players[i].id is where to send */
+  const pool=shuffle(Q.filter(x=>S.cats.includes(x[0])));
+  const K={p:net.players.map(x=>({name:x.name,score:0,out:false})),pool,rounds:Math.min(S.rounds,pool.length),r:0};
+  const idx=id=>net.players.findIndex(x=>x.id===id);
+  const live=()=>K.p.map((p,i)=>i).filter(i=>!K.p[i].out);
+  function round(){K.q=K.pool[K.r];K.lies={};K.picks={};K.opts=null;K.ph='write';K.err={};push()}
+  function opts(){if(!K.opts)K.opts=shuffle([{t:K.q[2],by:-1},...live().filter(i=>K.lies[i]!=null).map(i=>({t:K.lies[i],by:i}))]);return K.opts}
+  function base(){return{r:K.r,rounds:K.rounds,n:K.p.filter(p=>!p.out).length,q:[K.q[0],K.q[1]]}}
+  function boardOf(gain){return[...K.p].filter(p=>!p.out).sort((a,b)=>b.score-a.score).map(p=>({name:p.name,score:p.score,gain:gain?gain[K.p.indexOf(p)]||0:0}))}
+  function push(){K.p.forEach((p,i)=>{if(p.out)return;let v;
+    if(K.ph==='write'){const w=live().filter(j=>K.lies[j]==null);v={...base(),ph:'write',done:K.lies[i]!=null,waiting:w.map(j=>K.p[j].name),err:K.err[i]||''}}
+    else if(K.ph==='pick'){const w=live().filter(j=>K.picks[j]==null);v={...base(),ph:'pick',done:K.picks[i]!=null,waiting:w.map(j=>K.p[j].name),
+      opts:opts().map((o,k)=>({t:o.t,k,mine:o.by===i})).filter(o=>!o.mine).map(o=>({t:o.t,k:o.k}))}}
+    else if(K.ph==='reveal')v={...base(),...K.res,ph:'reveal',host:i===0,last:K.r+1>=K.rounds};
+    else v={ph:'final',board:boardOf(),host:i===0};
+    net.show(net.players[i].id,v)})}
+  function reveal(){const o=opts(),gain={};live().forEach(i=>gain[i]=0);
+    for(const [who,k] of Object.entries(K.picks)){const x=o[k];if(!x)continue;if(x.by<0)gain[who]+=POINT_TRUTH;else if(gain[x.by]!=null)gain[x.by]+=POINT_FOOL}
+    live().forEach(i=>K.p[i].score+=gain[i]);
+    const pickers=k=>Object.entries(K.picks).filter(([,v])=>v===k).map(([n])=>K.p[n].name);
+    const lies=o.map((x,k)=>({...x,k})).filter(x=>x.by>=0).map(x=>({by:K.p[x.by].name,t:x.t,pk:pickers(x.k)})).sort((a,b)=>b.pk.length-a.pk.length);
+    const truth=o.findIndex(x=>x.by<0);
+    K.res={lies,truth:K.q[2],tpk:pickers(truth),board:boardOf(gain)};K.ph='reveal';push()}
+  function check(){if(K.ph==='write'&&live().every(i=>K.lies[i]!=null)){K.ph='pick';K.opts=null}
+    if(K.ph==='pick'&&live().every(i=>K.picks[i]!=null))return reveal();push()}
+  net.onAction((a,id)=>{const i=idx(id);if(i<0||K.p[i].out)return;
+    if(K.ph==='write'&&a.lie!=null&&K.lies[i]==null){const v=String(a.lie).trim().slice(0,40);K.err[i]='';
+      if(!v)K.err[i]='اكتب شي.';else if(norm(v)===norm(K.q[2]))K.err[i]='هذا الجواب الصحيح! اكتب كذبة ثانية.';
+      else if(Object.values(K.lies).some(l=>norm(l)===norm(v)))K.err[i]='أحد كتبها قبلك. غيّرها.';else K.lies[i]=v;
+      return check()}
+    if(K.ph==='pick'&&a.pick!=null&&K.picks[i]==null){const o=opts()[a.pick];if(!o||o.by===i)return;K.picks[i]=a.pick;return check()}
+    if(i===0&&K.ph==='reveal'&&a.next){K.r++;return K.r<K.rounds?round():(K.ph='final',push())}
+    if(i===0&&K.ph==='final'&&a.again){const pool=shuffle(Q.filter(x=>S.cats.includes(x[0])));Object.assign(K,{pool,rounds:Math.min(S.rounds,pool.length),r:0});K.p.forEach(p=>p.score=0);round()}});
+  net.onDrop(id=>{const i=idx(id);if(i<0)return;K.p[i].out=true;if(live().length<2){net.all({end:'ما بقى لاعبين كفاية.'});return net.leave(),kEnd('ما بقى لاعبين كفاية.')}check()});
+  round()}
+function kEnd(t){NET=null;G=null;view(`<h1>انتهت اللعبة</h1><p class="sub">${esc(t)}</p><button class="btn go" id="b">رجوع</button>`);$('#b').onclick=setup}
+function kDraw(v){if(!NET)return;
+  if(v.ph==='final'){G=null;const top=v.board.filter(p=>p.score===v.board[0].score);
+    view(`<h1>${top.length>1?'تعادل بين '+top.map(p=>esc(p.name)).join(' و'):'الفايز '+esc(top[0].name)}</h1>${kBoard(v.board)}
+      ${v.host?'<button class="btn go" id="again">جولة جديدة بنفس اللاعبين</button>':'<p class="sub">ننتظر المضيف</p>'}<button class="btn ghost" id="out">اطلع</button>`);
+    if(v.host)$('#again').onclick=()=>NET.toHost({again:1});$('#out').onclick=kQuit;return}
+  G={r:v.r,rounds:v.rounds,p:{length:v.n},q:v.q};
+  const wait=w=>`<p class="sub">ننتظر: ${w.map(esc).join('، ')}</p>`;
+  if(v.ph==='write'){
+    if(v.done)return view(qCard()+`<h1>تم ✓</h1>`+wait(v.waiting));
+    view(qCard()+`<p class="sub">اكتب جواب غلط يصدّقونه.</p><input class="field" id="f" maxlength="40" autocomplete="off" placeholder="كذبتك"><p class="err" id="err">${esc(v.err)}</p><button class="btn go" id="ok">تم</button>`);
+    const f=$('#f');f.focus();$('#ok').onclick=()=>{const t=f.value.trim();if(!t)return $('#err').textContent='اكتب شي.';$('#ok').disabled=true;NET.toHost({lie:t})};
+    f.onkeydown=e=>{if(e.key==='Enter')$('#ok').click()};return}
+  if(v.ph==='pick'){
+    if(v.done)return view(qCard()+`<h1>اخترت ✓</h1>`+wait(v.waiting));
+    let ch=null;
+    view(qCard()+`<p class="sub">وش الجواب الصحيح؟</p><div class="answers">${v.opts.map(o=>`<button class="ans" data-k="${o.k}">${esc(o.t)}</button>`).join('')}</div><button class="btn go" id="ok" disabled>اختيار</button>`);
+    app.querySelector('.answers').onclick=e=>{const b=e.target.closest('.ans');if(!b)return;app.querySelectorAll('.ans').forEach(x=>x.classList.toggle('on',x===b));ch=+b.dataset.k;$('#ok').disabled=false};
+    $('#ok').onclick=()=>{$('#ok').disabled=true;NET.toHost({pick:ch})};return}
+  if(v.ph==='reveal'){
+    view(qCard()+`<div class="answers">${v.lies.map(o=>`<div class="res"><span class="tag lie">كذبة ${esc(o.by)}</span><div class="a">${esc(o.t)}</div><div class="who">${o.pk.length?'انخدع فيها: '+o.pk.map(esc).join('، '):'ما أحد صدّقها'}</div></div>`).join('')}
+      <div class="res truth"><span class="tag">الجواب الصحيح</span><div class="a">${esc(v.truth)}</div><div class="who">${v.tpk.length?'عرفوه: '+v.tpk.map(esc).join('، '):'ما أحد عرفه'}</div></div></div>
+      ${kBoard(v.board)}${v.host?`<button class="btn go" id="n">${v.last?'النتيجة النهائية':'السؤال الجاي'}</button>`:'<p class="sub">ننتظر المضيف يكمّل</p>'}`);
+    if(v.host)$('#n').onclick=()=>{$('#n').disabled=true;NET.toHost({next:1})}}}
+function kBoard(b){return `<div class="board">${b.map((p,i)=>`<div class="${i===0&&p.score>0?'first':''}"><span>${esc(p.name)}</span>${p.gain?`<em>+${p.gain}</em>`:''}<b>${p.score}</b></div>`).join('')}</div>`}
+function kQuit(){if(NET)NET.leave();NET=null;G=null;setup()}
+setup();PIFOnline.fromLink(KOPTS);
 </script>
 </body>
 </html>

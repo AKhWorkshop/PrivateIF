@@ -6,11 +6,11 @@
 <link rel="icon" type="image/svg+xml" href="../brand/games/hoops.svg"><script src="../track.js" data-game="hoops"></script><title>رمية السلة</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
 <style>
-/* Layout: one-screen arcade. Score strip on top, side-view court canvas in the middle, mode buttons below. Single committed evening-gym look. */
+/* Layout: one-screen arcade. Score strip on top, the 3D court (three.js) in the middle, buttons below. The site's colours: charcoal, gold, ivory. */
 :root{
   color-scheme:dark;
-  --bg:#0d1117; --panel:#161d27; --ink:#f4efe6; --muted:#9aa4b1; --line:#283242;
-  --orange:#ff8a3d; --wood:#c98a4b; --good:#4fd6a8; --hot:#ff4d5e;
+  --bg:#141414; --panel:#1F1D19; --ink:#EFE6D2; --muted:#A8A08F; --line:#3A352C;
+  --orange:#C9A227; --wood:#c98a4b; --good:#9CC5A1; --hot:#E2561B;
   --font:"Tajawal","Segoe UI",Tahoma,sans-serif;
   padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 }
@@ -33,20 +33,23 @@ canvas{display:block;width:100%;height:100%}
 .toast.on{animation:pop 1s ease-out}
 @keyframes pop{0%{opacity:0;transform:translate(-50%,10px) scale(.6)}15%{opacity:1;transform:translate(-50%,0) scale(1.1)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-24px)}}
 .hint{position:absolute;inset:auto 0 12px;text-align:center;font-size:14px;color:var(--ink);opacity:.8;pointer-events:none}
-.over{position:absolute;inset:0;background:rgb(8 11 16/.82);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center}
+.over{position:absolute;inset:0;background:rgb(20 20 20/.78);backdrop-filter:blur(3px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center}
 .over h1{margin:0;font-size:30px;font-weight:800}
 .over p{margin:0;color:var(--muted);font-size:15px;max-width:34ch;line-height:1.6}
 .over .num{font-size:64px;font-weight:800;color:var(--orange);line-height:1;font-variant-numeric:tabular-nums}
 .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:420px}
 .btn{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px 8px;font-size:15px;font-weight:700;transition:transform .1s}
 .btn:active{transform:scale(.96)}
-.btn.go{background:var(--orange);border-color:var(--orange);color:#1d0d02}
+.btn.go{background:var(--orange);border-color:var(--orange);color:#141414}
 .btn small{display:block;font-size:11px;font-weight:500;opacity:.75;margin-top:2px}
 .btn:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
 .bar{display:flex;gap:8px;align-items:center}
 .bar .btn{padding:9px 14px;font-size:14px}
 .bar .sp{flex:1}
 .home{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:10px;font-size:13px;color:var(--muted);text-decoration:none;background:rgb(255 255 255/.06);border-radius:999px;padding:4px 12px;z-index:5}
+.spotLbl{position:absolute;top:12px;right:12px;background:rgb(0 0 0/.45);border-radius:999px;padding:4px 12px;font-size:14px;font-weight:700;pointer-events:none}.spotLbl:empty{display:none}.spotLbl.three{color:var(--orange)}
+.powerBox{position:absolute;top:14px;left:14px;width:120px;height:8px;border-radius:4px;background:rgb(0 0 0/.4);overflow:hidden;pointer-events:none}
+.powerBox i{display:block;height:100%;width:0;background:var(--orange)}.powerBox i.max{background:var(--hot)}
 @media (prefers-reduced-motion:reduce){.toast.on{animation:none;opacity:1}}
 </style>
 </head>
@@ -61,7 +64,8 @@ canvas{display:block;width:100%;height:100%}
     <div class="stat time" id="tbox"><small id="tlabel">الوقت</small><b id="time">60</b></div>
   </div>
   <div class="stage" id="stage">
-    <canvas id="cv"></canvas>
+    <div class="spotLbl" id="spotLbl"></div>
+    <div class="powerBox" id="powerBox" hidden><i id="power"></i></div>
     <div class="toast" id="toast"></div>
     <div class="hint" id="hint">اسحب لفوق باتجاه السلة وفلت</div>
     <div class="over" id="over"></div>
@@ -72,149 +76,319 @@ canvas{display:block;width:100%;height:100%}
     <button class="btn" id="aim">خط التصويب: قصير</button>
   </div>
 </div>
-<script>
-/* ---------- world: meters. hoop center at origin, y up, z toward the backboard. shooter stands at z=-d ---------- */
-const G=9.81,BALL_R=.12,RIM_Y=3.05,RIM_R=.225,BOARD_Z=.375,BOARD_W=.9,BOARD_LO=2.9,BOARD_HI=4.0,THREE=6.75,BASE_Z=1.575,
-  REL_Y=1.25,ELEV=55*Math.PI/180,VMAX=12.5;
-const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),stage=document.getElementById('stage');
-const $=s=>document.querySelector(s);
-let W=0,H=0,DPR=1,F=600,CX=0,CY=0,CAM={y:1.75,z:-6};
-function resize(){const r=stage.getBoundingClientRect();DPR=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);
-  F=Math.min(H*1.05,W*1.9);CX=W/2;CY=H*.5}
-function camFor(d){return{y:1.75,z:-d-1.25}}
-function P(x,y,z){const dz=z-CAM.z;if(dz<.05)return null;return{x:CX+F*x/dz,y:CY-F*(y-CAM.y)/dz,s:F/dz}}
+<noscript>اللعبة تحتاج JavaScript.</noscript>
+<script type="module">
+/* ---------- رمية السلة 3D (three.js) ----------
+   World in meters: hoop center at the origin on the floor plan, y up, the backboard toward +z.
+   The shooter stands somewhere on the court looking at the hoop; swipe up to shoot. */
+import * as THREE from './lib/three.module.min.js';
+
+const G = 9.81, BALL_R = .12, RIM_Y = 3.05, RIM_R = .225, BOARD_Z = .375, BOARD_W = .9, BOARD_LO = 2.9, BOARD_HI = 4.0, THREE_PT = 6.75, BASE_Z = 1.575,
+  REL_Y = 1.35, ELEV = 54 * Math.PI / 180, VMAX = 12.8, EYE = 1.72;
+const $ = s => document.querySelector(s), stage = $('#stage');
+const C = { charcoal: 0x141414, gold: 0xC9A227, ivory: 0xEFE6D2, rim: 0xE2561B };
+
+/* ---------- renderer, scene, camera ---------- */
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+stage.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x2a2620); scene.fog = new THREE.Fog(0x2a2620, 26, 55);
+const camera = new THREE.PerspectiveCamera(52, 1, .05, 80);
+
+function canvasTex(w, h, draw, repeat) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; }
+  return t;
+}
+
+/* ---------- court ---------- */
+const FX0 = -8, FX1 = 8, FZ0 = BASE_Z - 15, FZ1 = BASE_Z + 2.5;   // floor in meters
+const floorTex = canvasTex(2048, 2048, (g, w, h) => {
+  const X = x => (x - FX0) / (FX1 - FX0) * w, Z = z => (FZ1 - z) / (FZ1 - FZ0) * h, M = w / (FX1 - FX0);
+  // planks
+  for (let i = 0; i < 90; i++) {
+    const x0 = i * w / 90;
+    for (let y = -Math.random() * 300; y < h; y += 260 + Math.random() * 160) {
+      const l = 150 + Math.random() * 25 | 0;
+      g.fillStyle = `hsl(32 ${44 + Math.random() * 10 | 0}% ${48 + Math.random() * 9 | 0}%)`; g.fillRect(x0, y, w / 90 + 1, 460);
+      g.fillStyle = 'rgba(60,30,10,.16)'; g.fillRect(x0, y, w / 90, 2);
+    }
+    g.fillStyle = 'rgba(70,35,10,.25)'; g.fillRect(x0, 0, 1.5, h);
+  }
+  for (let i = 0; i < 6000; i++) { g.fillStyle = `rgba(80,40,10,${Math.random() * .05})`; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 3, 8 + Math.random() * 30); }
+  // the key, painted in charcoal with a gold edge
+  g.fillStyle = 'rgba(28,26,22,.92)'; g.fillRect(X(-2.45), Z(BASE_Z), 4.9 * M, 5.8 * M);
+  g.strokeStyle = '#EFE6D2'; g.lineWidth = .05 * M;
+  g.strokeRect(X(-2.45), Z(BASE_Z), 4.9 * M, 5.8 * M);
+  g.beginPath(); g.arc(X(0), Z(BASE_Z - 5.8), 1.8 * M, 0, Math.PI * 2); g.stroke();
+  // three point line
+  g.beginPath(); g.moveTo(X(-6.6), Z(BASE_Z));
+  const za = Math.sqrt(THREE_PT * THREE_PT - 6.6 * 6.6);
+  g.lineTo(X(-6.6), Z(-za));
+  g.arc(X(0), Z(0), THREE_PT * M, Math.PI - Math.asin(za / THREE_PT), Math.asin(za / THREE_PT), true);
+  g.lineTo(X(6.6), Z(BASE_Z)); g.stroke();
+  // baseline, sidelines, restricted arc, half court
+  g.strokeRect(X(-7.5), Z(BASE_Z), 15 * M, 14 * M);
+  g.beginPath(); g.arc(X(0), Z(0), 1.25 * M, 0, Math.PI); g.stroke();
+  g.beginPath(); g.arc(X(0), Z(BASE_Z - 14), 1.8 * M, Math.PI, 0); g.stroke();
+  // gold brand ring at half court
+  g.strokeStyle = '#C9A227'; g.lineWidth = .09 * M; g.beginPath(); g.arc(X(0), Z(BASE_Z - 14), 1.2 * M, Math.PI, 0); g.stroke();
+  g.fillStyle = 'rgba(201,162,39,.85)'; g.font = `700 ${.55 * M}px Tajawal, sans-serif`; g.textAlign = 'center';
+  g.save(); g.translate(X(0), Z(BASE_Z - 4.6)); g.fillText('PrivateIF', 0, 0); g.restore();
+});
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(FX1 - FX0, FZ1 - FZ0), new THREE.MeshStandardMaterial({ map: floorTex, roughness: .38, metalness: .05 }));
+floor.rotation.x = -Math.PI / 2; floor.position.set((FX0 + FX1) / 2, 0, (FZ0 + FZ1) / 2); floor.receiveShadow = true; scene.add(floor);
+// dark floor beyond the court
+const outer = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x1a1815, roughness: .9 }));
+outer.rotation.x = -Math.PI / 2; outer.position.y = -.002; outer.receiveShadow = true; scene.add(outer);
+
+// walls and stands
+const wallMat = new THREE.MeshStandardMaterial({ color: 0x4a4236, roughness: .95 });
+const backWall = new THREE.Mesh(new THREE.PlaneGeometry(40, 14), wallMat); backWall.position.set(0, 7, BASE_Z + 6); backWall.rotation.y = Math.PI; scene.add(backWall);
+for (const sx of [-18, 18]) { const sw = new THREE.Mesh(new THREE.PlaneGeometry(40, 14), wallMat); sw.position.set(sx, 7, BASE_Z - 8); sw.rotation.y = -Math.sign(sx) * Math.PI / 2; scene.add(sw); }
+const endWall = new THREE.Mesh(new THREE.PlaneGeometry(40, 14), wallMat); endWall.position.set(0, 7, BASE_Z - 26); scene.add(endWall);
+const banner = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.2), new THREE.MeshStandardMaterial({ map: canvasTex(1024, 136, (g, w, h) => {
+  g.fillStyle = '#141414'; g.fillRect(0, 0, w, h); g.fillStyle = '#C9A227'; g.fillRect(0, h - 8, w, 8); g.fillRect(0, 0, w, 4);
+  g.font = '800 76px Tajawal, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#EFE6D2'; g.fillText('صندوق الاستثمارات الخاصة', w / 2, h / 2 + 4);
+}), roughness: .7 }));
+banner.position.set(0, 8.2, BASE_Z + 5.95); banner.rotation.y = Math.PI; scene.add(banner);
+const seatMat = new THREE.MeshStandardMaterial({ color: 0x2a2620, roughness: .85 }), seatGold = new THREE.MeshStandardMaterial({ color: 0x5a4a1c, roughness: .7 });
+for (const side of [-1, 1]) for (let i = 0; i < 6; i++) {
+  const step = new THREE.Mesh(new THREE.BoxGeometry(2, .45, 16), i % 2 ? seatMat : seatGold);
+  step.position.set(side * (10 + i * 1.3), .22 + i * .45, BASE_Z - 7); step.receiveShadow = true; scene.add(step);
+}
+const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: 0x2a2620 }));
+ceiling.rotation.x = Math.PI / 2; ceiling.position.y = 13; scene.add(ceiling);
+for (let i = -1; i <= 1; i++) for (let j = 0; j < 3; j++) {
+  const lamp = new THREE.Mesh(new THREE.BoxGeometry(1.6, .08, .5), new THREE.MeshBasicMaterial({ color: 0xfff4dc }));
+  lamp.position.set(i * 5, 12.9, BASE_Z - 2 - j * 5.5); scene.add(lamp);
+}
+
+// lights
+scene.add(new THREE.HemisphereLight(0xfff1d6, 0x6a5238, 1.5));
+for (const z of [BASE_Z - 2, BASE_Z - 9]) { const pl = new THREE.PointLight(0xfff0d8, 90, 30, 1.4); pl.position.set(0, 11, z); scene.add(pl); }
+const key = new THREE.SpotLight(0xfff0d8, 260, 40, Math.PI / 5, .5, 1.6);
+key.position.set(1.5, 11, -3.5); key.target.position.set(0, 1.5, -1.5); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -.0004; key.shadow.camera.near = 2; key.shadow.camera.far = 25; scene.add(key, key.target);
+const fill = new THREE.DirectionalLight(0xd8e4ff, .35); fill.position.set(-6, 8, -10); scene.add(fill);
+
+/* ---------- hoop ---------- */
+const hoop = new THREE.Group(); scene.add(hoop);
+const glass = new THREE.Mesh(new THREE.BoxGeometry(BOARD_W * 2, BOARD_HI - BOARD_LO, .03),
+  new THREE.MeshPhysicalMaterial({ color: 0xe9f2ff, transparent: true, opacity: .32, roughness: .05, metalness: 0, clearcoat: 1 }));
+glass.position.set(0, (BOARD_HI + BOARD_LO) / 2, BOARD_Z + .015); hoop.add(glass);
+const lineMat = new THREE.MeshStandardMaterial({ color: C.ivory, roughness: .5 });
+const bar = (w, h, x, y, z, m = lineMat) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, .035), m); b.position.set(x, y, z); hoop.add(b); return b; };
+const frameMat = new THREE.MeshStandardMaterial({ color: C.charcoal, roughness: .4, metalness: .6 });
+bar(BOARD_W * 2 + .05, .05, 0, BOARD_HI, BOARD_Z + .015, frameMat); bar(BOARD_W * 2 + .05, .05, 0, BOARD_LO, BOARD_Z + .015, frameMat);
+bar(.05, BOARD_HI - BOARD_LO, -BOARD_W, (BOARD_HI + BOARD_LO) / 2, BOARD_Z + .015, frameMat); bar(.05, BOARD_HI - BOARD_LO, BOARD_W, (BOARD_HI + BOARD_LO) / 2, BOARD_Z + .015, frameMat);
+// the small square above the rim (gold)
+const sq = new THREE.MeshStandardMaterial({ color: C.gold, roughness: .4, emissive: 0x2a2000 });
+bar(.59, .04, 0, 3.5, BOARD_Z - .002, sq); bar(.04, .45, -.295, 3.28, BOARD_Z - .002, sq); bar(.04, .45, .295, 3.28, BOARD_Z - .002, sq);
+const rimMat = new THREE.MeshStandardMaterial({ color: C.rim, roughness: .35, metalness: .7 });
+const rim = new THREE.Mesh(new THREE.TorusGeometry(RIM_R, .011, 14, 64), rimMat); rim.rotation.x = Math.PI / 2; rim.position.y = RIM_Y; rim.castShadow = true; hoop.add(rim);
+const neck = new THREE.Mesh(new THREE.BoxGeometry(.06, .03, BOARD_Z - RIM_R), rimMat); neck.position.set(0, RIM_Y, (RIM_R + BOARD_Z) / 2); hoop.add(neck);
+// pole and arm behind the board
+const poleMat = new THREE.MeshStandardMaterial({ color: 0x2b2b2b, roughness: .5, metalness: .5 });
+const pole = new THREE.Mesh(new THREE.CylinderGeometry(.09, .11, 3.4, 20), poleMat); pole.position.set(0, 1.7, BOARD_Z + 1.4); pole.castShadow = true; hoop.add(pole);
+const arm = new THREE.Mesh(new THREE.BoxGeometry(.14, .14, 1.4), poleMat); arm.position.set(0, 3.35, BOARD_Z + .72); arm.castShadow = true; hoop.add(arm);
+const pad = new THREE.Mesh(new THREE.BoxGeometry(.9, 1.6, .25), new THREE.MeshStandardMaterial({ color: C.charcoal, roughness: .8 }));
+pad.position.set(0, .8, BOARD_Z + 1.4); hoop.add(pad);
+const padGold = new THREE.Mesh(new THREE.BoxGeometry(.92, .08, .27), sq); padGold.position.set(0, 1.45, BOARD_Z + 1.4); hoop.add(padGold);
+
+// net: strands from the rim to a smaller ring below, criss-crossed
+const NS = 16, NL = 5, NET_H = .42;
+const netPts = []; for (let l = 0; l <= NL; l++) for (let i = 0; i < NS; i++) netPts.push(new THREE.Vector3());
+const netIdx = [];
+for (let l = 0; l < NL; l++) for (let i = 0; i < NS; i++) { const a = l * NS + i, b = (l + 1) * NS + i, c = (l + 1) * NS + (i + 1) % NS; netIdx.push(a, b, a, c); }
+const netGeo = new THREE.BufferGeometry(); netGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(netPts.length * 3), 3)); netGeo.setIndex(netIdx);
+const netMesh = new THREE.LineSegments(netGeo, new THREE.LineBasicMaterial({ color: 0xf3f0e8, transparent: true, opacity: .9 })); hoop.add(netMesh);
+let net = 0, netPush = { x: 0, z: 0 };
+function updNet(t) {
+  const p = netGeo.attributes.position;
+  for (let l = 0; l <= NL; l++) {
+    const k = l / NL, r = RIM_R * (1 - .42 * k), y = RIM_Y - NET_H * k, tw = k * .28 * (l % 2 ? 1 : -1) * 0;
+    const sway = net * k * k, sx = Math.sin(t * 22) * .05 * sway + netPush.x * k, sz = Math.cos(t * 19) * .05 * sway + netPush.z * k, sy = net * k * .08 * Math.sin(t * 25);
+    for (let i = 0; i < NS; i++) {
+      const a = (i + (l % 2) * .5) / NS * Math.PI * 2 + tw;
+      p.setXYZ(l * NS + i, Math.cos(a) * r + sx, y + sy, Math.sin(a) * r + sz);
+    }
+  }
+  p.needsUpdate = true;
+}
+
+/* ---------- ball ---------- */
+const ballTex = canvasTex(1024, 512, (g, w, h) => {
+  g.fillStyle = '#d4621f'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 26000; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? '90,30,5' : '255,170,110'},${Math.random() * .25})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+  g.strokeStyle = '#1b0f08'; g.lineWidth = 9;
+  g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke();
+  for (const x of [0, w / 4, w / 2, w * 3 / 4, w]) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+  for (const c of [w / 8, w * 5 / 8]) { g.beginPath(); for (let y = 0; y <= h; y += 4) { const v = y / h * Math.PI; const x = c + Math.sin(v) * w * .09 * (c < w / 2 ? 1 : -1); y ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
+});
+const ballGeo = new THREE.SphereGeometry(BALL_R, 40, 28), ballMat = new THREE.MeshStandardMaterial({ map: ballTex, roughness: .75, metalness: 0 });
+function ballMesh() { const m = new THREE.Mesh(ballGeo, ballMat); m.castShadow = true; scene.add(m); return m; }
+const handBall = ballMesh();
+
+// aim dots
+const AIM_N = 46, aimGeo = new THREE.BufferGeometry(); aimGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(AIM_N * 3), 3));
+const aimDots = new THREE.Points(aimGeo, new THREE.PointsMaterial({ color: C.ivory, size: .055, transparent: true, opacity: .85, depthWrite: false })); scene.add(aimDots);
 
 /* ---------- state ---------- */
-let mode=null,state='menu',score=0,made=0,shots=0,streak=0,timeLeft=0,best=load();
-let spot={d:4.5,pts:2},camFrom=null,walkT=1,balls=[],drag=null,net=0,aimMode=loadAim(),last=performance.now(),hot=false;
-function load(){try{return JSON.parse(localStorage.getItem('hoops-best'))||{}}catch(e){return{}}}
-function saveBest(){try{localStorage.setItem('hoops-best',JSON.stringify(best))}catch(e){}}
-function loadAim(){try{return localStorage.getItem('hoops-aim')||'short'}catch(e){return'short'}}
-const AIM={long:'كامل',short:'قصير',off:'بدون'};
-function setAim(m){aimMode=m;$('#aim').textContent='خط التصويب: '+AIM[m];try{localStorage.setItem('hoops-aim',m)}catch(e){}}
-$('#aim').onclick=()=>setAim({long:'short',short:'off',off:'long'}[aimMode]);setAim(aimMode);
-const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
-function newSpot(kind){let d,pts;
-  if(kind===3){d=THREE+.3+Math.random()*1.5;pts=3}else if(kind===2){d=3+Math.random()*(THREE-3.6);pts=2}
-  else return newSpot(Math.random()<.5?2:3);
-  camFrom={...CAM};walkT=0;spot={d,pts}}
-function updCam(dt){const to=camFor(spot.d);if(walkT<1){walkT=Math.min(1,walkT+dt/.6);const k=ease(walkT);CAM={y:camFrom.y+(to.y-camFrom.y)*k,z:camFrom.z+(to.z-camFrom.z)*k}}else CAM=to}
+let mode = null, state = 'menu', score = 0, made = 0, shots = 0, streak = 0, timeLeft = 0, best = loadBest();
+let spot = { d: 4.5, a: 0, pts: 2 }, walk = null, balls = [], drag = null, aimMode = loadAim(), last = performance.now(), hot = false;
+function loadBest() { try { return JSON.parse(localStorage.getItem('hoops-best')) || {}; } catch (e) { return {}; } }
+function saveBest() { try { localStorage.setItem('hoops-best', JSON.stringify(best)); } catch (e) {} }
+function loadAim() { try { return localStorage.getItem('hoops-aim') || 'short'; } catch (e) { return 'short'; } }
+const AIM = { long: 'كامل', short: 'قصير', off: 'بدون' };
+function setAim(m) { aimMode = m; $('#aim').textContent = 'خط التصويب: ' + AIM[m]; try { localStorage.setItem('hoops-aim', m); } catch (e) {} }
+$('#aim').onclick = () => setAim({ long: 'short', short: 'off', off: 'long' }[aimMode]); setAim(aimMode);
+const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+const spotPos = s => ({ x: Math.sin(s.a) * s.d, z: -Math.cos(s.a) * s.d });
+const dirOf = s => { const p = spotPos(s), l = Math.hypot(p.x, p.z); return { x: -p.x / l, z: -p.z / l }; };
+function camFor(s) { const p = spotPos(s), d = dirOf(s); return { x: p.x - d.x * 1.6, y: EYE + .15, z: p.z - d.z * 1.6 }; }
+function newSpot(kind) {
+  let d, pts;
+  if (kind === 3) { d = THREE_PT + .3 + Math.random() * 1.2; pts = 3; }
+  else if (kind === 2) { d = 3.3 + Math.random() * (THREE_PT - 4.1); pts = 2; }
+  else return newSpot(Math.random() < .5 ? 2 : 3);
+  // corners are closer: keep the shooter on the court and outside the baseline
+  let a = (Math.random() * 2 - 1) * (pts === 3 ? 1.05 : 1.15);
+  if (pts === 3 && Math.abs(Math.sin(a) * d) > 6.9) a = Math.sign(a) * Math.asin(6.9 / d);
+  walk = { from: { ...camNow }, to: camFor({ d, a }), t: 0 }; spot = { d, a, pts };
+}
+let camNow = camFor(spot);
 
 /* ---------- modes ---------- */
-const MODES={
-  clock:{name:'تحدي 60 ثانية',desc:'',time:60},
-  threes:{name:'ثلاثيات',shots:10,kind:3},
-  free:{name:'تمرين حر',kind:2}};
-function showMenu(){state='menu';const o=$('#over');o.hidden=false;
-  o.innerHTML=`<h1>رمية السلة</h1><p>اسحب إصبعك لفوق باتجاه السلة وفلت. طول السحبة قوة الرمية، وميلانها يمين ويسار.</p>
-  <div class="modes">${Object.entries(MODES).map(([k,m])=>`<button class="btn${k==='clock'?' go':''}" data-m="${k}">${m.name}<small>${best[k]!=null?'أفضل: '+best[k]:k==='clock'?'دقيقة وحدة':k==='threes'?'10 رميات':'بدون وقت'}</small></button>`).join('')}</div>
+const MODES = { clock: { name: 'تحدي 60 ثانية', time: 60 }, threes: { name: 'ثلاثيات', shots: 10, kind: 3 }, free: { name: 'تمرين حر', kind: 2 } };
+function showMenu() {
+  state = 'menu'; const o = $('#over'); o.hidden = false;
+  o.innerHTML = `<h1>رمية السلة</h1><p>اسحب إصبعك لفوق باتجاه السلة وفلت. طول السحبة قوة الرمية، وميلانها يمين ويسار.</p>
+  <div class="modes">${Object.entries(MODES).map(([k, m]) => `<button class="btn${k === 'clock' ? ' go' : ''}" data-m="${k}">${m.name}<small>${best[k] != null ? 'أفضل: ' + best[k] : k === 'clock' ? 'دقيقة وحدة' : k === 'threes' ? '10 رميات' : 'بدون وقت'}</small></button>`).join('')}</div>
   <p style="font-size:13px">ثلاث متتالية في التحدي تولّعك وتضاعف النقاط · الرمية النظيفة بدون ما تلمس الحديدة +1</p>`;
-  o.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>start(b.dataset.m))}
-function start(m){mode=m;state='play';score=made=shots=streak=0;balls=[];hot=false;$('#over').hidden=true;
-  const M=MODES[m];timeLeft=M.time||0;
-  $('#tlabel').textContent=M.time?'الوقت':M.shots?'باقي':'المكان (اضغط)';
-  spot={d:M.kind===3?THREE+.6:4.2,pts:M.kind===3?3:2};walkT=1;CAM=camFor(spot.d);
-  $('#hint').hidden=false;hud()}
-function finish(){state='done';const val=mode==='threes'?made:score;
-  const rec=best[mode]==null||val>best[mode];if(rec){best[mode]=val;saveBest()}
-  const o=$('#over');o.hidden=false;
-  o.innerHTML=`<h1>${rec&&val>0?'رقم جديد!':'انتهى'}</h1><div class="num">${val}</div><p>${mode==='threes'?'ثلاثيات من 10':'نقطة'} · دخلت ${made} من ${shots}${shots?' ('+Math.round(made/shots*100)+'%)':''}</p>
+  o.querySelectorAll('[data-m]').forEach(b => b.onclick = () => start(b.dataset.m));
+}
+function start(m) {
+  mode = m; state = 'play'; score = made = shots = streak = 0; balls.forEach(b => scene.remove(b.mesh)); balls = []; hot = false; $('#over').hidden = true;
+  const M = MODES[m]; timeLeft = M.time || 0;
+  $('#tlabel').textContent = M.time ? 'الوقت' : M.shots ? 'باقي' : 'المكان (اضغط)';
+  spot = { d: M.kind === 3 ? THREE_PT + .6 : 4.2, a: 0, pts: M.kind === 3 ? 3 : 2 }; walk = null; camNow = camFor(spot);
+  $('#hint').hidden = false; hud();
+}
+function finish() {
+  state = 'done'; const val = mode === 'threes' ? made : score;
+  const rec = best[mode] == null || val > best[mode]; if (rec) { best[mode] = val; saveBest(); }
+  const o = $('#over'); o.hidden = false;
+  o.innerHTML = `<h1>${rec && val > 0 ? 'رقم جديد!' : 'انتهى'}</h1><div class="num">${val}</div><p>${mode === 'threes' ? 'ثلاثيات من 10' : 'نقطة'} · دخلت ${made} من ${shots}${shots ? ' (' + Math.round(made / shots * 100) + '%)' : ''}</p>
   <div class="modes" style="grid-template-columns:1fr 1fr"><button class="btn go" id="again">مرة ثانية</button><button class="btn" id="back">القائمة</button></div>`;
-  $('#again').onclick=()=>start(mode);$('#back').onclick=showMenu}
-$('#menu').onclick=showMenu;
-function hud(){$('#pts').textContent=score;$('#made').textContent=made+'/'+shots;$('#streak').textContent=streak;
-  $('#stk').style.borderColor=hot?'var(--hot)':'';
-  const M=MODES[mode]||{};
-  if(M.time){$('#time').textContent=Math.ceil(timeLeft);$('#tbox').classList.toggle('low',timeLeft<=10)}
-  else if(M.shots){$('#time').textContent=M.shots-shots;$('#tbox').classList.remove('low')}
-  else{$('#time').textContent=spot.pts===3?'ثلاثي':'ثنائي';$('#tbox').classList.remove('low')}}
-function toast(t,color){const el=$('#toast');el.textContent=t;el.style.color=color||'var(--ink)';el.classList.remove('on');void el.offsetWidth;el.classList.add('on')}
-$('#tbox').onclick=()=>{if(state==='play'&&mode==='free'&&balls.every(b=>b.done)){newSpot(spot.pts===3?2:3);hud()}};
+  $('#again').onclick = () => start(mode); $('#back').onclick = showMenu;
+}
+$('#menu').onclick = showMenu;
+function hud() {
+  $('#pts').textContent = score; $('#made').textContent = made + '/' + shots; $('#streak').textContent = streak;
+  $('#stk').style.borderColor = hot ? 'var(--hot)' : '';
+  const M = MODES[mode] || {};
+  if (M.time) { $('#time').textContent = Math.ceil(timeLeft); $('#tbox').classList.toggle('low', timeLeft <= 10); }
+  else if (M.shots) { $('#time').textContent = M.shots - shots; $('#tbox').classList.remove('low'); }
+  else { $('#time').textContent = spot.pts === 3 ? 'ثلاثي' : 'ثنائي'; $('#tbox').classList.remove('low'); }
+  $('#spotLbl').textContent = state === 'play' ? (spot.pts === 3 ? 'ثلاثية' : 'ثنائية') + ' · ' + spot.d.toFixed(1) + ' م' : '';
+  $('#spotLbl').classList.toggle('three', spot.pts === 3);
+}
+function toast(t, color) { const el = $('#toast'); el.textContent = t; el.style.color = color || 'var(--ink)'; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); }
+$('#tbox').onclick = () => { if (state === 'play' && mode === 'free' && balls.every(b => b.done)) { newSpot(spot.pts === 3 ? 2 : 3); hud(); } };
 
 /* ---------- input: swipe up ---------- */
-function canShoot(){return state==='play'&&walkT>=1&&balls.every(b=>b.done)&&!(MODES[mode].shots&&shots>=MODES[mode].shots)&&!(MODES[mode].time&&timeLeft<=0)}
-stage.addEventListener('pointerdown',e=>{if(!canShoot())return;const r=stage.getBoundingClientRect();drag={x0:e.clientX-r.left,y0:e.clientY-r.top,x:e.clientX-r.left,y:e.clientY-r.top};try{stage.setPointerCapture(e.pointerId)}catch(_){}});
-stage.addEventListener('pointermove',e=>{if(!drag)return;const r=stage.getBoundingClientRect();drag.x=e.clientX-r.left;drag.y=e.clientY-r.top});
-stage.addEventListener('pointerup',()=>{if(!drag)return;const v=launchVec();drag=null;if(v)shoot(v)});
-stage.addEventListener('pointercancel',()=>drag=null);
-function launchVec(){const up=drag.y0-drag.y,side=drag.x-drag.x0;if(up<18)return null;
-  const p=Math.min(1,up/(H*.62)),sp=p*VMAX,yaw=Math.max(-.35,Math.min(.35,Math.atan2(side,up)*.45));
-  const h=Math.cos(ELEV)*sp;return{vx:Math.sin(yaw)*h,vy:Math.sin(ELEV)*sp,vz:Math.cos(yaw)*h,p}}
-function startPos(){return{x:0,y:REL_Y,z:-spot.d+.25}}
-function shoot(v){const s=startPos();balls.push({...s,vx:v.vx,vy:v.vy,vz:v.vz,age:0,pts:spot.pts,touched:false,scored:false,done:false,rot:0});
-  shots++;$('#hint').hidden=true;hud()}
+const walking = () => walk && walk.t < 1;
+function canShoot() { return state === 'play' && !walking() && balls.every(b => b.done) && !(MODES[mode].shots && shots >= MODES[mode].shots) && !(MODES[mode].time && timeLeft <= 0); }
+let SW = 1, SH = 1;
+stage.addEventListener('pointerdown', e => { if (!canShoot()) return; const r = stage.getBoundingClientRect(); drag = { x0: e.clientX - r.left, y0: e.clientY - r.top, x: e.clientX - r.left, y: e.clientY - r.top }; try { stage.setPointerCapture(e.pointerId); } catch (_) {} });
+stage.addEventListener('pointermove', e => { if (!drag) return; const r = stage.getBoundingClientRect(); drag.x = e.clientX - r.left; drag.y = e.clientY - r.top; });
+stage.addEventListener('pointerup', () => { if (!drag) return; const v = launchVec(); drag = null; if (v) shoot(v); });
+stage.addEventListener('pointercancel', () => drag = null);
+function launchVec() {
+  const up = drag.y0 - drag.y, side = drag.x - drag.x0; if (up < 18) return null;
+  // the swipe picks where the ball comes down: a medium swipe lands on the rim from any spot, longer shots need a little more
+  const p = Math.min(1, up / (SH * .62)), s0 = startPos(), D = Math.hypot(s0.x, s0.z), L = Math.max(.5, D + (p - .58 - (D - 5) * .025) * 3.2);
+  const el = Math.max(50, Math.min(64, 66 - (D - 2) * 2.2)) * Math.PI / 180;   // a higher arc up close
+  const dy = RIM_Y - REL_Y, den = 2 * Math.cos(el) ** 2 * (L * Math.tan(el) - dy), sp = den > 0 ? Math.min(VMAX * 1.2, Math.sqrt(G * L * L / den)) : VMAX;
+  const d = dirOf(spot), base = Math.atan2(d.x, d.z);
+  const yaw = base - Math.max(-.35, Math.min(.35, Math.atan2(side, up) * .45)), h = Math.cos(el) * sp;
+  return { vx: Math.sin(yaw) * h, vy: Math.sin(el) * sp, vz: Math.cos(yaw) * h, p };
+}
+function startPos() { const p = spotPos(spot), d = dirOf(spot); return { x: p.x + d.x * .45, y: REL_Y, z: p.z + d.z * .45 }; }
+function shoot(v) {
+  const s = startPos(), sp = Math.hypot(v.vx, v.vz) || 1;
+  balls.push({ ...s, vx: v.vx, vy: v.vy, vz: v.vz, age: 0, pts: spot.pts, touched: false, scored: false, done: false, mesh: ballMesh(), ax: v.vz / sp, az: -v.vx / sp, spin: -9 });
+  shots++; $('#hint').hidden = true; hud();
+}
 
 /* ---------- physics ---------- */
-function bounce(b,nx,ny,nz,e){const vn=b.vx*nx+b.vy*ny+b.vz*nz;if(vn<0){b.vx-=(1+e)*vn*nx;b.vy-=(1+e)*vn*ny;b.vz-=(1+e)*vn*nz}}
-function step(b,dt){b.age+=dt;b.vy-=G*dt;const py=b.y,pz=b.z;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;b.rot+=dt*8;
-  const hr=Math.hypot(b.x,b.z)||1e-6,qx=b.x/hr*RIM_R,qz=b.z/hr*RIM_R,dx=b.x-qx,dy=b.y-RIM_Y,dz=b.z-qz,d=Math.hypot(dx,dy,dz),min=BALL_R+.012;
-  if(d<min){const nx=dx/d,ny=dy/d,nz=dz/d;b.x=qx+nx*min;b.y=RIM_Y+ny*min;b.z=qz+nz*min;bounce(b,nx,ny,nz,.55);b.vx*=.94;b.vz*=.94;b.touched=true}
-  if(b.z+BALL_R>BOARD_Z&&pz+BALL_R<=BOARD_Z+.002&&Math.abs(b.x)<BOARD_W&&b.y>BOARD_LO-BALL_R&&b.y<BOARD_HI+BALL_R){b.z=BOARD_Z-BALL_R;b.vz=-Math.abs(b.vz)*.55;b.touched=true}
-  if(!b.scored&&py>RIM_Y&&b.y<=RIM_Y&&b.vy<0&&Math.hypot(b.x,b.z)<RIM_R-BALL_R*.5){b.scored=true;b.vx*=.3;b.vz*=.3;scored(b)}
-  if(b.y<BALL_R){b.y=BALL_R;b.vy=Math.abs(b.vy)*.55;b.vx*=.8;b.vz*=.8;if(Math.abs(b.vy)<.6)b.vy=0}
-  if(!b.done&&(b.age>3.2||(b.y<1.3&&b.vy<=0&&b.age>.6)||b.z>BASE_Z+1)){b.done=true;resolve(b)}}
-function scored(b){made++;streak++;net=1;const swish=!b.touched;let p=b.pts;if(hot)p*=2;if(swish)p+=1;score+=p;
-  const wasHot=hot;if(mode==='clock'&&streak>=3)hot=true;
-  toast((swish?'نظيفة! ':'')+'+'+p+(hot&&!wasHot?' · ولعت':''),hot?'var(--hot)':b.pts===3?'var(--orange)':'var(--good)');hud()}
-function resolve(b){if(!b.scored){streak=0;if(hot)toast('برد','var(--muted)');hot=false}
-  hud();
-  if(state!=='play')return;
-  if(mode==='clock'&&timeLeft>0)newSpot(0);else if(mode==='threes'&&shots<MODES.threes.shots)newSpot(3);
-  if(MODES[mode].shots&&shots>=MODES[mode].shots&&balls.every(x=>x.done))setTimeout(()=>state==='play'&&finish(),600)}
+function bounce(b, nx, ny, nz, e) { const vn = b.vx * nx + b.vy * ny + b.vz * nz; if (vn < 0) { b.vx -= (1 + e) * vn * nx; b.vy -= (1 + e) * vn * ny; b.vz -= (1 + e) * vn * nz; } }
+function step(b, dt) {
+  b.age += dt; b.vy -= G * dt; const py = b.y, pz = b.z; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
+  // rim (a ring of radius RIM_R): push the ball off the closest point of the ring
+  const hr = Math.hypot(b.x, b.z) || 1e-6, qx = b.x / hr * RIM_R, qz = b.z / hr * RIM_R, dx = b.x - qx, dy = b.y - RIM_Y, dz = b.z - qz, d = Math.hypot(dx, dy, dz), min = BALL_R + .011;
+  if (d < min) { const nx = dx / d, ny = dy / d, nz = dz / d; b.x = qx + nx * min; b.y = RIM_Y + ny * min; b.z = qz + nz * min; bounce(b, nx, ny, nz, .55); b.vx *= .94; b.vz *= .94; b.touched = true; b.spin *= .5; }
+  // backboard
+  if (b.z + BALL_R > BOARD_Z && pz + BALL_R <= BOARD_Z + .002 && Math.abs(b.x) < BOARD_W && b.y > BOARD_LO - BALL_R && b.y < BOARD_HI + BALL_R) { b.z = BOARD_Z - BALL_R; b.vz = -Math.abs(b.vz) * .72; b.vy *= .9; b.touched = true; b.spin = 6; }
+  // net: a ball inside the ring and below it is slowed and pushes the net
+  if (b.y < RIM_Y && b.y > RIM_Y - NET_H && Math.hypot(b.x, b.z) < RIM_R) { b.vx *= .96; b.vz *= .96; netPush.x = b.x * .4; netPush.z = b.z * .4; net = Math.max(net, .6); }
+  if (!b.scored && py > RIM_Y && b.y <= RIM_Y && b.vy < 0 && Math.hypot(b.x, b.z) < RIM_R - BALL_R * .5) { b.scored = true; b.vx *= .3; b.vz *= .3; scored(b); }
+  if (b.y < BALL_R) { b.y = BALL_R; b.vy = Math.abs(b.vy) * .62; b.vx *= .82; b.vz *= .82; if (Math.abs(b.vy) < .5) b.vy = 0; }
+  if (!b.done && (b.age > 3.4 || (b.y < 1.3 && b.vy <= 0 && b.age > .6) || b.z > BASE_Z + 1.5)) { b.done = true; resolve(b); }
+}
+function scored(b) {
+  made++; streak++; net = 1; const swish = !b.touched; let p = b.pts; if (hot) p *= 2; if (swish) p += 1; score += p;
+  const wasHot = hot; if (mode === 'clock' && streak >= 3) hot = true;
+  toast((swish ? 'نظيفة! ' : '') + '+' + p + (hot && !wasHot ? ' · ولعت' : ''), hot ? 'var(--hot)' : b.pts === 3 ? 'var(--orange)' : 'var(--good)'); hud();
+}
+function resolve(b) {
+  if (!b.scored) { streak = 0; if (hot) toast('برد', 'var(--muted)'); hot = false; }
+  hud(); if (state !== 'play') return;
+  if (mode === 'clock' && timeLeft > 0) newSpot(0); else if (mode === 'threes' && shots < MODES.threes.shots) newSpot(3);
+  if (MODES[mode].shots && shots >= MODES[mode].shots && balls.every(x => x.done)) setTimeout(() => state === 'play' && finish(), 600);
+}
 
-/* ---------- drawing ---------- */
-function line3(a,b){const p=P(...a),q=P(...b);if(!p||!q)return;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke()}
-function drawCourt(){const hz=CY;const wall=ctx.createLinearGradient(0,0,0,hz);wall.addColorStop(0,'#141b26');wall.addColorStop(1,'#232c3a');ctx.fillStyle=wall;ctx.fillRect(0,0,W,hz+1);
-  for(let i=0;i<7;i++){ctx.fillStyle='rgba(255,220,160,.06)';ctx.beginPath();ctx.ellipse(W*(i/6),hz*.08,W*.08,hz*.04,0,0,7);ctx.fill()}
-  const back=P(0,0,6);const by=back?back.y:hz;
-  const fl=ctx.createLinearGradient(0,by,0,H);fl.addColorStop(0,'#9a6634');fl.addColorStop(1,'#d39a5c');ctx.fillStyle=fl;ctx.fillRect(0,by,W,H-by);
-  ctx.fillStyle='#1b222d';ctx.fillRect(0,hz-1,W,by-hz+1);
-  ctx.strokeStyle='rgba(255,255,255,.07)';ctx.lineWidth=1;for(let x=-8;x<=8;x+=.5)line3([x,0,BASE_Z],[x,0,CAM.z+.3]);
-  ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;
-  line3([-7.5,0,BASE_Z],[7.5,0,BASE_Z]);
-  ctx.beginPath();let first=true;for(let a=-1.35;a<=1.35;a+=.03){const p=P(Math.sin(a)*THREE,0,-Math.cos(a)*THREE);if(!p){first=true;continue}first?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y);first=false}ctx.stroke();
-  [-6.6,6.6].forEach(x=>line3([x,0,BASE_Z],[x,0,-Math.cos(1.35)*THREE]));
-  ctx.fillStyle='rgba(31,111,235,.55)';const k=[[-2.45,BASE_Z],[2.45,BASE_Z],[2.45,-4.2],[-2.45,-4.2]].map(([x,z])=>P(x,0,z));
-  if(k.every(Boolean)){ctx.beginPath();k.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fill();ctx.stroke()}}
-function drawBoard(){ctx.strokeStyle='#4a515c';ctx.lineWidth=Math.max(3,(P(0,0,BOARD_Z+.6)||{s:10}).s*.12);line3([0,0,BOARD_Z+.6],[0,3.3,BOARD_Z+.6]);line3([0,3.3,BOARD_Z+.6],[0,3.3,BOARD_Z]);
-  const c=[[-BOARD_W,BOARD_HI],[BOARD_W,BOARD_HI],[BOARD_W,BOARD_LO],[-BOARD_W,BOARD_LO]].map(([x,y])=>P(x,y,BOARD_Z));
-  ctx.fillStyle='rgba(225,238,255,.82)';ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();c.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fill();ctx.stroke();
-  ctx.strokeStyle='#ff6a1f';ctx.lineWidth=2;const s=[[-.3,3.5],[.3,3.5],[.3,3.06],[-.3,3.06]].map(([x,y])=>P(x,y,BOARD_Z-.001));ctx.beginPath();s.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.stroke()}
-function ringPts(from,to,y,r){const a=[];for(let t=from;t<=to+1e-6;t+=Math.PI/24)a.push(P(Math.cos(t)*r,y,Math.sin(t)*r));return a}
-function drawRim(half){const pts=half==='back'?ringPts(0,Math.PI,RIM_Y,RIM_R):ringPts(Math.PI,2*Math.PI,RIM_Y,RIM_R);const s=(P(0,RIM_Y,0)||{s:20}).s;
-  ctx.strokeStyle='#ff6a1f';ctx.lineWidth=Math.max(2,s*.035);ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();
-  if(half==='back'){ctx.lineWidth=Math.max(2,s*.03);line3([0,RIM_Y,RIM_R],[0,RIM_Y,BOARD_Z])}}
-function drawNet(){const sway=Math.sin(performance.now()/45)*net*.05,top=ringPts(0,2*Math.PI,RIM_Y,RIM_R),bot=ringPts(0,2*Math.PI,RIM_Y-.42,RIM_R*.6).map(p=>p&&{x:p.x+sway*F/8,y:p.y});
-  ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1;for(let i=0;i<top.length;i+=2){const a=top[i],b=bot[i];if(a&&b){ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}}
-  ctx.beginPath();bot.forEach((p,i)=>p&&(i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)));ctx.stroke()}
-function drawBall(b){const p=P(b.x,b.y,b.z);if(!p)return;const r=BALL_R*p.s;
-  const sh=P(b.x,0,b.z);if(sh){ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(sh.x,sh.y,r,r*.3,0,0,7);ctx.fill()}
-  ctx.save();ctx.translate(p.x,p.y);ctx.rotate(-b.rot);
-  const g=ctx.createRadialGradient(-r*.35,-r*.35,r*.15,0,0,r);g.addColorStop(0,'#ffb36b');g.addColorStop(1,'#d9561a');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fill();
-  ctx.strokeStyle='rgba(40,15,0,.75)';ctx.lineWidth=Math.max(1,r*.09);ctx.beginPath();ctx.moveTo(-r,0);ctx.lineTo(r,0);ctx.moveTo(0,-r);ctx.lineTo(0,r);ctx.stroke();
-  ctx.beginPath();ctx.arc(-r*1.35,0,r,-.8,.8);ctx.stroke();ctx.beginPath();ctx.arc(r*1.35,0,r,Math.PI-.8,Math.PI+.8);ctx.stroke();ctx.restore()}
-function drawHand(){if(!canShoot()&&!drag)return;const s=startPos();let b={...s,rot:0};
-  if(drag){const v=launchVec();const pull=v?v.p:0;b.y-=pull*.12;b.x+=v?v.vx*.02:0}drawBall(b)}
-function drawAim(){if(!drag||aimMode==='off')return;const v=launchVec();if(!v)return;
-  const T=aimMode==='long'?1.8:.34;let {x,y,z}=startPos(),vx=v.vx,vy=v.vy,vz=v.vz;ctx.fillStyle='#fff';
-  for(let t=0;t<T;t+=.04){vy-=G*.04;x+=vx*.04;y+=vy*.04;z+=vz*.04;if(y<0)break;const p=P(x,y,z);if(!p)continue;ctx.globalAlpha=1-t/T*.8;ctx.beginPath();ctx.arc(p.x,p.y,Math.max(1.5,p.s*.025),0,7);ctx.fill()}ctx.globalAlpha=1;
-  ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(14,14,110,8);ctx.fillStyle=v.p>.9?'#ff4d5e':'#ff8a3d';ctx.fillRect(14,14,110*v.p,8)}
-function drawLabel(){if(state!=='play')return;ctx.fillStyle='rgba(0,0,0,.4)';const t=(spot.pts===3?'ثلاثية':'ثنائية')+' · '+spot.d.toFixed(1)+' م';
-  ctx.font='700 14px Tajawal,sans-serif';const w=ctx.measureText(t).width+20;ctx.beginPath();ctx.roundRect(W-w-12,12,w,26,13);ctx.fill();
-  ctx.fillStyle=spot.pts===3?'#ff8a3d':'#f4efe6';ctx.textAlign='center';ctx.fillText(t,W-w/2-12,30)}
-
-/* ---------- loop ---------- */
-function frame(now){const dt=Math.min(.033,(now-last)/1000);last=now;
-  if(state==='play'&&MODES[mode].time&&timeLeft>0){const before=Math.ceil(timeLeft);timeLeft=Math.max(0,timeLeft-dt);if(Math.ceil(timeLeft)!==before)hud()}
-  updCam(dt);
-  for(let i=0;i<6;i++)balls.forEach(b=>step(b,dt/6));
-  balls=balls.filter(b=>!(b.done&&b.age>4.5));net=Math.max(0,net-dt*1.3);
-  if(state==='play'&&MODES[mode].time&&timeLeft<=0&&balls.every(b=>b.done))finish();
-  drawCourt();drawBoard();drawRim('back');
-  const behind=balls.filter(b=>b.z>0),front=balls.filter(b=>b.z<=0);
-  behind.forEach(drawBall);drawNet();drawRim('front');front.forEach(drawBall);drawHand();drawAim();drawLabel();
-  requestAnimationFrame(frame)}
-addEventListener('resize',resize);resize();showMenu();requestAnimationFrame(frame);
+/* ---------- frame ---------- */
+const tmpQ = new THREE.Quaternion(), tmpV = new THREE.Vector3(), look = new THREE.Vector3(0, 2.35, 0);
+function placeCamera(dt) {
+  if (walk) { walk.t = Math.min(1, walk.t + dt / .75); const k = ease(walk.t); camNow = { x: walk.from.x + (walk.to.x - walk.from.x) * k, y: EYE + Math.sin(k * Math.PI) * .06, z: walk.from.z + (walk.to.z - walk.from.z) * k }; if (walk.t >= 1) walk = null; }
+  camera.position.set(camNow.x, camNow.y, camNow.z); camera.lookAt(look);
+}
+function frame(now) {
+  const dt = Math.min(.033, (now - last) / 1000); last = now;
+  if (state === 'play' && MODES[mode].time && timeLeft > 0) { const before = Math.ceil(timeLeft); timeLeft = Math.max(0, timeLeft - dt); if (Math.ceil(timeLeft) !== before) hud(); }
+  placeCamera(dt);
+  for (let i = 0; i < 8; i++) balls.forEach(b => step(b, dt / 8));
+  for (const b of balls) {
+    b.mesh.position.set(b.x, b.y, b.z);
+    tmpV.set(b.ax, 0, b.az); tmpQ.setFromAxisAngle(tmpV, b.spin * dt); b.mesh.quaternion.premultiply(tmpQ);
+    if (b.y <= BALL_R + .001) b.spin *= .97;
+  }
+  balls = balls.filter(b => { if (b.done && b.age > 5) { scene.remove(b.mesh); return false; } return true; });
+  net = Math.max(0, net - dt * 1.2); netPush.x *= .9; netPush.z *= .9; updNet(now / 1000);
+  if (state === 'play' && MODES[mode].time && timeLeft <= 0 && balls.every(b => b.done)) finish();
+  // the ball in the hand
+  const s = startPos(); handBall.visible = canShoot() || !!drag;
+  if (handBall.visible) { let dy = 0, dx = 0; if (drag) { const v = launchVec(); if (v) { dy = -v.p * .1; } } handBall.position.set(s.x + dx, s.y + dy, s.z); }
+  // aim
+  aimDots.visible = !!(drag && aimMode !== 'off' && launchVec());
+  if (aimDots.visible) {
+    const v = launchVec(), T = aimMode === 'long' ? 1.9 : .36, p = aimGeo.attributes.position; let { x, y, z } = s, vx = v.vx, vy = v.vy, vz = v.vz, n = 0;
+    for (let t = 0; t < T && n < AIM_N; t += T / AIM_N) { const h = T / AIM_N; vy -= G * h; x += vx * h; y += vy * h; z += vz * h; if (y < 0) break; p.setXYZ(n++, x, y, z); }
+    aimGeo.setDrawRange(0, n); p.needsUpdate = true;
+    $('#power').style.width = Math.round(v.p * 100) + '%'; $('#power').classList.toggle('max', v.p > .9);
+  }
+  $('#powerBox').hidden = !aimDots.visible;
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+function resize() { const r = stage.getBoundingClientRect(); SW = r.width; SH = r.height; renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.fov = r.width / r.height < .8 ? 56 : 50; camera.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe(stage); resize(); showMenu(); hud(); requestAnimationFrame(frame);
 </script>
 </body>
 </html>

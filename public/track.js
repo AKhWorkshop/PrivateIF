@@ -32,6 +32,20 @@
     fitCss.textContent = z <= 1.05 ? "" : `body{zoom:${z}}` + (full ? `${full}{height:${h / z}px!important}` : "") + (minFull ? `${minFull}{min-height:${h / z}px!important}` : "");
   };
   if (base) { fit(); addEventListener("resize", fit); }
+  // the site's colours are every game's default look; a small switch beside "home" goes back to the game's own colours
+  if (me && me.dataset.themes) {
+    const tk = "pif-th-" + game; let th = "pif";
+    try { th = localStorage.getItem(tk) || "pif"; } catch (e) {}
+    document.documentElement.dataset.th = th;
+    addEventListener("DOMContentLoaded", () => {
+      const home = document.querySelector(".home"); if (!home) return;
+      const b = document.createElement("button"); b.type = "button"; b.className = "home pifth";
+      const label = () => { b.textContent = th === "pif" ? "الألوان: الصندوق" : "الألوان: الأصلية"; };
+      label(); b.style.cssText = "border:0;cursor:pointer;font-family:inherit;left:" + (home.offsetLeft + home.offsetWidth + 6) + "px";
+      b.onclick = () => { th = th === "pif" ? "own" : "pif"; document.documentElement.dataset.th = th; try { localStorage.setItem(tk, th); } catch (e) {} label(); };
+      home.after(b);
+    });
+  }
   window.PIF = { signedIn: ok, user: ok ? cred.user : null,
     kalima: e => send("/stats/kalima", e),
     kalimaImport: list => send("/stats/kalima", { list, import: true }) };

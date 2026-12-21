@@ -1,0 +1,5 @@
+# card pictures: kept by the browser for 30 days (baloot/index.html adds ?v=N to their address; raise N when a deck changes)
+/baloot/cards/*
+  Cache-Control: public, max-age=2592000, immutable
+/brand/*
+  Cache-Control: public, max-age=86400

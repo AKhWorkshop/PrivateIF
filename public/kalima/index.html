@@ -103,6 +103,7 @@ button{font:inherit;color:inherit}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button{background:var(--key);border:1px solid transparent;border-radius:999px;padding:6px 12px;font-size:14px}
 .chips button[aria-pressed="true"]{border-color:var(--green);color:#9fe0b6}
+[data-th="pif"] .chips button[aria-pressed="true"]{color:#EADBB0}
 .legend{display:flex;flex-direction:column;gap:8px;font-size:14px;color:var(--muted)}
 .legend div{display:flex;align-items:center;gap:8px}
 .legend .sw{width:22px;height:22px;border-radius:6px;flex:none}
@@ -200,7 +201,26 @@ button{font:inherit;color:inherit}
 .acts{display:flex;gap:6px;justify-content:center}
 .acts button{background:var(--panel);border:1px solid var(--line);border-radius:10px;height:36px;padding:0 12px;font-size:14px;font-weight:700}
 .acts button:disabled{opacity:.4}
-.games2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.games2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+/* crossword */
+#xw .app{gap:8px}
+.xclue{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 12px;font-size:15px;min-height:44px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.xclue b{color:var(--green);white-space:nowrap}.xclue small{color:var(--muted);margin-inline-start:auto;white-space:nowrap}
+.xmid{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:14px;padding-block:4px}
+.xgrid{display:grid;direction:rtl;gap:3px}
+.xc{width:var(--xs);height:var(--xs);border-radius:6px;background:var(--key);position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none}
+.xc b{font-size:calc(var(--xs)*.55);font-weight:800;line-height:1}
+.xc.blk{background:transparent;cursor:default}
+.xc .xn{position:absolute;top:1px;right:3px;font-size:calc(var(--xs)*.27);font-weight:700;color:var(--muted);line-height:1.1}
+.xc.on{background:color-mix(in srgb,var(--yellow) 28%,var(--key))}
+.xc.cur{box-shadow:inset 0 0 0 2.5px var(--green)}
+.xc.bad b{color:var(--red)}.xc.rev b{color:var(--muted)}
+.xc.ok{background:var(--green)}.xc.ok b,.xc.ok .xn{color:#141414}
+.xlists{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:480px}
+.xlists h3{font-size:13px;color:var(--muted);margin:0 0 4px}
+.xlists button{display:block;width:100%;text-align:start;background:transparent;border:0;border-radius:8px;padding:5px 6px;font-size:13.5px;line-height:1.5;color:var(--ink)}
+.xlists button b{color:var(--muted);margin-inline-end:4px}.xlists button.on{background:var(--panel)}.xlists button.ok{opacity:.55}
+@media (max-width:420px){.xlists{grid-template-columns:1fr}}
 .games2 .cardm{padding:12px 10px}
 .hardb{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .lens button:disabled{opacity:.45}
@@ -231,6 +251,12 @@ button{font:inherit;color:inherit}
 <div class="toast" id="toast" style="opacity:0"></div>
 <div class="menu" id="menu" hidden></div>
 <div class="menu" id="stp" hidden></div>
+<div class="lad" id="xw" hidden><div class="app">
+  <div class="bar"><button class="ico" id="xMenu">الرئيسية</button><div class="sp"></div><span class="info" id="xInfo"></span><button class="ico" id="xHelp" aria-label="الشرح">؟</button></div>
+  <div class="xclue" id="xClue" aria-live="polite"></div>
+  <div class="xmid" id="xMid"><div class="xgrid" id="xGrid"></div><div class="acts"><button id="xCheck">تحقق</button><button id="xRevL">اكشف حرف</button><button id="xRevW">اكشف الكلمة</button><button id="xNew">شبكة جديدة</button></div><div class="xlists" id="xLists"></div></div>
+  <div class="kb" id="xKb"></div>
+</div></div>
 <div class="lad" id="lad" hidden><div class="app">
   <div class="bar"><button class="ico" id="lMenu">الرئيسية</button><div class="sp"></div><button class="ico" id="lHelp" aria-label="الشرح">؟</button></div>
   <div class="goal"><small>وصّلها إلى</small><div class="wr" id="lGoal"></div></div>
@@ -275,10 +301,16 @@ async function cloudInit(){try{if(!window.claude||!claude.use)return;const [db,u
   const rs=new Set(rh.map(e=>e.ts));for(const e of merged)if(!rs.has(e.ts))await cloud.addEntry(e);
   Object.assign(S,ls.get('kalima-set',{}));S.tries=Object.assign({w:6,c:8,p:6},S.tries);if(G&&!G.tries){G.tries=triesFor(S.mode);render()}cloud.push();
   if(!$('#stp').hidden)drawStats();else if(!$('#menu').hidden)showMenu();else if(G&&!G.rows.length&&!cur)load()}catch(e){}}
+const TH_NEW=!('th' in (ls.get('kalima-set',{})||{}));
 let S=Object.assign({game:'k',lt:'f',ll:3,mode:'w',len:5,kind:'d',tries:{w:6,c:8},kbd:'game',autoRed:true,th:'pif',hard:false,kMode:'w',kLen:5,pLen:5},ls.get('kalima-set',{}));S.tries.p=S.tries.p||6;
 if(S.game==='p'&&S.mode!=='p'){S.mode='p';S.len=S.pLen}if(S.game!=='p'&&S.mode==='p'){S.mode=S.kMode||'w';S.len=S.kLen||5}
 if(S.kbdv!==2){S.kbd='game';S.kbdv=2}
+const thCards=()=>`<div class="ths"><button class="cardm" data-th="pif" aria-pressed="${S.th==='pif'}"><b>الصندوق</b><span class="sw"><i style="background:#C9A227"></i><i style="background:#EFE6D2"></i><i style="background:#141414;box-shadow:inset 0 0 0 1px #555"></i></span><small>ذهبي صح، عاجي مكانه غلط، فحمي مو موجود</small></button><button class="cardm" data-th="classic" aria-pressed="${S.th==='classic'}"><b>كلاسيكي</b><span class="sw"><i style="background:#3f9f63"></i><i style="background:#c9a227"></i><i style="background:#3a3f3e"></i></span><small>أخضر صح، أصفر مكانه غلط، رمادي مو موجود</small></button></div>`;
 function applyTh(){document.documentElement.dataset.th=S.th==='classic'?'classic':'pif'}applyTh();
+/* the first visit starts with choosing the colours; later they change in the settings */
+function askTh(){openModal(`<h2>اختر ألوان اللعبة</h2><p>تقدر تغيّرها بعدين من الإعدادات.</p>${thCards()}`);
+  $('#sheet').querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{S.th=b.dataset.th;ls.set('kalima-set',S);applyTh();closeModal()})}
+if(TH_NEW)setTimeout(askTh,400);
 let G=null,cur='',busy=false;
 
 /* ---------- daily ---------- */
@@ -396,7 +428,7 @@ function drawTools(){const el=$('#tools');el.hidden=S.mode!=='c'||G.done;if(el.h
 $('#tools').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='clrAll'){if(Date.now()-clearArm<2500){G.notes={};clearArm=0;save();render();toast('انمسحت العلامات')}else{clearArm=Date.now();drawTools();setTimeout(()=>drawTools(),2600)}return}
   const v=+b.dataset.t;tool=tool===v?null:v;drawTools()});
-addEventListener('keydown',e=>{if((e.target===ti&&S.kbd==='phone')||!$('#lad').hidden||!$('#modal').hidden||!$('#menu').hidden||!$('#stp').hidden||e.metaKey||e.ctrlKey||e.altKey||!G)return;
+addEventListener('keydown',e=>{if((e.target===ti&&S.kbd==='phone')||!$('#lad').hidden||!$('#xw').hidden||!$('#modal').hidden||!$('#menu').hidden||!$('#stp').hidden||e.metaKey||e.ctrlKey||e.altKey||!G)return;
   if(e.key==='Enter'){e.preventDefault();type('ENTER')}else if(e.key==='Backspace'){e.preventDefault();type('BACK')}else{const c=norm(e.key);if(LETTERS.has(c)){e.preventDefault();type(c)}else if(e.key===' ')e.preventDefault()}});
 /* the hidden text box is only for the phone keyboard; with the game keyboard it must never hold the focus */
 ti.addEventListener('focus',()=>{if(S.kbd!=='phone')ti.blur()});
@@ -447,7 +479,7 @@ $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()})
 
 /* ---------- settings & help ---------- */
 $('#gear').onclick=()=>{const ch=(m)=>[4,5,6,7,8,9,10,12].map(n=>`<button data-m="${m}" data-n="${n}" aria-pressed="${triesFor(m)===n}">${AR(n)}</button>`).join('');
-  openModal(`<h2>الإعدادات</h2><div class="opt"><label>عدد المحاولات في ألوان</label><div class="chips">${ch('w')}</div></div>
+  openModal(`<h2>الإعدادات</h2><div class="opt"><label>الألوان</label><div class="chips"><button data-th="pif" aria-pressed="${S.th==='pif'}">الصندوق: ذهبي، عاجي، فحمي</button><button data-th="classic" aria-pressed="${S.th==='classic'}">كلاسيكي: أخضر، أصفر، رمادي</button></div></div><div class="opt"><label>عدد المحاولات في ألوان</label><div class="chips">${ch('w')}</div></div>
     <div class="opt"><label>عدد المحاولات في أرقام</label><div class="chips">${ch('c')}</div></div>
     <div class="opt"><label>الكتابة من</label><div class="chips"><button data-kbd="phone" aria-pressed="${S.kbd==='phone'}">كيبورد الجوال</button><button data-kbd="game" aria-pressed="${S.kbd==='game'}">كيبورد اللعبة (ملوّن)</button></div></div>
     <div class="opt"><label>طريقة الأرقام: إذا طلعت كلمة كلها حمراء، تتحمّر حروفها في كل المحاولات</label><div class="chips"><button data-ar="1" aria-pressed="${S.autoRed!==false}">تلقائي</button><button data-ar="0" aria-pressed="${S.autoRed===false}">يدوي</button></div></div>
@@ -457,6 +489,7 @@ $('#gear').onclick=()=>{const ch=(m)=>[4,5,6,7,8,9,10,12].map(n=>`<button data-m
     if(!G.rows.length&&!G.done){G.tries=S.tries[S.mode];save();render()}});
   $('#sheet').querySelectorAll('[data-ar]').forEach(b=>b.onclick=()=>{S.autoRed=b.dataset.ar==='1';ls.set('kalima-set',S);$('#sheet').querySelectorAll('[data-ar]').forEach(x=>x.setAttribute('aria-pressed',x===b));if(G){autoRed();save();render()}});
   $('#sheet').querySelectorAll('[data-kbd]').forEach(b=>b.onclick=()=>{S.kbd=b.dataset.kbd;ls.set('kalima-set',S);$('#sheet').querySelectorAll('[data-kbd]').forEach(x=>x.setAttribute('aria-pressed',x===b));render()});
+  $('#sheet').querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{S.th=b.dataset.th;ls.set('kalima-set',S);applyTh();$('#sheet').querySelectorAll('[data-th]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
   $('#cls').onclick=closeModal};
 $('#help').onclick=()=>{openModal(S.mode==='p'?`<h2>مضلّع</h2><p>فوق كل خانة شكل. الشكل اللي يتكرر يعني الحرف نفسه يتكرر في الكلمة، والأشكال المختلفة حروف مختلفة.</p>
   <div class="demo" style="justify-content:center;display:flex;gap:4px">${[0,1,2,1,3].map(v=>`<i style="width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;background:var(--key);border-radius:6px;padding:5px">${shapeSvg(v)}</i>`).join('')}</div>
@@ -488,6 +521,9 @@ function showMenu(){ti.blur();$('#lad').hidden=true;const m=$('#menu');m.hidden=
   const kindOpts=`<div class="mlabel">نوع اللعب</div>
    <div class="kinds"><button data-kind="d" aria-pressed="${S.kind==='d'}"><b>كلمة اليوم</b><small>كلمة وحدة للكل كل يوم</small></button><button data-kind="o" aria-pressed="${S.kind==='o'}"><b>لعب مفتوح</b><small>كلمات بلا حدود</small></button></div>`;
   const demoP=[0,1,2,1,3].map(v=>`<i style="background:var(--key);display:inline-flex;align-items:center;justify-content:center;padding:4px">${shapeSvg(v)}</i>`).join('');
+  const xOpts=`<div class="mlabel">نوع اللعب</div>
+   <div class="kinds"><button data-xk="d" aria-pressed="${(S.xk||'d')==='d'}"><b>كلمات اليوم</b><small>شبكة وحدة للكل كل يوم${window.xwDailyDone&&xwDailyDone()?' ✓':''}</small></button><button data-xk="o" aria-pressed="${S.xk==='o'}"><b>لعب مفتوح</b><small>شبكة جديدة كل مرة</small></button></div>
+   <button class="btn go" id="xStart">ابدأ</button>`;
   const polyOpts=`<div class="cardm" style="cursor:default"><div class="demo">${demoP}</div><small>فوق كل خانة شكل. الشكل المتكرر يعني الحرف نفسه يتكرر. الأشكال تساعدك بس، واكتب أي كلمة تبيها. والألوان مثل خمّنها.</small></div>
    <div class="mlabel">عدد الحروف</div>
    <div class="lens" style="grid-template-columns:1fr 1fr">${[5,6].map(n=>`<button data-plen="${n}" aria-pressed="${S.len===n}"><b>${AR(n)}</b><small>${n===5?'خماسية':'سداسية'}${S.kind==='d'&&dailyDone('p',n)?' <span class="done-mark">'+dailyDone('p',n)+'</span>':''}</small>${streakTag('p',n)}</button>`).join('')}</div>
@@ -500,11 +536,10 @@ function showMenu(){ti.blur();$('#lad').hidden=true;const m=$('#menu');m.hidden=
    <div class="games2">
      <button class="cardm" data-game="k" aria-pressed="${S.game==='k'}"><b>خمّنها</b><small>خمّن الكلمة قبل ما تخلص محاولاتك.</small></button>
      <button class="cardm" data-game="s" aria-pressed="${S.game==='s'}"><b>السلّم</b><small>غيّر حرف واحد كل مرة لين توصل للكلمة الهدف.</small></button>
+     <button class="cardm" data-game="x" aria-pressed="${S.game==='x'}"><b>كلمات متقاطعة</b><small>حل الشبكة من التلميحات، أفقي وعمودي.</small></button>
      <button class="cardm" data-game="p" aria-pressed="${S.game==='p'}"><b>مضلّع</b><small>كل حرف له شكل. نفس الشكل نفس الحرف.</small></button>
    </div>
-   <div class="mlabel">الألوان</div>
-   <div class="ths"><button class="cardm" data-th="pif" aria-pressed="${S.th==='pif'}"><b>الصندوق</b><span class="sw"><i style="background:#C9A227"></i><i style="background:#EFE6D2"></i><i style="background:#141414;box-shadow:inset 0 0 0 1px #555"></i></span><small>ذهبي صح، عاجي مكانه غلط، فحمي مو موجود</small></button><button class="cardm" data-th="classic" aria-pressed="${S.th==='classic'}"><b>كلاسيكي</b><span class="sw"><i style="background:#3f9f63"></i><i style="background:#c9a227"></i><i style="background:#3a3f3e"></i></span><small>أخضر صح، أصفر مكانه غلط، رمادي مو موجود</small></button></div>
-   ${S.game==='s'?ladOpts:S.game==='p'?polyOpts:`
+   ${S.game==='x'?xOpts:S.game==='s'?ladOpts:S.game==='p'?polyOpts:`
    <div class="mlabel">الطريقة</div>
    <div class="cards">
      <button class="cardm" data-mode="w" aria-pressed="${S.mode==='w'}"><b>ألوان</b><div class="demo">${demoW}</div><small>كل حرف يتلوّن: في مكانه، موجود بمكان ثاني، أو مو موجود.</small></button>
@@ -520,8 +555,9 @@ function showMenu(){ti.blur();$('#lad').hidden=true;const m=$('#menu');m.hidden=
   m.onclick=e=>{const b=e.target.closest('button');if(!b)return;
     if(b.dataset.game){const g=b.dataset.game;if(g==='p'&&S.mode!=='p'){S.kMode=S.mode;S.kLen=S.len;S.mode='p';S.len=S.pLen||5}
       else if(g!=='p'&&S.mode==='p'){S.mode=S.kMode||'w';S.len=S.kLen||5}S.game=g}
-    else if(b.dataset.th){S.th=b.dataset.th;applyTh()}else if(b.dataset.plen){S.len=S.pLen=+b.dataset.plen}else if(b.dataset.hard){S.hard=b.dataset.hard==='1'}else if(b.dataset.lt){S.lt=b.dataset.lt}else if(b.dataset.ll){S.ll=+b.dataset.ll}
+    else if(b.dataset.plen){S.len=S.pLen=+b.dataset.plen}else if(b.dataset.hard){S.hard=b.dataset.hard==='1'}else if(b.dataset.lt){S.lt=b.dataset.lt}else if(b.dataset.ll){S.ll=+b.dataset.ll}
     else if(b.id==='ladStart'){m.hidden=true;ladOpen();return}
+    else if(b.dataset.xk){S.xk=b.dataset.xk}else if(b.id==='xStart'){ls.set('kalima-set',S);m.hidden=true;xwOpen(S.xk||'d');return}
     else if(b.dataset.mode){S.mode=b.dataset.mode}else if(b.dataset.len){S.len=+b.dataset.len}else if(b.dataset.kind){S.kind=b.dataset.kind}
     else if(b.id==='statsBtn'){showStats(false);return}
     else if(b.id==='startBtn'){m.hidden=true;tool=null;load();if(G.done)setTimeout(result,200);if(!ls.get('kalima-seen-'+S.mode,false)){ls.set('kalima-seen-'+S.mode,true);$('#help').click()}return}else return;
@@ -652,5 +688,7 @@ $('#board').innerHTML='<p style="color:var(--muted)">تحميل المعجم...<
 fetch('words.json').then(r=>r.json()).then(j=>{W=j;for(const L of [3,4,5,6])GUESS[L]=new Set(j.guesses[L].split(' '));load();if(location.hash==='#lad')S.game='s';showMenu();cloudInit()})
   .catch(()=>{$('#board').innerHTML='<p style="color:var(--muted);text-align:center">ما قدرت أحمّل المعجم. حدّث الصفحة.</p>'});
 </script>
+<script src="crossword-words.js"></script>
+<script src="crossword.js"></script>
 </body>
 </html>

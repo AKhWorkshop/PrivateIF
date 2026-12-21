@@ -66,6 +66,9 @@ input[type=color]{padding:3px;height:44px}
 .colMain{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:24px}
 .colSide{flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:24px}
 /* rooms */
+.onlGames{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.onlGames a{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:999px;padding:6px 14px 6px 8px;font-size:14px;font-weight:600}.onlGames img{width:26px;height:26px;border-radius:7px}
+.codeRow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px}.codeRow b{font-size:14px;margin-inline-end:auto}.codeRow select,.codeRow input{width:auto;min-width:0;flex:0 1 140px}
+.pr a.out{text-decoration:none}
 .roomGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:18px}
 .roomGrid>div{background:var(--field);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
 .roomGrid b{font-size:14px}
@@ -150,25 +153,10 @@ input[type=color]{padding:3px;height:44px}
       <section class="card" id="roomsBox">
         <h2 style="font-size:20px;font-weight:700" data-t="rooms"></h2>
         <p class="mut" style="margin:4px 0 0" data-t="roomsS"></p>
-        <div class="roomGrid">
-          <div><b data-t="mkTitle"></b><label class="f"><span data-t="game"></span><select id="rg"></select></label><button id="mkRoom" data-t="mkRoom"></button></div>
-          <div><b data-t="joinTitle"></b><label class="f"><span data-t="code"></span><input id="rc" maxlength="12" placeholder="7BT32" dir="ltr" autocomplete="off"></label><button class="dark" id="joinRoom" data-t="join"></button></div>
-        </div>
-        <p class="err" id="roomErr" role="alert" style="margin-top:10px"></p>
+        <div class="onlGames" id="onlGames"></div>
         <h3 class="pubT" data-t="pubRooms"></h3><div id="pub"></div>
-      </section>
-
-      <section class="card" id="roomView" hidden>
-        <div class="rvTop">
-          <div><span class="mut" style="font-size:13px"><span data-t="room"></span> · <span id="rvInfo"></span></span>
-            <div style="display:flex;align-items:center;gap:10px"><span class="code" id="rvCode"></span><button class="icoBtn" id="rvCopy" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button></div></div>
-          <a class="btn" id="rvPlay" data-t="openGame"></a><button class="danger" id="rvLeave" data-t="leave"></button>
-        </div>
-        <div class="rvBody">
-          <div class="rvPl"><h3><span data-t="players"></span> <span dir="ltr" id="rvCount"></span></h3><div id="rvPlayers" style="display:flex;flex-direction:column;gap:8px"></div></div>
-          <div class="rvCh"><h3 data-t="chat"></h3><div id="chat" aria-live="polite"></div>
-            <div class="sendRow"><label style="flex:1;display:flex"><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)" data-t="msg"></span><input id="msg" maxlength="300" data-tp="msg" dir="auto"></label><button id="send" data-t="send"></button></div></div>
-        </div>
+        <div class="codeRow"><b data-t="joinTitle"></b><select id="rg" aria-label="game"></select><input id="rc" maxlength="12" placeholder="7BT32" dir="ltr" autocomplete="off" aria-label="code"><button class="dark" id="joinRoom" data-t="join"></button></div>
+        <p class="err" id="roomErr" role="alert" style="margin-top:10px"></p>
       </section>
     </div>
 
@@ -218,8 +206,8 @@ const TX={
   out:['تسجيل خروج','Sign out'],signT:['ادخل حسابك','Sign in'],signS:['اسم وباسورد بس. ما نحتاج إيميل.','Just a name and a password. No email needed.'],
   name:['الاسم','Name'],pass:['الباسورد','Password'],login:['دخول','Sign in'],reg:['حساب جديد','New account'],
   yourGames:['محفظتك','Your portfolio'],online:['مباشر','Live'],
-  rooms:['الجلسات','Sessions'],roomsS:['افتح جلسة وأعط رقم الصفقة لشركائك، أو ادخل جلسة برقمها.','Open a session and give the deal code to your partners, or join one by its code.'],
-  mkTitle:['جلسة جديدة','New session'],game:['اللعبة','Game'],mkRoom:['افتح جلسة','Open a session'],joinTitle:['عندك رقم صفقة؟','Got a deal code?'],code:['رقم الصفقة','Deal code'],join:['ادخل','Join'],pubRooms:['الجلسات العامة','Public sessions'],noPub:['ما فيه جلسات عامة الحين.','No public sessions right now.'],
+  rooms:['الجلسات','Sessions'],roomsS:['اللعب أونلاين من داخل كل لعبة: افتح غرفة وأرسل الرابط لربعك. وهنا الغرف المفتوحة الحين.','Online play is inside each game: open a room and send the link to your friends. Rooms open right now are listed here.'],openIn:['افتح غرفة','Open a room'],hostIs:['المضيف: ','Host: '],needCode:['اكتب كود الغرفة.','Type the room code.'],
+  mkTitle:['جلسة جديدة','New session'],game:['اللعبة','Game'],mkRoom:['افتح جلسة','Open a session'],joinTitle:['عندك رقم صفقة؟','Got a deal code?'],code:['رقم الصفقة','Deal code'],join:['ادخل','Join'],pubRooms:['غرف مفتوحة تنتظر لاعبين','Open rooms waiting for players'],noPub:['ما فيه غرف مفتوحة الحين. افتح غرفة من أي لعبة فوق.','No open rooms right now. Open one from a game above.'],
   room:['جلسة','Session'],copy:['انسخ الرقم','Copy code'],copied:['انسخ ✓','Copied ✓'],openGame:['افتح اللعبة','Open the game'],leave:['اطلع','Leave'],players:['الشركاء','Partners'],chat:['الدردشة','Chat'],msg:['اكتب رسالة','Write a message'],send:['أرسل','Send'],
   acc:['حسابي','My account'],oldPass:['الباسورد الحالي','Current password'],newPass:['الباسورد الجديد','New password'],chg:['غيّر الباسورد','Change password'],chgOk:['تم تغيير الباسورد ✓','Password changed ✓'],
   admT:['مجلس الإدارة','The board'],admin:['أدمن','Admin'],siteName:['اسم الموقع','Site name'],siteNameEn:['اسم الموقع بالإنقليزي','Site name in English'],cAcc:['الأساسي','Main'],cBg:['الخلفية','Background'],cCard:['البطاقات','Cards'],
@@ -242,7 +230,7 @@ const TX={
   kAll:['كل الأنواع','All kinds'],kPlayed:['لعب','Played'],kWon:['فاز','Won'],kPct:['نسبة الفوز','Win rate'],kAvg:['متوسط المحاولات','Average tries'],kTime:['متوسط الوقت','Average time'],kBest:['أسرع حل','Fastest'],kStreak:['أطول سلسلة','Longest streak'],
   kMe:['أنا','Me'],kPub:['العامة','Everyone'],kNote:['عمود العامة: «لعب» و«فاز» متوسط لكل لاعب، و«أسرع حل» و«أطول سلسلة» هي الرقم القياسي.','Everyone column: played and won are per player; fastest and longest streak are the records.'],
   kNoKal:['العب كُليَمة وأنت داخل حسابك وتطلع إحصائياتك هنا.','Play Kalima while signed in and your stats show here.'],
-  mw:['ألوان','Colours'],mc:['أرقام','Numbers'],mp:['مضلّع','Shapes'],letters:['حروف','letters'],kd:['يومي','daily'],ko:['حر','free play']};
+  mw:['ألوان','Colours'],mc:['أرقام','Numbers'],mp:['مضلّع','Shapes'],mx:['كلمات متقاطعة','Crossword'],letters:['حروف','letters'],kd:['يومي','daily'],ko:['حر','free play']};
 const T=k=>(TX[k]||[k,k])[LANG==='ar'?0:1];
 const ERR={'no such player':['ما فيه لاعب بهالاسم','No player with that name'],'that is you':['هذا أنت 🙂','That is you'],'too many friends':['وصلت حد الأصدقاء','Friend limit reached'],'no request':['الطلب انلغى','The request is gone'],'name taken':['الاسم مأخوذ','That name is taken'],'wrong name or password':['الاسم أو الباسورد غلط','Wrong name or password'],'password: at least 4 characters':['الباسورد 4 حروف على الأقل','The password needs at least 4 characters'],'name: 3-20 letters or numbers':['الاسم من 3 إلى 20 حرف أو رقم','The name is 3 to 20 letters or numbers'],'too many tries, wait an hour':['محاولات كثيرة، انتظر ساعة','Too many tries, wait an hour'],'wrong password':['الباسورد الحالي غلط','The current password is wrong'],'admin only':['للأدمن بس','Admin only'],'room is full':['الجلسة مليانة','The session is full'],'room not found':['ما فيه جلسة بهذا الرقم','No session with that code'],'room is locked':['الجلسة مقفولة','The session is locked'],'could not connect':['ما قدرت أتصل','Could not connect'],'not signed in':['سجّل دخولك أول','Sign in first'],'the admin password is the ADMIN_PASS secret':['باسورد الأدمن هو ADMIN_PASS في Cloudflare','The admin password is the ADMIN_PASS secret in Cloudflare'],'wrong or expired code':['الرمز غلط أو انتهى','Wrong or expired code'],'too big':['كبير زيادة','Too big'],'bad room code':['رقم الصفقة غلط','Bad deal code'],'not found':['مو موجود','Not found'],'origin not allowed':['هذا الموقع ممنوع','This site is not allowed'],'GITHUB_TOKEN / GITHUB_REPO secrets are not set':['ناقص GITHUB_TOKEN أو GITHUB_REPO في Cloudflare','GITHUB_TOKEN / GITHUB_REPO are not set in Cloudflare']};
 const msgOf=e=>{const m=ERR[e.message];return m?m[LANG==='ar'?0:1]:e.message};
@@ -262,8 +250,8 @@ const GAME_LOGO={baloot:1,kalima:1,kalak:1,mafia:1,sudoku:1,hoops:1};const logoO
 function applyLang(){document.documentElement.lang=LANG;document.documentElement.dir=LANG==='ar'?'rtl':'ltr';
   for(const el of document.querySelectorAll('[data-t]'))el.textContent=T(el.dataset.t);
   for(const el of document.querySelectorAll('[data-tp]'))el.placeholder=T(el.dataset.tp);
-  $('rvCopy').setAttribute('aria-label',T('copy'));$('lang').textContent=LANG==='ar'?'English':'عربي';paint();if(acc)$('whoName').textContent=T('hi')+acc.user;if(acc){drawFriends();drawStats()}if(acc&&acc.admin)drawAG()}
-$('lang').onclick=()=>{LANG=LANG==='ar'?'en':'ar';try{localStorage.setItem('site-lang',LANG)}catch(e){}applyLang();if(acc&&!room)listRooms()};
+  $('lang').textContent=LANG==='ar'?'English':'عربي';paint();if(acc)$('whoName').textContent=T('hi')+acc.user;if(acc){drawFriends();drawStats()}if(acc&&acc.admin)drawAG()}
+$('lang').onclick=()=>{LANG=LANG==='ar'?'en':'ar';try{localStorage.setItem('site-lang',LANG)}catch(e){}applyLang();if(acc)listRooms()};
 function paint(){const c=site||{},R_=document.documentElement.style;const acc=pick(c.accent,'accent',BRAND.accent),bg=pick(c.bg,'bg',BRAND.bg),cd=pick(c.card,'card',BRAND.card),dk=lum(cd)<.5,bgDk=lum(bg)<.5;
   R_.setProperty('--acc',acc);R_.setProperty('--bg',bg);R_.setProperty('--card',cd);R_.setProperty('--surface',cd);
   R_.setProperty('--field',mix(cd,dk?'#ffffff':'#6E560A',dk?.06:.12));R_.setProperty('--ink',dk?'#EFE6D2':'#141414');R_.setProperty('--mute',dk?'#A8A08F':'#5E574B');
@@ -272,7 +260,7 @@ function paint(){const c=site||{},R_=document.documentElement.style;const acc=pi
   document.documentElement.style.colorScheme=dk?'dark':'light';
   const ttl=LANG==='en'?(c.title_en||AR_EN[c.title]||(/[\u0600-\u06FF]/.test(c.title||'')?'My games':c.title)||'My games'):(c.title||T('myGames'));$('title').textContent=ttl;$('brandBig').innerHTML=LANG==='en'?'Private<b>IF</b>':'الصندوق';document.title=(LANG==='en'?'PrivateIF':'الصندوق')+' · '+ttl;
   $('games').innerHTML=(c.games||[]).map(g=>{const pic=g.img||'',lg=logoOf(g.id);return`<article class="game"><div class="pic">${pic?`<img src="${esc(pic)}" alt="">`:lg?`<img class="glogo" src="${lg}" alt="">`:`<span class="gl" aria-hidden="true">${esc(initial(gTx(g,'name')))}</span>`}${g.online?`<span class="pill"><i></i>${T('online')}</span>`:''}</div><div class="gb"><div><b>${esc(gTx(g,'name'))}</b><span>${esc(gTx(g,'desc'))}</span></div><a class="btn" href="${esc(g.path)}">${T('play')}</a></div></article>`}).join('');
-  const sel=$('rg').value;$('rg').innerHTML=(c.games||[]).map(g=>`<option value="${esc(g.id)}">${esc(gTx(g,'name'))}</option>`).join('');if(sel)$('rg').value=sel}
+  drawOnl()}
 async function boot(){
   try{site=await GameNet.site(S)}catch(e){site=null}applyLang();
   acc=GameNet.signedIn(S);
@@ -283,29 +271,23 @@ function show(){const inn=!!acc;$('signBox').hidden=inn;$('home').hidden=!inn;$(
 async function sign(kind){$('signErr').textContent='';const u=$('u').value.trim(),p=$('p').value;if(!u||!p){$('signErr').textContent=T('need');return}
   try{acc=await GameNet[kind](S,u,p);if(kind==='login'){const i=await acc.info();acc.cred.admin=!!i.admin}$('p').value='';show()}catch(e){$('signErr').textContent=msgOf(e)}}
 $('login').onclick=()=>sign('login');$('reg').onclick=()=>sign('register');$('p').onkeydown=e=>{if(e.key==='Enter')sign('login')};
-$('out').onclick=()=>{if(room)room.leave();room=null;GameNet.signOut(S);acc=null;$('roomView').hidden=true;$('roomsBox').hidden=false;show()};
+$('out').onclick=()=>{GameNet.signOut(S);acc=null;show()};
 $('chg').onclick=async()=>{$('accErr').textContent='';$('accErr').classList.remove('ok');try{await acc.changePassword($('op').value,$('np').value);$('op').value=$('np').value='';$('accErr').textContent=T('chgOk');$('accErr').classList.add('ok')}catch(e){$('accErr').textContent=msgOf(e)}};
-// rooms
-async function listRooms(){const g=$('rg').value;if(!g)return;try{const L=await GameNet.list(S,g),gm=((site&&site.games)||[]).find(x=>x.id===g),gn=gm?gTx(gm,'name'):'';
-  $('pub').innerHTML=L.length?L.map(r=>{const n=r.label||r.host||T('aRoom');return`<div class="pr"><span class="av" aria-hidden="true">${esc(initial(n))}</span><div><b>${esc(n)}</b><small>${esc(gn)}</small></div><span class="cnt">${r.players} / ${r.max}</span><button class="out sm" data-c="${esc(r.code)}">${T('join')}</button></div>`}).join(''):`<div class="noPub">${T('noPub')}</div>`;
-  for(const b of $('pub').querySelectorAll('button'))b.onclick=()=>enter(b.dataset.c)}catch(e){$('pub').textContent=''}}
-$('rg').onchange=listRooms;setInterval(()=>{if(acc&&!room)listRooms()},15000);
-async function enter(code){$('roomErr').textContent='';if(room){room.leave();room=null}const g=$('rg').value;
-  try{room=await GameNet.join({server:S,game:g,code,name:acc.user,max:8,public:!code});}catch(e){$('roomErr').textContent=msgOf(e);return}
-  $('roomsBox').hidden=true;$('roomView').hidden=false;$('rvCode').textContent=room.code;$('chat').innerHTML='';
-  const gm=((site&&site.games)||[]).find(x=>x.id===g);$('rvPlay').href=(gm?gm.path:g+'/')+'?room='+room.code;$('rvInfo').textContent=gm?gTx(gm,'name'):'';
-  const draw=()=>{const P=[...room.players.values()];$('rvCount').textContent='('+P.length+'/'+((room.info&&room.info.max)||8)+')';
-    $('rvPlayers').innerHTML=P.map(p=>`<div class="pl${p.id===room.id?' me':''}"><span class="av" aria-hidden="true">${esc(initial(p.name))}</span><span>${esc(p.name)}${p.id===room.id?T('you'):''}</span>${p.id===room.host?`<span class="hostB">${T('host')}</span>`:''}</div>`).join('')};
-  const sys=t=>{const d=document.createElement('div');d.className='sys';d.textContent=t;$('chat').appendChild(d);$('chat').scrollTop=1e9};
-  const bub=(who,t,mine)=>{const d=document.createElement('div');d.className='bub'+(mine?' mine':'');d.innerHTML=`<b>${esc(who)}</b>${esc(t)}`;$('chat').appendChild(d);$('chat').scrollTop=1e9};
-  room.on('join',p=>{draw();sys(p.name+T('joined'))}).on('leave',(id,p)=>{draw();sys((p?p.name:T('aPlayer'))+T('left'))}).on('host',draw)
-    .on('msg',(d,from)=>{if(d&&d.chat){const p=room.players.get(from);bub(p?p.name:'?',d.chat)}}).on('status',s=>{if(s==='closed'){$('rvInfo').textContent=T('lost')}});
-  room._bub=bub;draw();sys(T('codeIs')+room.code+T('give'))}
-$('mkRoom').onclick=()=>enter(null);$('joinRoom').onclick=()=>{const c=$('rc').value.trim().toUpperCase();if(c)enter(c)};$('rc').onkeydown=e=>{if(e.key==='Enter')$('joinRoom').click()};
-$('send').onclick=()=>{const t=$('msg').value.trim();if(!t||!room)return;room.send({chat:t});room._bub(acc.user,t,true);$('msg').value=''};
-$('msg').onkeydown=e=>{if(e.key==='Enter')$('send').click()};
-$('rvCopy').onclick=()=>{const c=$('rvCode').textContent;try{navigator.clipboard.writeText(c).then(()=>{$('rvCopy').title=T('copied')})}catch(e){}};
-$('rvLeave').onclick=()=>{if(room)room.leave();room=null;$('roomView').hidden=true;$('roomsBox').hidden=false;listRooms()};
+// rooms: online play happens inside each game; this card lists the rooms that are open now and links straight into them
+const ONLINE_IDS=['baloot','mafia','kalak'];
+const onlGames=()=>((site&&site.games)||[]).filter(g=>g.online||ONLINE_IDS.includes(g.id));
+const gPath=g=>(g.path||g.id+'/');
+function drawOnl(){const G=onlGames();
+  $('onlGames').innerHTML=G.map(g=>{const lg=logoOf(g.id);return`<a href="${esc(gPath(g))}?online=1">${lg?`<img src="${lg}" alt="">`:''}${esc(T('openIn'))} ${esc(gTx(g,'name'))}</a>`}).join('');
+  const sel=$('rg').value;$('rg').innerHTML=G.map(g=>`<option value="${esc(g.id)}">${esc(gTx(g,'name'))}</option>`).join('');if(sel)$('rg').value=sel}
+async function listRooms(){const G=onlGames();if(!G.length)return;drawOnl();
+  try{const all=(await Promise.all(G.map(g=>GameNet.list(S,g.id).then(L=>L.map(r=>({...r,g})),()=>[])))).flat().filter(r=>r.players<r.max).sort((a,b)=>b.at-a.at).slice(0,8);
+    $('pub').innerHTML=all.length?all.map(r=>{const gn=gTx(r.g,'name'),lg=logoOf(r.g.id);return`<div class="pr">${lg?`<img class="av" src="${lg}" alt="">`:`<span class="av" aria-hidden="true">${esc(initial(gn))}</span>`}<div><b>${esc(gn)}</b><small>${esc(T('hostIs'))}${esc(r.host||'')}</small></div><span class="cnt">${r.players} / ${r.max}</span><a class="btn out sm" href="${esc(gPath(r.g))}?room=${esc(r.code)}">${T('join')}</a></div>`}).join(''):`<div class="noPub">${T('noPub')}</div>`}
+  catch(e){$('pub').textContent=''}}
+setInterval(()=>{if(acc&&!document.hidden)listRooms()},15000);
+$('joinRoom').onclick=()=>{const c=$('rc').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,''),g=onlGames().find(x=>x.id===$('rg').value);
+  if(!c||!g)return $('roomErr').textContent=T('needCode');location.href=gPath(g)+'?room='+c};
+$('rc').onkeydown=e=>{if(e.key==='Enter')$('joinRoom').click()};
 // admin: the site's look and games (each game can have an English name and description, and a picture)
 let AG=[];
 function adminFill(){const c=site||{};$('aTitle').value=c.title||'';$('aTitleEn').value=c.title_en||AR_EN[c.title]||'';$('aAcc').value=pick(c.accent,'accent',BRAND.accent);$('aBg').value=pick(c.bg,'bg',BRAND.bg);$('aCard').value=pick(c.card,'card',BRAND.card);AG=JSON.parse(JSON.stringify(c.games||[]));for(const g of AG){const k=KNOWN_EN[g.id];if(k){if(!g.name_en)g.name_en=k.name;if(!g.desc_en)g.desc_en=k.desc}}drawAG()}
@@ -345,7 +327,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 const tile=(v,k)=>`<div class="tile"><b dir="auto">${v}</b><small>${T(k)}</small></div>`;
 const pct=(a,b)=>b?Math.round(a/b*100)+'%':'—',avg=(a,b,d=1)=>b?(Math.round(a/b*Math.pow(10,d))/Math.pow(10,d)).toString():'—',sec=s=>s==null||s===''||isNaN(s)?'—':s<60?Math.round(s)+(LANG==='ar'?' ث':'s'):Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0');
 function gRows(rows,max){return rows.map(r=>`<div class="gRow">${logoOf(r.g)?`<img src="${logoOf(r.g)}" alt="">`:`<span class="av">${esc(initial(gName(r.g)))}</span>`}<b>${esc(gName(r.g))}</b><div class="bar"><i style="width:${Math.max(3,r.secs/max*100)}%"></i></div><small>${fmtH(r.secs)}${r.n!=null?' · '+r.n+'×':''}</small></div>`).join('')}
-const kKey=r=>r.m+r.l+r.k,kLabel=key=>`${T('m'+key[0])} · ${key.slice(1,-1)} ${T('letters')} · ${T('k'+key.slice(-1))}`;
+const kKey=r=>r.m+r.l+r.k,kLabel=key=>key[0]==='x'?`${T('mx')} · ${T('k'+key.slice(-1))}`:`${T('m'+key[0])} · ${key.slice(1,-1)} ${T('letters')} · ${T('k'+key.slice(-1))}`;
 function kSum(rows,f){const o={played:0,won:0,gsum:0,ssum:0,sn:0,best:null,mx:0,players:0};for(const r of rows||[]){if(f!=='all'&&kKey(r)!==f)continue;
   o.played+=r.played;o.won+=r.won;o.gsum+=r.gsum;o.ssum+=r.ssum;o.sn+=r.sn;o.players+=r.players||0;if(r.best!=null)o.best=o.best==null?r.best:Math.min(o.best,r.best);o.mx=Math.max(o.mx,r.mx||0)}return o}
 function drawStats(){for(const b of document.querySelectorAll('#stBox [data-tab]'))b.setAttribute('aria-selected',b.dataset.tab===ST.tab);
