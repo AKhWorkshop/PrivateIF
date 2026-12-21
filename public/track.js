@@ -21,6 +21,17 @@
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flush(true); else { tick = Date.now(); used(); } });
     addEventListener("pagehide", () => flush(true));
   }
+  // big screens: the games are laid out for phones, so the whole page is zoomed to fill a computer screen.
+  // data-base = the page's height at zoom 1 that should fill the screen; data-full = elements that fill the screen's height
+  const fitCss = document.createElement("style"); document.head.appendChild(fitCss);
+  const base = +(me && me.dataset.base) || 0, full = (me && me.dataset.full) || "", minFull = (me && me.dataset.minfull) || "";
+  const fit = () => {
+    const w = innerWidth, h = innerHeight;
+    let z = base && w >= 900 && !matchMedia("(pointer: coarse)").matches ? Math.min(1.7, h / base, w / 760) : 1;
+    z = Math.floor(z * 20) / 20;
+    fitCss.textContent = z <= 1.05 ? "" : `body{zoom:${z}}` + (full ? `${full}{height:${h / z}px!important}` : "") + (minFull ? `${minFull}{min-height:${h / z}px!important}` : "");
+  };
+  if (base) { fit(); addEventListener("resize", fit); }
   window.PIF = { signedIn: ok, user: ok ? cred.user : null,
     kalima: e => send("/stats/kalima", e),
     kalimaImport: list => send("/stats/kalima", { list, import: true }) };
