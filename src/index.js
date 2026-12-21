@@ -363,7 +363,7 @@ export class Social extends DurableObject {
     if (imp && this.q("SELECT 1 FROM kal WHERE a = ? LIMIT 1", a).length) return { skipped: true };
     let n = 0;
     for (const e of list) {
-      if (!e || !/^[wcp]$/.test(e.m) || !(e.l >= 2 && e.l <= 9)) continue;
+      if (!e || !/^[wcpx]$/.test(e.m) || !(e.l >= 2 && e.l <= 9)) continue;
       const m = e.m, l = e.l | 0, k = e.k === "o" ? "o" : "d", won = !!e.won, tries = Math.max(1, Math.min(12, e.n | 0)), s = e.s > 0 && e.s < 86400 ? Math.round(e.s) : 0;
       const r = this.q("SELECT * FROM kal WHERE a = ? AND m = ? AND l = ? AND k = ?", a, m, l, k)[0] || { played: 0, won: 0, gsum: 0, ssum: 0, sn: 0, best: null, dist: "{}", cur: 0, mx: 0 };
       const dist = JSON.parse(r.dist || "{}"); if (won) dist[tries] = (dist[tries] || 0) + 1;

@@ -50,8 +50,10 @@ function scoreRound(){const sun=R.mode==='sun',bt=R.buyer%2,ot=1-bt,tot=sun?26:1
     const c2=[0,0],p2=[0,0];c2[win]=Math.max(tot*m,kab>=0?(sun?44:25):0);p2[win]=(pjAll[0]+pjAll[1])*2;
     return{cp:c2,pj:p2,bal,total:[c2[0]+p2[0]+bal[0],c2[1]+p2[1]+bal[1]],note:(R.qahwa?'قهوة! ':DBW[R.mult]+': ')+(win===0?'كسبتوها كاملة':'كسبوها كاملة'),best,pjMoved:false,pjLost:false,bt,qahwa:R.qahwa?win:null}}
   return{cp,pj,bal,total:[sum(0),sum(1)],note,best,pjMoved,pjLost,bt}}
-function penalty(note){const m=R.mult>1?Math.min(R.mult,4):1,tot=(R.mode==='sun'?26:16)*m;let pj=0;[1,3].forEach(p=>R.proj[p].forEach(x=>pj+=x.v));
-  return{cp:[0,tot],pj:[0,pj],bal:[0,0],total:[0,tot+pj],note:note||'انكشفت الورقة اللي كانت عندك وانقفطت الجولة'}}
+/* lt: the team that broke the rule (0 = yours); the other team takes the round */
+function penalty(note,lt=0){const m=R.mult>1?Math.min(R.mult,4):1,tot=(R.mode==='sun'?26:16)*m,wt=1-lt;let pj=0;[0,1,2,3].forEach(p=>{if(p%2===wt)R.proj[p].forEach(x=>pj+=x.v)});
+  const two=(a,b)=>wt===1?[a,b]:[b,a];
+  return{cp:two(0,tot),pj:two(0,pj),bal:[0,0],total:two(0,tot+pj),note:note||'انكشفت الورقة اللي كانت عندك وانقفطت الجولة'}}
 /* sawa: can team of p win every remaining trick whatever the opponents do? (full search, all hands known) */
 /* sawa: one hand, 100%: every card of p beats every card left with the other three, whatever order p plays them in */
 function sweepRule(p){const h=R.hands[p],out=[];R.hands.forEach((x,q)=>{if(q!==p)out.push(...x)});if(!h.length)return false;

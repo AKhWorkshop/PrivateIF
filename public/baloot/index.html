@@ -21,6 +21,7 @@
 :root[data-table="maroon"]{--bg:#2a0f16;--felt:#5a1f2c;--felt2:#3a121b;--line:#7a3a48;--gold:#e6c06a;--ink:#f6e9e2;--muted:#c9a3a8}
 :root[data-table="navy"]{--bg:#0c1630;--felt:#1b2f5e;--felt2:#111f42;--line:#33498a;--gold:#f0c75e;--ink:#e9eefc;--muted:#9aa9d1}
 :root[data-table="sand"]{color-scheme:light;--bg:#efe4cf;--felt:#dcc8a0;--felt2:#c9ae7e;--line:#a98f60;--gold:#7a3b12;--ink:#2b2014;--muted:#6d5a3f}
+:root[data-table="pif"]{--bg:#141414;--felt:#24211C;--felt2:#1A1814;--line:#3E3930;--gold:#C9A227;--ink:#EFE6D2;--muted:#A8A08F}
 :root[data-table="coal"]{--bg:#141414;--felt:#2b2b2b;--felt2:#1b1b1b;--line:#474747;--gold:#ff8a3d;--ink:#f1f1f1;--muted:#a5a5a5}
 .app,.modal{--cw:min(76px,calc((100vw - 32px)/5.3));--ch:calc(var(--cw)*1.45)}
 html,body{height:100%}
@@ -100,9 +101,9 @@ button,input{font:inherit;color:inherit}
 [data-cards="classic"]{--back:#8c1d2a}
 [data-cards="classic"] .backs span{border:1.5px solid #fff;background:repeating-linear-gradient(45deg,#8c1d2a 0 3px,#a93244 3px 5px)}
 [data-cards="egypt"]{--back:#1d3f8a}
-[data-cards="egypt"] .backs span{border:1px solid #d9b44a;background:url(cards/eg/back.webp) center/100% 100%}
+[data-cards="egypt"] .backs span{border:1px solid #d9b44a;background:url(cards/eg/back.webp?v=2) center/100% 100%}
 [data-cards="saudi"]{--back:#141414}
-[data-cards="saudi"] .backs span{border:1px solid #c9a227;background:url(cards/sa/back.webp) center/100% 100%}
+[data-cards="saudi"] .backs span{border:1px solid #c9a227;background:url(cards/sa/back.webp?v=2) center/100% 100%}
 #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;background:var(--bg);z-index:20;color:var(--muted);font-size:15px}
 #loading i{width:34px;height:34px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--gold);animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(1turn)}}
@@ -169,10 +170,14 @@ button,input{font:inherit;color:inherit}
 <script src="baloot-tactics.js"></script>
 <script>
 const HL=typeof document==='undefined';
-let S={names:DEF.slice(),table:'green',cards:'classic',proj:'auto',aiMate:'pro',aiOpp:'medium',mist:'block',ashkal:'std',sawa:'sure',speed:'normal'};
+let S={names:DEF.slice(),table:'pif',cards:'classic',proj:'auto',aiMate:'pro',aiOpp:'medium',mist:'block',ashkal:'std',sawa:'sure',speed:'normal'};
 let NAMES=S.names;
 const rnd4=()=>Math.random()*4|0;
 let G={score:[0,0],dealer:3},R=null,pending=null,curLegal=null;
+/* online (online-baloot.js): seats played by people on other phones; the host's phone runs the table */
+const ONL={on:false,client:false,seat:[null,null,null,null]};
+const remote=p=>!HL&&ONL.on&&!ONL.client&&ONL.seat[p]!=null;
+let rAsk=async()=>null,onlEv=()=>{};
 const aborts=new Set();
 function wait(ex){return new Promise((res,rej)=>{aborts.add(rej);ex(v=>{aborts.delete(rej);res(v)})})}
 const raw=ms=>HL?Promise.resolve():wait(r=>setTimeout(r,ms));
@@ -187,10 +192,11 @@ const SUF=['S','H','D','C'];
 function cardEl(c,deck){const d=document.createElement('div');d.className='card s'+su(c);d.dataset.c=c;const r=RK[rk(c)],s=SU[su(c)];d.setAttribute('aria-label',r+s);
   const k=deck||S.cards;d.classList.add('img','dk-'+k);d.style.backgroundImage=`url(${cardSrc(c,k)})`;return d}
 const DECK={classic:'cards/',egypt:'cards/eg/',saudi:'cards/sa/'};
-const DECKP={};
+const DECKP={},DECKIMG={};/* the loaded pictures are kept, so the browser never drops them during the game */
 /* load all 32 pictures of a deck once (decode too), so cards never pop in late */
-function preloadDeck(k){return DECKP[k]||(DECKP[k]=Promise.all([...Array(32).keys()].map(c=>new Promise(res=>{const im=new Image();im.onload=()=>{(im.decode?im.decode():Promise.resolve()).then(res,res)};im.onerror=res;im.src=cardSrc(c,k)}))))}
-function cardSrc(c,k){return (DECK[k]||DECK.classic)+RK[rk(c)]+SUF[su(c)]+'.webp'}
+function preloadDeck(k){if(!DECKP[k]&&k!=='classic'){const b=new Image();b.src=DECK[k]+'back.webp?v='+DECKV;(DECKIMG[k]=DECKIMG[k]||[]).push(b)}return DECKP[k]||(DECKP[k]=Promise.all([...Array(32).keys()].map(c=>new Promise(res=>{const im=new Image();(DECKIMG[k]=DECKIMG[k]||[]).push(im);im.onload=()=>{(im.decode?im.decode():Promise.resolve()).then(res,res)};im.onerror=res;im.src=cardSrc(c,k)}))))}
+const DECKV=2;/* raise when a deck's pictures change */
+function cardSrc(c,k){return (DECK[k]||DECK.classic)+RK[rk(c)]+SUF[su(c)]+'.webp?v='+DECKV}
 function sortHand(h){const so=[0,1,3,2];h.sort((a,b)=>so[su(a)]-so[su(b)]||((R.mode?str(b)-str(a):sunStr[rk(b)]-sunStr[rk(a)])))}
 function setNum(el,v){if(el.textContent!==String(v)){el.textContent=v;anim(el,[{transform:'scale(1.5)'},{transform:'none'}],{duration:400})}}
 function tags(){for(let p=0;p<4;p++){const seat=$('#s'+p);let dt=seat.querySelector('.dtag');if(!dt){dt=document.createElement('span');dt.className='dtag';dt.textContent='الموزّع';seat.querySelector('.nm').after(dt)}dt.hidden=!R||G.dealer!==p;let tg=seat.querySelector('.ptag');if(!tg){tg=document.createElement('span');tg.className='ptag';seat.appendChild(tg)}
@@ -272,7 +278,7 @@ async function humanBid(phase,ctx,canAshkal){const ps=su(ctx.pub);
 /* ---------- flow ---------- */
 const WORD={pass:'بس',sun:'صن',hokum:'حكم',ashkal:'أشكل'};
 async function bid(p,phase,ctx,canAshkal){R.turn=p;render();let b;
-  if(p===0&&!HL)b=await humanBid(phase,ctx,canAshkal);else{await sleep(750);b=botBid(p,phase,ctx,canAshkal)}
+  if(p===0&&!HL)b=await humanBid(phase,ctx,canAshkal);else if(remote(p)&&(b=await rAsk(p,'bid',{phase,pub:ctx.pub,canAshkal}))){}else{await sleep(750);b=botBid(p,phase,ctx,canAshkal)}
   say(p,(b.t==='pass'&&phase===2?'ولا':WORD[b.t])+(b.t==='hokum'&&b.suit!=null&&phase===1?' '+SU[b.suit]:''));await sleep(550);return b}
 /* bidding. Round 1 hokum: after the others had their chance at sun, the buyer confirms it or turns it to sun.
    Round 2 hokum ("حكم ثاني"): the suit stays hidden until the others have answered (sun / pass) and the
@@ -286,6 +292,7 @@ async function bidding(){const d=G.dealer,order=[1,2,3,4].map(i=>(d+i)%4),ctx={p
       const canSun=rk(ctx.pub)!==7;
       if(phase===1){let v;R.turn=p;render();
         if(p===0&&!HL)v=await ask([{label:'أكّد الحكم',v:'hokum',go:1},...(canSun?[{label:'اقلبه صن',v:'sun'}]:[])],'حكم '+SU[b.suit]+': تأكّده ولا تقلبه صن؟');
+        else if(remote(p)&&(v=await rAsk(p,'confirm',{suit:b.suit,canSun}))){}
         else{await sleep(600);v=canSun&&sunScore(R.hands[p].concat(ctx.pub))>=8?'sun':'hokum'}
         say(p,v==='sun'?'صن':'أكّدت الحكم');await sleep(550);if(v==='sun')return{buyer:p,mode:'sun',taker:p};
         return{buyer:p,mode:'hokum',trump:b.suit,taker:p}}
@@ -299,9 +306,10 @@ async function bidding(){const d=G.dealer,order=[1,2,3,4].map(i=>(d+i)%4),ctx={p
 const DBW={2:'دبل',3:'ثري',4:'فور',5:'قهوة'};
 async function doubling(c,reveal){R.mult=1;R.lock=false;R.lastDbl=-1;R.qahwa=false;const bt=c.buyer%2,opps=[(c.buyer+1)%4,(c.buyer+3)%4];
   const name=c.mode==='sun'?'الصن':c.hidden?'الحكم':'حكم '+SU[c.trump];
-  const decide=async(q,lvl,lockable)=>{R.turn=q;render();let yes,lock=false;
+  const decide=async(q,lvl,lockable)=>{R.turn=q;render();let yes,lock=false,r0;
     if(q===0&&!HL){yes=await ask([{label:DBW[lvl],v:1,go:1},{label:'بس',v:0}],lvl===2?`تدبّل على ${name}؟`:`${DBW[R.mult]} عليكم. ت${lvl===3?'ثرّي':lvl===4?'فوّر':'قهوي'}؟`);
       if(yes&&lockable)lock=await ask([{label:'مفتوح',v:false,go:1},{label:'مقفل',v:true}],'مفتوح ولا مقفل؟')}
+    else if(remote(q)&&(r0=await rAsk(q,'dbl',{lvl,name,mult:R.mult,lockable}))){yes=!!r0.yes;lock=!!(lockable&&r0.lock)}
     else{await sleep(650);const h=R.hands[q].concat(q===c.taker?[R.pub]:[]);
       const want=t=>{const hs=hokScore(h,t),tr=h.filter(x=>su(x)===t).length,J=h.includes(t*8+4),N=h.includes(t*8+2);
         return{ok:lvl===2?(J&&tr>=2)||(N&&tr>=3)||hs>=6.5:lvl===3?hs>=9:lvl===4?J&&N&&tr>=3:hs>=13,lock:tr>=2}};
@@ -319,9 +327,9 @@ async function doubling(c,reveal){R.mult=1;R.lock=false;R.lastDbl=-1;R.qahwa=fal
   if(!(await decide(c.buyer,5,false)).yes)return;R.mult=5;R.lock=false;R.qahwa=true;R.lastDbl=bt}
 /* the round in progress is saved after every card, so a reload (or a new version of the page) continues it */
 const RKEY='baloot-round';
-function saveRound(st){if(HL)return;try{localStorage.setItem(RKEY,JSON.stringify({st,dealer:G.dealer,score:G.score,r:JSON.stringify(R,(k,v)=>v instanceof Set?{__set:[...v]}:v)}))}catch(e){}}
-function clearRound(){if(HL)return;try{localStorage.removeItem(RKEY)}catch(e){}}
-function loadRound(){if(HL)return null;try{const o=JSON.parse(localStorage.getItem(RKEY));
+function saveRound(st){if(HL||ONL.on)return;try{localStorage.setItem(RKEY,JSON.stringify({st,dealer:G.dealer,score:G.score,r:JSON.stringify(R,(k,v)=>v instanceof Set?{__set:[...v]}:v)}))}catch(e){}}
+function clearRound(){if(HL||ONL.on)return;try{localStorage.removeItem(RKEY)}catch(e){}}
+function loadRound(){if(HL||ONL.on)return null;try{const o=JSON.parse(localStorage.getItem(RKEY));
   if(!o||!o.r)return null;G.dealer=o.dealer;G.score=o.score.slice();o.R=JSON.parse(o.r,(k,v)=>v&&v.__set?new Set(v.__set):v);return o}catch(e){return null}}
 async function playRound(){
   const saved=loadRound();
@@ -355,15 +363,17 @@ async function playTricks(saved){
   for(let n=saved.st.n;n<8;n++){
     if(n===1&&!R.resolved)await resolveProjects();if(n===2)hideReveal();
     for(let i=R.trick.length;i<4;i++){const p=(lead+i)%4;R.turn=p;render();let card,from,scale=.45,bad=false;
-      let claim=false;
+      let claim=false,r0;
       if(p===0&&!HL){const L=legal(0),r=await humanPlay(n);if(r.sawa)claim=true;else{card=r.c;from=r.rect;scale=1;bad=R.rev.some(x=>x.includes(card));if(!L.includes(card))R.rev.push(L)}}
+      else if(remote(p)&&(r0=await rAsk(p,'play',{n,legal:legal(p),sawa:!R.trick.length&&R.hands[p].length>1&&S.sawa!=='off'&&(S.sawa==='always'||canSweep(p))}))){
+        if(r0.sawa)claim=true;else{card=legal(p).includes(r0.c)?r0.c:botPlay(p);from=$('#s'+p+' .nm').getBoundingClientRect()}}
       else if(i===0&&R.hands[p].length>1&&(R.hands[p].length<=5||R.aceSawa===p)&&canSweep(p))claim=true;
       else{await sleep(700);card=botPlay(p);if(!legal(p).includes(card))throw new Error('illegal');if(!HL)from=$('#s'+p+' .nm').getBoundingClientRect()}
-      if(claim){const team=p%2,ok=p!==0||HL||canSweep(p);R.turn=-1;render();say(p,'سوا');await sleep(700);
+      if(claim){const team=p%2,ok=(p!==0&&!remote(p))||HL||canSweep(p);R.turn=-1;render();say(p,'سوا');await sleep(700);
         if(!HL){hideReveal();for(let q=1;q<4;q++){const seat=$('#s'+q),f=document.createElement('div');f.className='faceup';R.hands[q].forEach(c=>f.appendChild(cardEl(c)));seat.querySelector('.backs').hidden=true;seat.appendChild(f)}
-          await ask([{label:'كمّل',v:1,go:1}],`${esc(NAMES[p])} قال سوا. شيّك على الورق`);
+          onlEv({e:'faceup',hands:R.hands.map(h=>h.slice())});await ask([{label:'كمّل',v:1,go:1}],`${esc(NAMES[p])} قال سوا. شيّك على الورق`);onlEv({e:'faceoff'});
           document.querySelectorAll('.faceup').forEach(e=>e.remove());document.querySelectorAll('.backs').forEach(e=>e.hidden=false)}
-        if(!ok){say(1+2*(Math.random()*2|0),'قيد!');await sleep(1500);return penalty('قلت سوا وهي مو مضمونة، وانقيدت')}
+        if(!ok){say((p+1+2*(Math.random()*2|0))%4,'قيد!');await sleep(1500);return penalty('قلت سوا وهي مو مضمونة، وانقيدت',team)}
         let pts=10,left=0;R.hands.forEach(h=>{h.forEach(c=>{pts+=val(c);R.played.add(c)});left=Math.max(left,h.length);h.length=0});
         R.ab[team]+=pts;R.tw[team]+=left;R.sawa=p;render();await sleep(600);return scoreRound()}
       {const sg=noteCard(p,card);if(sg&&(p!==0||HL))say(p,sg)}
@@ -392,11 +402,11 @@ function summary(s){const pl=[];R.proj.forEach((ps,p)=>{if(ps.length)pl.push(NAM
   <tr><td>المشاريع</td><td>${s.pj[0]+s.bal[0]}</td><td>${s.pj[1]+s.bal[1]}</td></tr>
   <tr class="tot"><td>المجموع</td><td>${s.total[0]}</td><td>${s.total[1]}</td></tr></table>
   <button class="btn go wide">الجولة التالية</button>`}
-function save(){try{localStorage.setItem('baloot',JSON.stringify(G));localStorage.setItem('baloot-set',JSON.stringify(S))}catch(e){}}
+function save(){try{if(!ONL.on)localStorage.setItem('baloot',JSON.stringify(G));localStorage.setItem('baloot-set',JSON.stringify(S))}catch(e){}}
 function fresh(){G={score:[0,0],dealer:rnd4()};save();clearRound()}
 async function loop(){for(;;){const s=await playRound();clearRound();G.dealer=(G.dealer+1)%4;
   if(s){G.score[0]+=s.total[0];G.score[1]+=s.total[1];if(s.qahwa!=null){G.score[s.qahwa]=Math.max(G.score[s.qahwa],TARGET);if(G.score[s.qahwa]<=G.score[1-s.qahwa])G.score[s.qahwa]=G.score[1-s.qahwa]+1}save();render();await modal(summary(s))}
-  const[a,b]=G.score;if((a>=TARGET||b>=TARGET)&&a!==b){
+  const[a,b]=G.score;if((a>=TARGET||b>=TARGET)&&a!==b){onlEv({e:'final',score:G.score.slice()});
     await modal(`<h2>${a>b?'مبروك، فزتوا!':'فازوا عليكم هالمرة'}</h2><p>النتيجة النهائية: لنا ${a} · لهم ${b}</p><button class="btn go wide">لعبة جديدة</button>`);fresh()}}}
 async function main(){
   try{const s=JSON.parse(localStorage.getItem('baloot-set'));if(s&&s.names)Object.assign(S,s);if(!DECK[S.cards])S.cards='classic';if(S.ashkal==='all')S.ashkal='std'}catch(e){}
@@ -404,11 +414,11 @@ async function main(){
   NAMES=S.names;applySet();
   const ld=document.createElement('div');ld.id='loading';ld.innerHTML='<i></i>يحمّل الورق...';document.body.appendChild(ld);
   await Promise.race([preloadDeck(S.cards),new Promise(r=>setTimeout(r,8000))]);ld.remove();
-  for(;;){try{await loop()}catch(e){if(e!==ABORT)throw e}
+  for(;;){try{if(ONL.client)await wait(()=>{});else await loop()}catch(e){if(e!==ABORT)throw e}
     pending=null;curLegal=null;R=null;$('#modal').hidden=true;$('#hand').innerHTML='';$('#pub').innerHTML='';clearSlots();panel('')}}
 
 /* ---------- settings ---------- */
-const OPT={table:[['green','أخضر','#17454a'],['maroon','عنابي','#5a1f2c'],['navy','كحلي','#1b2f5e'],['sand','رملي','#dcc8a0'],['coal','فحمي','#2b2b2b']],
+const OPT={table:[['pif','الصندوق','#24211C'],['green','أخضر','#17454a'],['maroon','عنابي','#5a1f2c'],['navy','كحلي','#1b2f5e'],['sand','رملي','#dcc8a0'],['coal','فحمي','#2b2b2b']],
   cards:[['classic','الكلاسيكي'],['egypt','الفرعوني'],['saudi','السعودي']],
   proj:[['auto','تلقائي'],['manual','يدوي']],
   aiMate:[['easy','سهل'],['medium','متوسط'],['pro','محترف']],
@@ -437,6 +447,7 @@ if(!HL){
   $('#gear').onclick=()=>{buildSet();applySet();$('#set').hidden=false};main()}
 else module.exports={playRound,get R(){return R},G};
 </script>
+<script src="../net.js"></script><script src="../online.js"></script><script src="online-baloot.js"></script>
 <a class="home" href="../">الرئيسية</a>
 
 </body>
