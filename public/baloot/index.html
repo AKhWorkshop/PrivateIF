@@ -99,10 +99,10 @@ button,input{font:inherit;color:inherit}
 .card.img{background-color:#fff;background-size:100% 100%;border:0;box-shadow:0 3px 8px rgb(0 0 0/.4),0 0 0 .5px rgb(0 0 0/.25)}
 [data-cards="classic"]{--back:#8c1d2a}
 [data-cards="classic"] .backs span{border:1.5px solid #fff;background:repeating-linear-gradient(45deg,#8c1d2a 0 3px,#a93244 3px 5px)}
-[data-cards="modern"]{--back:#24408e}
-[data-cards="modern"] .backs span{border:1.5px solid #fff;background:radial-gradient(circle at 50% 50%,#4f6fd1 0 2px,transparent 2.5px) 0 0/6px 6px,#24408e}
-[data-cards="four"]{--back:#1f6b46}
-[data-cards="four"] .backs span{border:1.5px solid #fff;background:repeating-linear-gradient(-45deg,#1f6b46 0 3px,#2e8a5c 3px 5px)}
+[data-cards="egypt"]{--back:#1d3f8a}
+[data-cards="egypt"] .backs span{border:1px solid #d9b44a;background:url(cards/eg/back.webp) center/100% 100%}
+[data-cards="saudi"]{--back:#141414}
+[data-cards="saudi"] .backs span{border:1px solid #c9a227;background:url(cards/sa/back.webp) center/100% 100%}
 #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;background:var(--bg);z-index:20;color:var(--muted);font-size:15px}
 #loading i{width:34px;height:34px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--gold);animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(1turn)}}
@@ -186,7 +186,7 @@ function delta(from,el){const t=el.getBoundingClientRect();return[from.left+from
 const SUF=['S','H','D','C'];
 function cardEl(c,deck){const d=document.createElement('div');d.className='card s'+su(c);d.dataset.c=c;const r=RK[rk(c)],s=SU[su(c)];d.setAttribute('aria-label',r+s);
   const k=deck||S.cards;d.classList.add('img','dk-'+k);d.style.backgroundImage=`url(${cardSrc(c,k)})`;return d}
-const DECK={classic:'cards/',modern:'cards/m/',four:'cards/c4/'};
+const DECK={classic:'cards/',egypt:'cards/eg/',saudi:'cards/sa/'};
 const DECKP={};
 /* load all 32 pictures of a deck once (decode too), so cards never pop in late */
 function preloadDeck(k){return DECKP[k]||(DECKP[k]=Promise.all([...Array(32).keys()].map(c=>new Promise(res=>{const im=new Image();im.onload=()=>{(im.decode?im.decode():Promise.resolve()).then(res,res)};im.onerror=res;im.src=cardSrc(c,k)}))))}
@@ -409,7 +409,7 @@ async function main(){
 
 /* ---------- settings ---------- */
 const OPT={table:[['green','أخضر','#17454a'],['maroon','عنابي','#5a1f2c'],['navy','كحلي','#1b2f5e'],['sand','رملي','#dcc8a0'],['coal','فحمي','#2b2b2b']],
-  cards:[['classic','الكلاسيكي'],['modern','العصري'],['four','أربع ألوان']],
+  cards:[['classic','الكلاسيكي'],['egypt','الفرعوني'],['saudi','السعودي']],
   proj:[['auto','تلقائي'],['manual','يدوي']],
   aiMate:[['easy','سهل'],['medium','متوسط'],['pro','محترف']],
   aiOpp:[['easy','سهل'],['medium','متوسط'],['pro','محترف']],

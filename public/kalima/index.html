@@ -90,6 +90,13 @@ button{font:inherit;color:inherit}
 .dist span.me{background:var(--green)}
 .btn{background:var(--key);border:0;border-radius:12px;padding:13px;font-size:16px;font-weight:700;width:100%}
 .btn.go{background:var(--green)}
+/* the site's colours: gold = right place, ivory = in the word, charcoal = not in the word */
+[data-th="pif"]{--green:#C9A227;--yellow:#EFE6D2;--gray:#141414;--bg:#2B2924;--panel:#34312B;--line:#4A463E;--key:#3E3A33}
+[data-th="pif"] .tile.g,[data-th="pif"] .tile.y,[data-th="pif"] .k.g,[data-th="pif"] .k.y,[data-th="pif"] .cnt .cg,[data-th="pif"] .cnt .cy,[data-th="pif"] .btn.go,[data-th="pif"] .dist span.me,
+[data-th="pif"] [style*="var(--green)"],[data-th="pif"] [style*="var(--yellow)"]{color:#141414}
+[data-th="pif"] .tile.x{border-color:#3a3a3a}[data-th="pif"] .k.x,[data-th="pif"] .k.r,[data-th="pif"] .cnt .cr{background:#141414;color:#8a8478}
+[data-th="pif"] [style*="var(--gray)"]{color:#EFE6D2;box-shadow:inset 0 0 0 1px #3a3a3a}
+.ths{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ths .sw{display:flex;gap:3px;justify-content:center;margin:4px 0}.ths .sw i{width:16px;height:16px;border-radius:4px}
 .rows2{display:flex;gap:8px}
 .opt{display:flex;flex-direction:column;gap:6px}
 .opt label{font-size:14px;color:var(--muted)}
@@ -268,9 +275,10 @@ async function cloudInit(){try{if(!window.claude||!claude.use)return;const [db,u
   const rs=new Set(rh.map(e=>e.ts));for(const e of merged)if(!rs.has(e.ts))await cloud.addEntry(e);
   Object.assign(S,ls.get('kalima-set',{}));S.tries=Object.assign({w:6,c:8,p:6},S.tries);if(G&&!G.tries){G.tries=triesFor(S.mode);render()}cloud.push();
   if(!$('#stp').hidden)drawStats();else if(!$('#menu').hidden)showMenu();else if(G&&!G.rows.length&&!cur)load()}catch(e){}}
-let S=Object.assign({game:'k',lt:'f',ll:3,mode:'w',len:5,kind:'d',tries:{w:6,c:8},kbd:'game',autoRed:true,hard:false,kMode:'w',kLen:5,pLen:5},ls.get('kalima-set',{}));S.tries.p=S.tries.p||6;
+let S=Object.assign({game:'k',lt:'f',ll:3,mode:'w',len:5,kind:'d',tries:{w:6,c:8},kbd:'game',autoRed:true,th:'pif',hard:false,kMode:'w',kLen:5,pLen:5},ls.get('kalima-set',{}));S.tries.p=S.tries.p||6;
 if(S.game==='p'&&S.mode!=='p'){S.mode='p';S.len=S.pLen}if(S.game!=='p'&&S.mode==='p'){S.mode=S.kMode||'w';S.len=S.kLen||5}
 if(S.kbdv!==2){S.kbd='game';S.kbdv=2}
+function applyTh(){document.documentElement.dataset.th=S.th==='classic'?'classic':'pif'}applyTh();
 let G=null,cur='',busy=false;
 
 /* ---------- daily ---------- */
@@ -494,6 +502,8 @@ function showMenu(){ti.blur();$('#lad').hidden=true;const m=$('#menu');m.hidden=
      <button class="cardm" data-game="s" aria-pressed="${S.game==='s'}"><b>السلّم</b><small>غيّر حرف واحد كل مرة لين توصل للكلمة الهدف.</small></button>
      <button class="cardm" data-game="p" aria-pressed="${S.game==='p'}"><b>مضلّع</b><small>كل حرف له شكل. نفس الشكل نفس الحرف.</small></button>
    </div>
+   <div class="mlabel">الألوان</div>
+   <div class="ths"><button class="cardm" data-th="pif" aria-pressed="${S.th==='pif'}"><b>الصندوق</b><span class="sw"><i style="background:#C9A227"></i><i style="background:#EFE6D2"></i><i style="background:#141414;box-shadow:inset 0 0 0 1px #555"></i></span><small>ذهبي صح، عاجي مكانه غلط، فحمي مو موجود</small></button><button class="cardm" data-th="classic" aria-pressed="${S.th==='classic'}"><b>كلاسيكي</b><span class="sw"><i style="background:#3f9f63"></i><i style="background:#c9a227"></i><i style="background:#3a3f3e"></i></span><small>أخضر صح، أصفر مكانه غلط، رمادي مو موجود</small></button></div>
    ${S.game==='s'?ladOpts:S.game==='p'?polyOpts:`
    <div class="mlabel">الطريقة</div>
    <div class="cards">
@@ -510,7 +520,7 @@ function showMenu(){ti.blur();$('#lad').hidden=true;const m=$('#menu');m.hidden=
   m.onclick=e=>{const b=e.target.closest('button');if(!b)return;
     if(b.dataset.game){const g=b.dataset.game;if(g==='p'&&S.mode!=='p'){S.kMode=S.mode;S.kLen=S.len;S.mode='p';S.len=S.pLen||5}
       else if(g!=='p'&&S.mode==='p'){S.mode=S.kMode||'w';S.len=S.kLen||5}S.game=g}
-    else if(b.dataset.plen){S.len=S.pLen=+b.dataset.plen}else if(b.dataset.hard){S.hard=b.dataset.hard==='1'}else if(b.dataset.lt){S.lt=b.dataset.lt}else if(b.dataset.ll){S.ll=+b.dataset.ll}
+    else if(b.dataset.th){S.th=b.dataset.th;applyTh()}else if(b.dataset.plen){S.len=S.pLen=+b.dataset.plen}else if(b.dataset.hard){S.hard=b.dataset.hard==='1'}else if(b.dataset.lt){S.lt=b.dataset.lt}else if(b.dataset.ll){S.ll=+b.dataset.ll}
     else if(b.id==='ladStart'){m.hidden=true;ladOpen();return}
     else if(b.dataset.mode){S.mode=b.dataset.mode}else if(b.dataset.len){S.len=+b.dataset.len}else if(b.dataset.kind){S.kind=b.dataset.kind}
     else if(b.id==='statsBtn'){showStats(false);return}
