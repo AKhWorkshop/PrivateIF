@@ -20,6 +20,10 @@ class_name = "Account"
 name = "CODES"
 class_name = "Codes"
 
+[[durable_objects.bindings]]
+name = "SOCIAL"
+class_name = "Social"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Room", "Lobby"]
@@ -27,6 +31,10 @@ new_sqlite_classes = ["Room", "Lobby"]
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["Account", "Codes"]
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["Social"]
 
 [vars]
 # Who may connect. "*" = any site. For more safety put your sites, comma separated:
