@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>مافيا الليل</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
+<style>
+/* Layout: one column "stage" that the phone shows to the room. Big narrator line, then the action for this step. Single committed night look. */
+:root{
+  color-scheme:dark;
+  --bg:#0c0a12; --panel:#17131f; --ink:#f3ecf7; --muted:#a59db3; --line:#2c2538;
+  --blood:#d6334a; --moon:#e9d9a6; --town:#5fa8ff; --good:#5fd08a;
+  --font:"Tajawal","Segoe UI",Tahoma,sans-serif;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box}
+html,body{min-height:100%}
+body{margin:0;background:radial-gradient(900px 500px at 50% -15%,#251a33,var(--bg));color:var(--ink);font-family:var(--font);-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+button,input{font:inherit;color:inherit}
+input{-webkit-user-select:text;user-select:text}
+.wrap{max-width:460px;margin:0 auto;padding-inline:16px;padding-block:48px 28px;display:flex;flex-direction:column;gap:18px;min-height:100vh}
+.top{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+.top b{color:var(--moon);font-weight:700}
+.top .sp{margin-inline-start:auto}
+.moon{width:56px;height:56px;border-radius:50%;margin:6px auto 0;box-shadow:inset -14px -6px 0 0 var(--moon);transform:rotate(-20deg);transition:box-shadow .6s,background .6s}
+.moon.day{background:#ffcf5a;box-shadow:0 0 40px #ffcf5a88}
+h1{margin:0;text-align:center;font-size:clamp(26px,7vw,34px);font-weight:800;line-height:1.25;text-wrap:balance}
+.sub{margin:0;text-align:center;color:var(--muted);font-size:15px;line-height:1.6}
+.list{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pick{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 10px;font-size:17px;font-weight:500;text-align:center;transition:transform .1s,border-color .2s}
+.pick:active{transform:scale(.96)}
+.pick.on{border-color:var(--blood);box-shadow:0 0 0 1px var(--blood)}
+.pick.dead{opacity:.35;text-decoration:line-through}
+.btn{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px;font-size:17px;font-weight:700;width:100%;transition:transform .1s}
+.btn:active{transform:scale(.97)}
+.btn.go{background:var(--blood);border-color:var(--blood);color:#fff}
+.btn.ghost{background:transparent;font-weight:500;color:var(--muted)}
+.btn:disabled{opacity:.4}
+.btn:focus-visible,.pick:focus-visible,input:focus-visible{outline:2px solid var(--moon);outline-offset:2px}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:12px;text-align:center}
+.role{font-size:40px;font-weight:800}
+.role.mafia{color:var(--blood)}.role.doctor{color:var(--good)}.role.detective{color:var(--town)}.role.citizen{color:var(--moon)}
+.cover{height:190px;border-radius:20px;border:2px dashed var(--line);display:flex;align-items:center;justify-content:center;font-size:17px;color:var(--muted);touch-action:none}
+.cover.held{border-style:solid;border-color:var(--moon)}
+.names{display:flex;flex-direction:column;gap:6px}
+.names .n{display:flex;gap:6px}
+.names input{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-size:16px}
+.names button{width:46px;background:transparent;border:1px solid var(--line);border-radius:12px;color:var(--muted);font-size:20px}
+.set{display:flex;flex-direction:column;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+.set label{display:flex;align-items:center;gap:10px;font-size:15px}
+.set label span{margin-inline-end:auto}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:transparent;font-size:18px}
+.step b{min-width:22px;text-align:center;font-variant-numeric:tabular-nums}
+.set input[type=checkbox]{width:22px;height:22px;accent-color:var(--blood)}
+.timer{font-size:64px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;color:var(--moon)}
+.alive{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.alive span{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+.alive span.x{opacity:.4;text-decoration:line-through}
+.err{color:var(--blood);font-size:14px;text-align:center;min-height:20px;margin:0}
+.fade{animation:fade .35s ease-out}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}}
+.home{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:10px;font-size:13px;color:var(--muted);text-decoration:none;background:rgb(255 255 255/.06);border-radius:999px;padding:4px 12px;z-index:5}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<a class="home" href="../">الرئيسية</a>
+<div class="wrap" id="app"></div>
+<script>
+const ROLE={mafia:'مافيا',doctor:'دكتور',detective:'محقق',citizen:'مواطن'};
+const DESC={mafia:'كل ليلة تختارون مع باقي المافيا واحد تطلّعونه. لا تنكشف في النهار.',doctor:'كل ليلة تختار واحد تحميه من المافيا، وتقدر تحمي نفسك.',detective:'كل ليلة تسأل عن واحد ويقولك إذا هو مافيا ولا لا.',citizen:'ما عندك قدرة بالليل. ركّز في النقاش وصوّت صح.'};
+const app=document.getElementById('app');
+let S=load()||{names:['','','','',''],cfg:{mafia:1,doctor:true,detective:true,reveal:true,voice:true,talk:180}};
+let G=null,T=null;
+function save(){try{localStorage.setItem('mafia-set',JSON.stringify(S))}catch(e){}}
+function load(){try{return JSON.parse(localStorage.getItem('mafia-set'))}catch(e){return null}}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function speak(t){if(!S.cfg.voice||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ar-SA';u.rate=.95;speechSynthesis.speak(u)}catch(e){}}
+function clearT(){clearTimeout(T);clearInterval(T);T=null}
+function view(html,moon){clearT();app.innerHTML=`<div class="top"><span>${G?'الجولة <b>'+G.day+'</b>':'مافيا'}</span><span class="sp">${G?aliveCount():''}</span></div><div class="moon${moon==='day'?' day':''}"></div>`+`<div class="fade" style="display:flex;flex-direction:column;gap:18px">${html}</div>`}
+const $=s=>app.querySelector(s);
+const alive=()=>G.p.filter(x=>x.alive);
+function aliveCount(){const a=alive();return a.length+' أحياء'}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+
+/* ---------- setup ---------- */
+function autoMafia(n){return n<=6?1:n<=9?2:3}
+function setup(){G=null;const c=S.cfg;
+  view(`<h1>مافيا الليل</h1><p class="sub">جوال واحد في نص القعدة. يوزّع الأدوار بالسر، ويكون هو الراوي.</p>
+  <div class="names" id="names"></div>
+  <button class="btn ghost" id="add">+ لاعب</button>
+  <div class="set">
+    <label><span>عدد المافيا</span><span class="step"><button id="mdn">−</button><b id="mv">${c.mafia}</b><button id="mup">+</button></span></label>
+    <label><span>دكتور</span><input type="checkbox" id="doc" ${c.doctor?'checked':''}></label>
+    <label><span>محقق</span><input type="checkbox" id="det" ${c.detective?'checked':''}></label>
+    <label><span>كشف دور اللي يطلع بالتصويت</span><input type="checkbox" id="rev" ${c.reveal?'checked':''}></label>
+    <label><span>صوت الراوي</span><input type="checkbox" id="voi" ${c.voice?'checked':''}></label>
+    <label><span>وقت النقاش</span><span class="step"><button id="tdn">−</button><b id="tv">${c.talk/60}</b><button id="tup">+</button></span></label>
+  </div>
+  <p class="err" id="err"></p>
+  <button class="btn go" id="go">وزّع الأدوار</button>`);
+  const nm=$('#names');
+  const draw=()=>{nm.innerHTML=S.names.map((v,i)=>`<div class="n"><input id="p${i}" maxlength="14" placeholder="لاعب ${i+1}" value="${esc(v)}"><button data-x="${i}" aria-label="احذف">×</button></div>`).join('');
+    nm.querySelectorAll('input').forEach((el,i)=>el.oninput=()=>{S.names[i]=el.value;save()})};
+  draw();
+  nm.onclick=e=>{const b=e.target.closest('[data-x]');if(b&&S.names.length>4){S.names.splice(+b.dataset.x,1);save();draw()}};
+  $('#add').onclick=()=>{if(S.names.length<16){S.names.push('');save();draw();nm.lastChild.querySelector('input').focus()}};
+  const set=(k,v)=>{c[k]=v;save()};
+  $('#mdn').onclick=()=>{set('mafia',Math.max(1,c.mafia-1));$('#mv').textContent=c.mafia};
+  $('#mup').onclick=()=>{set('mafia',Math.min(5,c.mafia+1));$('#mv').textContent=c.mafia};
+  $('#tdn').onclick=()=>{set('talk',Math.max(60,c.talk-60));$('#tv').textContent=c.talk/60};
+  $('#tup').onclick=()=>{set('talk',Math.min(600,c.talk+60));$('#tv').textContent=c.talk/60};
+  $('#doc').onchange=e=>set('doctor',e.target.checked);$('#det').onchange=e=>set('detective',e.target.checked);
+  $('#rev').onchange=e=>set('reveal',e.target.checked);$('#voi').onchange=e=>set('voice',e.target.checked);
+  $('#go').onclick=()=>{const names=S.names.map((s,i)=>s.trim()||'لاعب '+(i+1));const n=names.length;
+    if(new Set(names).size!==n)return $('#err').textContent='فيه اسمين متشابهين.';
+    const special=c.mafia+(c.doctor?1:0)+(c.detective?1:0);
+    if(c.mafia*2>=n)return $('#err').textContent='المافيا كثير. خلهم أقل من نص اللاعبين.';
+    if(special>n)return $('#err').textContent='الأدوار أكثر من اللاعبين.';
+    const roles=shuffle([...Array(c.mafia).fill('mafia'),...(c.doctor?['doctor']:[]),...(c.detective?['detective']:[]),...Array(n-special).fill('citizen')]);
+    G={p:names.map((name,i)=>({name,role:roles[i],alive:true})),day:1,lastSave:null};deal(0)}}
+
+/* ---------- dealing ---------- */
+function deal(i){if(i>=G.p.length)return view(`<h1>كل واحد عرف دوره</h1><p class="sub">حطوا الجوال في النص بحيث الكل يشوفه.</p><button class="btn go" id="n">ابدأ الليل</button>`),$('#n').onclick=nightStart;
+  const pl=G.p[i];
+  view(`<p class="sub">مرّر الجوال لـ</p><h1>${esc(pl.name)}</h1><p class="sub">لا أحد غيره يشوف الشاشة.</p><button class="btn go" id="me">أنا ${esc(pl.name)}</button>`);
+  $('#me').onclick=()=>{
+    const mates=pl.role==='mafia'?G.p.filter(x=>x.role==='mafia'&&x!==pl).map(x=>esc(x.name)).join('، '):'';
+    view(`<h1>${esc(pl.name)}</h1><div class="cover" id="cv">اضغط مطوّل عشان تشوف دورك</div>
+      <div class="card" id="rc" hidden><div class="role ${pl.role}">${ROLE[pl.role]}</div><p class="sub">${DESC[pl.role]}</p>${mates?`<p class="sub">معك في المافيا: <b>${mates}</b></p>`:''}</div>
+      <button class="btn" id="ok" disabled>شفت دوري، التالي</button>`);
+    const cv=$('#cv'),rc=$('#rc'),ok=$('#ok');
+    const show=e=>{e.preventDefault();cv.hidden=true;rc.hidden=false;ok.disabled=false};
+    const hide=()=>{cv.hidden=false;rc.hidden=true};
+    cv.addEventListener('pointerdown',show);addEventListener('pointerup',hide,{once:false});rc.addEventListener('pointerup',hide);
+    ok.onclick=()=>{removeEventListener('pointerup',hide);deal(i+1)}}}
+
+/* ---------- night ---------- */
+const STEPS=[['mafia','المافيا','يختارون واحد يطلّعونه'],['doctor','الدكتور','يختار واحد يحميه'],['detective','المحقق','يختار واحد يسأل عنه']];
+function nightStart(){G.night={};
+  view(`<h1>الكل يغمض عيونه</h1><p class="sub">الليل بدأ. لا أحد يتكلم.</p><button class="btn go" id="n">غمّضنا</button>`);
+  speak('الليل بدأ. الكل يغمض عيونه');
+  $('#n').onclick=()=>{view('<h1>…</h1><p class="sub">الليل</p>');T=setTimeout(()=>nightStep(0),3500)}}
+function nightStep(k){const steps=STEPS.filter(s=>s[0]==='mafia'||(s[0]==='doctor'&&S.cfg.doctor)||(s[0]==='detective'&&S.cfg.detective));
+  if(k>=steps.length)return morning();
+  const [role,label,act]=steps[k],has=alive().some(x=>x.role===role);
+  speak(label+' يفتحون عيونهم');
+  const targets=alive();
+  view(`<h1>${label} يفتح عيونه</h1><p class="sub">${act}</p>
+    <div class="list">${targets.map(x=>`<button class="pick" data-n="${esc(x.name)}">${esc(x.name)}</button>`).join('')}</div>
+    <button class="btn go" id="ok" disabled>تأكيد</button>`);
+  let choice=null;
+  app.querySelector('.list').onclick=e=>{const b=e.target.closest('.pick');if(!b)return;app.querySelectorAll('.pick').forEach(x=>x.classList.toggle('on',x===b));choice=b.dataset.n;$('#ok').disabled=false};
+  const close=()=>{speak(label+' يغمضون عيونهم');view(`<h1>${label} يغمض عيونه</h1><p class="sub">…</p>`);T=setTimeout(()=>nightStep(k+1),3000)};
+  if(!has){T=setTimeout(close,5000+Math.random()*4000);return}
+  $('#ok').onclick=()=>{G.night[role]=choice;
+    if(role==='detective'){const t=G.p.find(x=>x.name===choice),bad=t.role==='mafia';
+      view(`<h1>${esc(choice)}</h1><div class="card"><div class="role ${bad?'mafia':'citizen'}">${bad?'مافيا':'مو مافيا'}</div></div><button class="btn" id="c">تمام</button>`);
+      $('#c').onclick=close}
+    else close()}}
+
+/* ---------- day ---------- */
+function morning(){const n=G.night,kill=n.mafia,saved=kill&&n.doctor===kill;
+  let msg;if(kill&&!saved){G.p.find(x=>x.name===kill).alive=false;msg=`<h1>طلع ${esc(kill)}</h1><p class="sub">المافيا وصلوا له بالليل.</p>`;speak('الكل يفتح عيونه. المافيا طلّعوا '+kill)}
+  else{msg=`<h1>ما طلع أحد الليلة</h1><p class="sub">${saved?'الدكتور لحّق عليه.':'المافيا ما سووا شي.'}</p>`;speak('الكل يفتح عيونه. ما طلع أحد الليلة')}
+  if(win())return;
+  view(msg+`<div class="alive">${G.p.map(x=>`<span class="${x.alive?'':'x'}">${esc(x.name)}</span>`).join('')}</div><button class="btn go" id="t">ابدأ النقاش</button>`,'day');
+  $('#t').onclick=talk}
+function talk(){let left=S.cfg.talk;const f=s=>String(s/60|0)+':'+String(s%60).padStart(2,'0');
+  view(`<h1>النقاش</h1><p class="sub">مين تشكّون فيه؟</p><div class="timer" id="tm">${f(left)}</div><button class="btn go" id="v">للتصويت</button>`,'day');
+  $('#v').onclick=vote;T=setInterval(()=>{left--;const el=$('#tm');if(el)el.textContent=f(Math.max(0,left));if(left<=0){clearT();speak('خلص الوقت. للتصويت');}},1000)}
+function vote(){const a=alive();let choice=null;
+  view(`<h1>التصويت</h1><p class="sub">صوّتوا بصوت عالي، واختاروا اللي جاب أكثر أصوات.</p>
+    <div class="list">${a.map(x=>`<button class="pick" data-n="${esc(x.name)}">${esc(x.name)}</button>`).join('')}<button class="pick" data-n="">ما أحد</button></div>
+    <button class="btn go" id="ok" disabled>طلّعه</button>`,'day');
+  app.querySelector('.list').onclick=e=>{const b=e.target.closest('.pick');if(!b)return;app.querySelectorAll('.pick').forEach(x=>x.classList.toggle('on',x===b));choice=b.dataset.n;$('#ok').disabled=false;$('#ok').textContent=choice?'طلّع '+choice:'كمّل بدون ما يطلع أحد'};
+  $('#ok').onclick=()=>{if(!choice){G.day++;return nightStart()}
+    const pl=G.p.find(x=>x.name===choice);pl.alive=false;speak('طلع '+choice);
+    if(win())return;
+    view(`<h1>طلع ${esc(choice)}</h1>${S.cfg.reveal?`<div class="card"><div class="role ${pl.role}">${ROLE[pl.role]}</div></div>`:'<p class="sub">دوره يبقى سر.</p>'}<button class="btn go" id="n">الليل</button>`,'day');
+    $('#n').onclick=()=>{G.day++;nightStart()}}}
+function win(){const a=alive(),m=a.filter(x=>x.role==='mafia').length,t=a.length-m;
+  if(m&&m<t)return false;
+  const mafiaWin=m>0;speak(mafiaWin?'فازت المافيا':'فاز المواطنين');
+  view(`<h1>${mafiaWin?'فازت المافيا':'فاز المواطنين'}</h1><div class="card" style="text-align:start">${G.p.map(x=>`<div class="row" style="align-items:center"><span>${esc(x.name)}${x.alive?'':' ✝'}</span><span class="role ${x.role}" style="font-size:17px;text-align:end">${ROLE[x.role]}</span></div>`).join('')}</div>
+    <div class="row"><button class="btn go" id="again">نفس اللاعبين</button><button class="btn" id="back">الإعدادات</button></div>`,mafiaWin?'':'day');
+  $('#again').onclick=()=>{setup();$('#go').click()};$('#back').onclick=setup;return true}
+setup();
+</script>
+</body>
+</html>
