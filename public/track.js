@@ -21,6 +21,9 @@
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flush(true); else { tick = Date.now(); used(); } });
     addEventListener("pagehide", () => flush(true));
   }
+  // taps stay taps: no double-tap zoom on phones (tapping cards or letters fast zoomed the page in and out),
+  // and nothing that pokes out sideways for a moment (a card in flight) can shift or zoom out the page
+  const tapCss = document.createElement("style"); tapCss.textContent = "html,body{touch-action:manipulation}html{overflow-x:hidden}"; document.head.appendChild(tapCss);
   // big screens: the games are laid out for phones, so the whole page is zoomed to fill a computer screen.
   // data-base = the page's height at zoom 1 that should fill the screen; data-full = elements that fill the screen's height
   const fitCss = document.createElement("style"); document.head.appendChild(fitCss);

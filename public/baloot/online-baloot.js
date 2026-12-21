@@ -14,25 +14,33 @@
     game: 'baloot', title: 'بلوت المجلس', min: 2, max: 4, accent: 'var(--gold)', onAccent: 'var(--bg)',
     note: 'العب مع ربعك كل واحد من جواله. اللي يدخل ثاني يصير شريكك، والكراسي الفاضية يلعبها الكمبيوتر.',
     ready: n => n === 4 ? 'الطاولة كاملة' : `${n} لاعبين · الكمبيوتر يكمّل ${4 - n}`,
-    start, back() {},
+    start, back: () => showMenu(), leave: () => leaveAsk(),
   };
-  const btn = document.createElement('button'); btn.className = 'btn sm'; btn.id = 'onlb'; btn.textContent = 'أونلاين';
-  btn.onclick = () => { if (NET) return leaveAsk(); PIFOnline.open(OPTS); };
-  $('#gear').before(btn);
+  // the first screen: over the network, against the computer, or settings
+  const MENU = {
+    title: 'بلوت المجلس', sub: 'بلوت سعودي، أنت وشريكك ضد اثنين.', net: OPTS,
+    local: 'العب مع الكمبيوتر', localSub: 'شريكك وخصومك يلعبهم الكمبيوتر',
+    onSettings(done) {
+      $('#gear').click();
+      const ob = new MutationObserver(() => { if ($('#set').hidden) { ob.disconnect(); done(); } });
+      ob.observe($('#set'), { attributes: true, attributeFilter: ['hidden'] });
+    },
+  };
+  const showMenu = () => PIFOnline.menu(MENU);
 
-  function leaveAsk() { if (confirm('تطلع من اللعب أونلاين؟')) stop('طلعت من اللعبة.'); }
+  function leaveAsk() { if (confirm('تطلع من اللعب عبر الشبكة؟')) stop('طلعت من اللعبة.'); }
   function stop(text) {
     if (!NET) return; const n = NET; NET = null; n.leave();
-    ONL.on = false; ONL.client = false; ONL.seat = [null, null, null, null]; askNow = null; btn.textContent = 'أونلاين'; btn.classList.remove('go');
+    ONL.on = false; ONL.client = false; ONL.seat = [null, null, null, null]; askNow = null;
     NAMES = S.names; document.querySelectorAll('.faceup').forEach(e => e.remove());
     try { const g = JSON.parse(localStorage.getItem('baloot')); G = g && g.score ? g : { score: [0, 0], dealer: rnd4() }; } catch (e) { G = { score: [0, 0], dealer: rnd4() }; }
     R = null; pending = null; curLegal = null; $('#modal').hidden = true; $('#hand').innerHTML = ''; $('#pub').innerHTML = ''; clearSlots(); hideReveal();
     [...aborts].forEach(f => f(ABORT)); aborts.clear();
-    if (text) setTimeout(() => modal(`<h2>انتهى اللعب أونلاين</h2><p>${esc(text)}</p><button class="btn go wide">تمام</button>`));
+    if (text) setTimeout(() => modal(`<h2>انتهى اللعب عبر الشبكة</h2><p>${esc(text)}</p><button class="btn go wide">تمام</button>`));
   }
 
   function start(net) {
-    NET = net; ONL.on = true; btn.textContent = 'اطلع'; btn.classList.add('go');
+    NET = net; ONL.on = true;
     net.onEnd(t => stop(t));
     // seats: the host sits at 0, the next player is the partner (2), then right (1) and left (3)
     const order = [0, 2, 1, 3];
@@ -190,5 +198,5 @@
     askNow = null; NET.toHost({ ans: a.id, v: ans }); render();
   }
 
-  PIFOnline.fromLink(OPTS);
+  if (!PIFOnline.fromLink(OPTS)) showMenu();
 })();

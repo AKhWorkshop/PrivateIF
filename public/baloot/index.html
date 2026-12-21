@@ -24,7 +24,7 @@
 :root[data-table="pif"]{--bg:#141414;--felt:#24211C;--felt2:#1A1814;--line:#3E3930;--gold:#C9A227;--ink:#EFE6D2;--muted:#A8A08F}
 :root[data-table="coal"]{--bg:#141414;--felt:#2b2b2b;--felt2:#1b1b1b;--line:#474747;--gold:#ff8a3d;--ink:#f1f1f1;--muted:#a5a5a5}
 .app,.modal{--cw:min(76px,calc((100vw - 32px)/5.3));--ch:calc(var(--cw)*1.45)}
-html,body{height:100%}
+html,body{height:100%;overflow:clip;overscroll-behavior:none}
 body{background:var(--bg);color:var(--ink);font-family:var(--font);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;transition:background .3s}
 button,input{font:inherit;color:inherit}
 .app{height:100%;max-width:480px;margin:0 auto;padding-inline:16px;padding-block:38px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:8px}
