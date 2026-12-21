@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>بلوت المجلس</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
+<style>.home{position:fixed;top:calc(env(safe-area-inset-top,0px) + 6px);left:8px;z-index:30;font:13px system-ui;color:inherit;text-decoration:none;opacity:.6;background:rgb(127 127 127/.18);border-radius:999px;padding:3px 10px}</style>
+<style>
+/* Layout: one-screen card table. Score bar, table with three seats and the trick in the middle, your hand at the bottom.
+   Table look comes from [data-table], card look from [data-cards]; both are chosen in settings. */
+:root{
+  color-scheme:dark;
+  --bg:#0f2a2e; --felt:#17454a; --felt2:#0f3338; --ink:#f2ead8; --muted:#9fb8b4; --gold:#e0b354; --line:#2f6166;
+  --c-bg:#fbf7ec; --c-bd:#cfc6ad; --c0:#1c2226; --c1:#c2302b; --c2:#c2302b; --c3:#1c2226; --back:#8c2f39;
+  --font:"Tajawal","Segoe UI",Tahoma,sans-serif;
+}
+:root[data-table="maroon"]{--bg:#2a0f16;--felt:#5a1f2c;--felt2:#3a121b;--line:#7a3a48;--gold:#e6c06a;--ink:#f6e9e2;--muted:#c9a3a8}
+:root[data-table="navy"]{--bg:#0c1630;--felt:#1b2f5e;--felt2:#111f42;--line:#33498a;--gold:#f0c75e;--ink:#e9eefc;--muted:#9aa9d1}
+:root[data-table="sand"]{color-scheme:light;--bg:#efe4cf;--felt:#dcc8a0;--felt2:#c9ae7e;--line:#a98f60;--gold:#7a3b12;--ink:#2b2014;--muted:#6d5a3f}
+:root[data-table="coal"]{--bg:#141414;--felt:#2b2b2b;--felt2:#1b1b1b;--line:#474747;--gold:#ff8a3d;--ink:#f1f1f1;--muted:#a5a5a5}
+.app,.modal{--cw:min(76px,calc((100vw - 32px)/5.3));--ch:calc(var(--cw)*1.45)}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;transition:background .3s}
+button,input{font:inherit;color:inherit}
+.app{height:100%;max-width:480px;margin:0 auto;padding-inline:16px;padding-block:38px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:8px}
+.bar{display:flex;align-items:center;gap:10px}
+.score{display:flex;gap:6px;font-variant-numeric:tabular-nums}
+.score div{background:var(--felt2);border:1px solid var(--line);border-radius:12px;padding:4px 14px;text-align:center;min-width:58px}
+.score small{display:block;font-size:12.5px;color:var(--muted)}
+.score b{font-size:25px;display:inline-block}
+#contract{margin-inline-start:auto;font-size:15.5px;color:var(--gold);text-align:end;min-width:0}
+.table{flex:1 1 auto;min-height:0;position:relative;border-radius:24px;border:1px solid var(--line);
+  background:radial-gradient(ellipse at 50% 45%,var(--felt),var(--felt2));box-shadow:inset 0 0 40px rgb(0 0 0 / .25);transition:background .3s}
+.seat{position:absolute;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:15px}
+.seat .nm{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:4px 14px;transition:box-shadow .25s,border-color .25s;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat.turn .nm{border-color:var(--gold);color:var(--gold);animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--gold) 30%,transparent)}}
+.backs{display:flex;direction:ltr;height:30px}
+.backs span{width:20px;height:30px;border-radius:4px;margin-left:-12px;border:1px solid rgb(255 255 255 / .35);
+  background:repeating-linear-gradient(45deg,var(--back) 0 3px,color-mix(in srgb,var(--back) 70%,#fff) 3px 4px)}
+.backs span:first-child{margin-left:0}
+.bub{font-weight:700;font-size:16px;color:var(--bg);background:var(--gold);border-radius:10px;padding:2px 12px;opacity:0;transform:scale(.5);transition:opacity .18s,transform .22s cubic-bezier(.3,1.6,.5,1);white-space:nowrap}
+.bub.on{opacity:1;transform:none}
+.dtag{font-size:12px;font-weight:700;background:var(--ink);color:var(--bg);border-radius:999px;padding:1px 9px;white-space:nowrap}
+.ptag{font-size:13px;font-weight:700;color:var(--gold);border:1px dashed var(--gold);border-radius:999px;padding:1px 10px;white-space:nowrap}
+.faceup{display:flex;direction:ltr;flex-wrap:wrap;justify-content:center;max-width:150px;gap:2px}
+.faceup .card{--cw:30px;--ch:44px;box-shadow:0 1px 3px rgb(0 0 0/.4)}
+.reveal{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(88%,330px);box-sizing:border-box;background:rgb(8 14 16/.88);border:1px solid var(--gold);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:7px;font-size:14px;z-index:4;animation:pop .35s cubic-bezier(.3,1.4,.5,1);pointer-events:none;box-shadow:0 10px 30px rgb(0 0 0/.5);transition:opacity .4s}
+.reveal>b{color:var(--gold);font-size:16px;text-align:center}
+.reveal .q{font-size:12px;color:var(--muted);text-align:center;margin-top:-4px}
+.reveal .cmp,.reveal .win{opacity:0;animation:rise2 .35s ease-out forwards}
+@keyframes rise2{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+.reveal .cmp{display:flex;align-items:center;gap:8px;background:rgb(255 255 255/.06);border-radius:10px;padding:5px 10px}
+.reveal .cmp.w{background:color-mix(in srgb,var(--gold) 22%,transparent);outline:1px solid var(--gold)}
+.reveal .who{font-weight:700;min-width:52px}
+.reveal .tp{direction:ltr;margin-inline-start:auto;background:#fff;color:#1c2226;font-weight:800;border-radius:6px;padding:0 7px;font-size:15px}
+.reveal .st{color:var(--gold);font-weight:800;font-size:12px}
+.reveal .win{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:8px}
+.reveal .wt{text-align:center;color:var(--gold);font-weight:700}
+.reveal .pr{display:flex;align-items:center;gap:8px}
+.reveal .pn{color:var(--gold);font-weight:700}
+.reveal .cs{display:flex;direction:ltr;margin-inline-start:auto}
+.reveal .cs .card{--cw:40px;--ch:58px;box-shadow:0 2px 5px rgb(0 0 0/.5)}
+.reveal .cs .card+.card{margin-left:-14px}
+@keyframes pop{from{opacity:0;transform:translate(-50%,-50%) scale(.85)}}
+.ptag.up{border-style:solid;background:rgb(0 0 0/.45)}
+.ptag .mcs{display:inline-flex;gap:1px;direction:ltr}
+.ptag .mc{font-size:11px;padding:0 3px}
+.ptag.lose{color:var(--muted);border-color:var(--muted);text-decoration:none;opacity:.8}
+.reveal .rl{display:flex;align-items:center;gap:8px}
+.reveal .who{min-width:56px;color:var(--muted)}
+.reveal .pn{font-weight:700;color:var(--gold);min-width:44px}
+.reveal .cs{display:flex;gap:3px;direction:ltr;flex-wrap:wrap}
+.mc{direction:ltr;unicode-bidi:isolate;background:var(--c-bg);color:var(--c0);border-radius:5px;padding:1px 5px;font-weight:800;font-size:13px}
+.mc.r{color:var(--c1)}
+.reveal .win{font-size:13px;color:var(--ink);border-top:1px solid var(--line);padding-top:5px}
+#s2{top:8px;left:50%;transform:translateX(-50%)}
+#s1{right:8px;top:21%;transform:translateY(-50%)}
+#s3{left:8px;top:21%;transform:translateY(-50%)}
+#s0{bottom:6px;left:50%;transform:translateX(-50%);flex-direction:row}
+.mid{--cw:min(88px,calc((100vw - 32px)/4.2));--ch:calc(var(--cw)*1.45);position:absolute;left:50%;top:52%;width:calc(var(--cw)*3.3);height:calc(var(--ch)*2 + 22px);transform:translate(-50%,-50%)}
+.slot{position:absolute}
+#t0{bottom:0;left:50%;transform:translateX(-50%)}#t2{top:0;left:50%;transform:translateX(-50%)}
+#t1{right:0;top:50%;transform:translateY(-50%)}#t3{left:0;top:50%;transform:translateY(-50%)}
+#pub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;font-size:14px;color:var(--muted)}
+#pub .card{animation:flipin .45s cubic-bezier(.2,.8,.3,1)}
+@keyframes flipin{from{transform:rotateY(90deg) scale(.7);opacity:0}}
+.card{width:var(--cw);height:var(--ch);border-radius:calc(var(--cw)*.13);background:var(--c-bg);border:1px solid var(--c-bd);position:relative;
+  box-shadow:0 3px 8px rgb(0 0 0 / .35);direction:ltr;flex:none;font-weight:800;box-sizing:border-box;will-change:transform}
+.card.s0{color:var(--c0)}.card.s1{color:var(--c1)}.card.s2{color:var(--c2)}.card.s3{color:var(--c3)}
+.card .ix{position:absolute;top:calc(var(--cw)*.07);left:calc(var(--cw)*.09);display:flex;flex-direction:column;align-items:center;line-height:1;font-size:calc(var(--cw)*.3);letter-spacing:-1px}
+.card .ix i{font-style:normal;font-size:calc(var(--cw)*.23);margin-top:1px}
+.card .ix.b{top:auto;left:auto;bottom:calc(var(--cw)*.07);right:calc(var(--cw)*.09);transform:rotate(180deg)}
+.card .pip{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:calc(var(--cw)*.53);line-height:1}
+.card.img{background-color:#fff;background-size:100% 100%;border:0;box-shadow:0 3px 8px rgb(0 0 0/.4),0 0 0 .5px rgb(0 0 0/.25)}
+[data-cards="classic"]{--back:#8c1d2a}
+[data-cards="classic"] .backs span{border:1.5px solid #fff;background:repeating-linear-gradient(45deg,#8c1d2a 0 3px,#a93244 3px 5px)}
+[data-cards="modern"]{--back:#24408e}
+[data-cards="modern"] .backs span{border:1.5px solid #fff;background:radial-gradient(circle at 50% 50%,#4f6fd1 0 2px,transparent 2.5px) 0 0/6px 6px,#24408e}
+[data-cards="four"]{--back:#1f6b46}
+[data-cards="four"] .backs span{border:1.5px solid #fff;background:repeating-linear-gradient(-45deg,#1f6b46 0 3px,#2e8a5c 3px 5px)}
+#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;background:var(--bg);z-index:20;color:var(--muted);font-size:15px}
+#loading i{width:34px;height:34px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--gold);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+.card.win{box-shadow:0 0 0 3px var(--gold),0 0 18px var(--gold)}
+.hand{display:flex;justify-content:center;direction:ltr;min-height:calc(var(--ch) + 16px);padding-top:14px;box-sizing:border-box}
+.hand .card{margin-left:calc(var(--cw)*-.4);transition:transform .16s cubic-bezier(.3,1.4,.5,1),filter .2s}
+.hand .card:first-child{margin-left:0}
+.hand.pick .card.ok{transform:translateY(-12px);cursor:pointer}
+.hand.pick .card.ok:active{transform:translateY(-18px) scale(1.05)}
+.hand.pick .card.no{filter:brightness(.55)}
+.panel{min-height:56px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
+.panel .hint{color:var(--muted);font-size:16px}
+.panel>*{animation:rise .22s ease-out}
+@keyframes rise{from{transform:translateY(8px);opacity:0}}
+.btn{background:var(--felt);border:1px solid var(--line);border-radius:14px;padding:12px 20px;font-size:18px;font-weight:500;transition:transform .1s}
+.btn:active{transform:scale(.94)}
+.btn.sm{padding:8px 14px;font-size:15.5px}
+.btn.go{background:var(--gold);color:var(--bg);border-color:var(--gold);font-weight:700}
+.btn:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.modal{position:fixed;inset:0;background:rgb(0 0 0 / .62);display:flex;align-items:center;justify-content:center;padding:16px;z-index:5;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.sheet{background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:18px;width:100%;max-width:400px;max-height:100%;overflow:auto;box-sizing:border-box;animation:up .28s cubic-bezier(.2,.9,.3,1)}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sheet h2{margin:0 0 4px;font-size:20px;text-wrap:balance}
+.sheet p{margin:0 0 10px;color:var(--muted);font-size:14px}
+.sheet table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-bottom:12px}
+.sheet th,.sheet td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:center;font-size:15px}
+.sheet th:first-child,.sheet td:first-child{text-align:start;color:var(--muted);font-weight:400}
+.sheet tr.tot td{font-weight:700;font-size:18px;border-bottom:0;color:var(--gold)}
+.sheet .wide{width:100%}
+.set h3{font-size:13px;color:var(--muted);font-weight:500;margin:14px 0 6px}
+.names{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.names input{background:var(--felt2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0;font-size:16px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{background:var(--felt2);border:1px solid var(--line);border-radius:10px;padding:7px 12px;font-size:14px;display:flex;align-items:center;gap:6px}
+.seg button[aria-pressed="true"]{border-color:var(--gold);color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.seg .sw{width:18px;height:18px;border-radius:50%;border:1px solid rgb(255 255 255 / .4)}
+.seg .card{--cw:40px;--ch:58px;box-shadow:none}
+.seg.cards button{flex-direction:column;padding:6px 8px}
+.foot{display:flex;gap:8px;margin-top:18px}.foot .btn{flex:1}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div class="app" dir="rtl" lang="ar">
+  <div class="bar">
+    <div class="score"><div><small>لنا</small><b id="us">0</b></div><div><small>لهم</small><b id="them">0</b></div></div>
+    <div id="contract"></div>
+    <button class="btn sm" id="gear">الإعدادات</button>
+  </div>
+  <div class="table">
+    <div class="seat" id="s2"><span class="nm"></span><span class="backs"></span><span class="bub"></span></div>
+    <div class="seat" id="s1"><span class="bub"></span><span class="nm"></span><span class="backs"></span></div>
+    <div class="seat" id="s3"><span class="bub"></span><span class="nm"></span><span class="backs"></span></div>
+    <div class="mid"><div class="slot" id="t0"></div><div class="slot" id="t1"></div><div class="slot" id="t2"></div><div class="slot" id="t3"></div><div id="pub"></div></div>
+    <div class="seat" id="s0"><span class="nm"></span><span class="bub"></span></div>
+  </div>
+  <div class="panel" id="panel"></div>
+  <div class="hand" id="hand"></div>
+</div>
+<div class="modal" id="modal" hidden><div class="sheet" id="sheet" dir="rtl" lang="ar"></div></div>
+<div class="modal" id="set" hidden><div class="sheet set" id="setsheet" dir="rtl" lang="ar"></div></div>
+
+<script src="baloot-rules.js"></script>
+<script src="baloot-tactics.js"></script>
+<script>
+const HL=typeof document==='undefined';
+let S={names:DEF.slice(),table:'green',cards:'classic',proj:'auto',aiMate:'pro',aiOpp:'medium',mist:'block',ashkal:'std',sawa:'sure',speed:'normal'};
+let NAMES=S.names;
+const rnd4=()=>Math.random()*4|0;
+let G={score:[0,0],dealer:3},R=null,pending=null,curLegal=null;
+const aborts=new Set();
+function wait(ex){return new Promise((res,rej)=>{aborts.add(rej);ex(v=>{aborts.delete(rej);res(v)})})}
+const raw=ms=>HL?Promise.resolve():wait(r=>setTimeout(r,ms));
+const sleep=ms=>raw(ms*(S.speed==='fast'?.5:1));
+/* القوانين في baloot-rules.js والتكتيكات في baloot-tactics.js */
+/* ---------- drawing and motion ---------- */
+const $=s=>document.querySelector(s);
+const RM=!HL&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+function anim(el,frames,opt){if(RM||!el.animate)return;el.animate(frames,Object.assign({easing:'cubic-bezier(.22,.9,.3,1)',fill:'backwards'},opt))}
+function delta(from,el){const t=el.getBoundingClientRect();return[from.left+from.width/2-t.left-t.width/2,from.top+from.height/2-t.top-t.height/2]}
+const SUF=['S','H','D','C'];
+function cardEl(c,deck){const d=document.createElement('div');d.className='card s'+su(c);d.dataset.c=c;const r=RK[rk(c)],s=SU[su(c)];d.setAttribute('aria-label',r+s);
+  const k=deck||S.cards;d.classList.add('img','dk-'+k);d.style.backgroundImage=`url(${cardSrc(c,k)})`;return d}
+const DECK={classic:'cards/',modern:'cards/m/',four:'cards/c4/'};
+const DECKP={};
+/* load all 32 pictures of a deck once (decode too), so cards never pop in late */
+function preloadDeck(k){return DECKP[k]||(DECKP[k]=Promise.all([...Array(32).keys()].map(c=>new Promise(res=>{const im=new Image();im.onload=()=>{(im.decode?im.decode():Promise.resolve()).then(res,res)};im.onerror=res;im.src=cardSrc(c,k)}))))}
+function cardSrc(c,k){return (DECK[k]||DECK.classic)+RK[rk(c)]+SUF[su(c)]+'.webp'}
+function sortHand(h){const so=[0,1,3,2];h.sort((a,b)=>so[su(a)]-so[su(b)]||((R.mode?str(b)-str(a):sunStr[rk(b)]-sunStr[rk(a)])))}
+function setNum(el,v){if(el.textContent!==String(v)){el.textContent=v;anim(el,[{transform:'scale(1.5)'},{transform:'none'}],{duration:400})}}
+function tags(){for(let p=0;p<4;p++){const seat=$('#s'+p);let dt=seat.querySelector('.dtag');if(!dt){dt=document.createElement('span');dt.className='dtag';dt.textContent='الموزّع';seat.querySelector('.nm').after(dt)}dt.hidden=!R||G.dealer!==p;let tg=seat.querySelector('.ptag');if(!tg){tg=document.createElement('span');tg.className='ptag';seat.appendChild(tg)}
+    const own=p===0&&R&&R.mode&&S.proj==='auto'&&R.proj[0].length&&!R.decl[0],show=R&&R.mode&&R.proj[p].length&&(R.decl[p]||own);
+    tg.hidden=!show;if(!show)continue;tg.classList.remove('lose','up');
+    if(R.rvOn&&R.showNow&&R.showNow[p]){tg.classList.add('up');tg.innerHTML=R.proj[p].map(x=>`${x.n} <span class="mcs">${x.cards.slice().sort((a,b)=>rk(b)-rk(a)).map(cardTxt).join('')}</span>`).join(' + ')}
+    else if(R.rvOn&&R.both&&R.pinfo[p]&&R.pinfo[p].length){tg.classList.add('lose');tg.textContent=R.proj[p].map(x=>x.n).join(' + ')+' · ما ينحسب'}
+    else tg.textContent=(own?'مشروعك: ':'')+R.proj[p].map(x=>x.n).join(' + ')}}
+function render(){if(HL)return;setTimeout(tags);
+  setNum($('#us'),G.score[0]);setNum($('#them'),G.score[1]);
+  NAMES.forEach((n,p)=>$('#s'+p+' .nm').textContent=n+(p===2?' (شريكك)':''));
+  if(!R)return;
+  const hand=$('#hand'),old=new Map();[...hand.children].forEach(e=>old.set(+e.dataset.c,e.getBoundingClientRect()));
+  hand.innerHTML='';hand.classList.toggle('pick',!!curLegal);
+  R.hands[0].forEach(c=>{const e=cardEl(c);if(curLegal)e.classList.add(curLegal.includes(c)?'ok':'no');hand.appendChild(e)});
+  const mid=$('.mid').getBoundingClientRect();let k=0;
+  [...hand.children].forEach(e=>{const o=old.get(+e.dataset.c);
+    if(o){const dx=o.left-e.getBoundingClientRect().left;if(Math.abs(dx)>1)anim(e,[{transform:`translateX(${dx}px)`},{transform:'none'}],{duration:260})}
+    else{const[dx,dy]=delta(mid,e);anim(e,[{transform:`translate(${dx}px,${dy}px) scale(.5) rotate(-25deg)`,opacity:0},{transform:'none',opacity:1}],{duration:420,delay:70*k++})}});
+  for(let p=1;p<4;p++){const b=$('#s'+p+' .backs');if(b.children.length!==R.hands[p].length)b.innerHTML='<span></span>'.repeat(R.hands[p].length)}
+  for(let p=0;p<4;p++)$('#s'+p).classList.toggle('turn',R.turn===p);
+  const pub=$('#pub'),show=R.pub!=null&&!R.mode;
+  if(show&&!pub.firstChild){pub.appendChild(cardEl(R.pub));const l=document.createElement('div');l.textContent='ورقة المشترى';pub.appendChild(l)}
+  if(!show&&pub.firstChild&&!pub.dataset.busy)pub.innerHTML='';
+  $('#contract').textContent=R.mode?(R.mode==='sun'?'صن':'حكم '+SU[R.trump])+(R.mult>1?' · '+DBW[R.mult]+(R.lock?' مقفل':''):'')+' · '+NAMES[R.buyer]:'الموزع: '+NAMES[G.dealer]}
+function placeTrick(p,c,from,scale){if(HL)return;const e=cardEl(c);e.style.rotate=(Math.random()*12-6).toFixed(1)+'deg';$('#t'+p).appendChild(e);
+  const[dx,dy]=delta(from,e);anim(e,[{transform:`translate(${dx}px,${dy}px) scale(${scale})`,opacity:scale<1?.3:1},{transform:'none',opacity:1}],{duration:360})}
+function clearSlots(){if(!HL)for(let p=0;p<4;p++)$('#t'+p).innerHTML=''}
+async function flyOut(els,target){els.forEach(e=>{const[dx,dy]=delta(target,e);
+  anim(e,[{transform:'none',opacity:1},{transform:`translate(${dx}px,${dy}px) scale(.3)`,opacity:0}],{duration:400,easing:'cubic-bezier(.5,0,.75,.4)',fill:'forwards'})});await raw(RM?0:400)}
+async function collect(w){if(HL)return;const els=[0,1,2,3].map(p=>$('#t'+p).firstChild).filter(Boolean);
+  await flyOut(els,(w===0?$('#hand'):$('#s'+w)).getBoundingClientRect());clearSlots()}
+const cardTxt=c=>`<span class="mc${su(c)===1||su(c)===2?' r':''}">${RK[rk(c)]}${SU[su(c)]}</span>`;
+/* projects: each declarer says only the type in trick 1. If both teams declared, each is asked for
+   the top card of his project (rank only, no suit). Only the winning team's projects are put down and shown. */
+const topProj=p=>R.proj[p].reduce((b,x)=>!b||x.rank>b.rank||(x.rank===b.rank&&x.top>b.top)?x:b,null);
+async function resolveProjects(){R.resolved=true;R.pinfo=[[],[],[],[]];R.shown=[false,false,false,false];
+  const ds=[0,1,2,3].filter(p=>R.decl[p]&&R.proj[p].length);if(!ds.length)return;
+  const best=bestProj(),t=best.p%2;R.both=ds.some(p=>p%2!==t);
+  R.showNow=[false,false,false,false];
+  for(const p of ds){if(p%2===t){R.shown[p]=true}
+    else{const b=topProj(p);R.pinfo[p]=R.proj[p].map(x=>({n:x.n,top:R.both&&x===b?x.top:null}))}}
+  R.rvOn=true;if(HL||!R.both)return;render();showReveal(ds,best);await raw(RM?400:2600)}
+/* the show: a panel in the middle of the table. If both teams declared, the top-card question comes first,
+   then the winning team's cards are put down. */
+function showReveal(ds,best){hideReveal(true);const el=document.createElement('div');el.className='reveal';const t=best.p%2;
+  let h='<b>المشاريع</b>';let d=0;
+  if(R.both){h+='<div class="q">كل واحد يقول أكبر ورقة في مشروعه</div>';
+    ds.forEach(p=>{const b=topProj(p),w=p%2===t&&b===topProj(best.p)&&p===best.p;h+=`<div class="cmp${w?' w':''}" style="animation-delay:${d+=.45}s"><span class="who">${esc(NAMES[p])}</span><span>${b.n}</span><span class="tp">${RK[b.top]}</span>${w?'<span class="st">★ الأقوى</span>':''}</div>`})}
+  h+=`<div class="win" style="animation-delay:${d+.5}s"><div class="wt">${t===0?'مشاريعكم تنحسب':'مشاريع الخصم تنحسب'}</div><div class="q">كل مشروع ينكشف لما يلعب صاحبه ورقته</div></div>`;
+  el.innerHTML=h;
+  el.querySelectorAll('.cs').forEach(cs=>cs.dataset.c.split(',').forEach(c=>cs.appendChild(cardEl(+c))));
+  $('.table').appendChild(el)}
+function hideReveal(keep){if(HL)return;document.querySelectorAll('.reveal,.preveal').forEach(e=>e.remove());if(!keep&&R)R.rvOn=false;if(!keep)setTimeout(tags)}
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function say(p,t){if(HL)return;const b=$('#s'+p+' .bub');b.textContent=t;b.classList.add('on');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('on'),1600)}
+function panel(html){if(!HL)$('#panel').innerHTML=html}
+function ask(buttons,hint){return wait(res=>{const el=$('#panel');el.innerHTML=hint?`<span class="hint">${hint}</span>`:'';
+  buttons.forEach(b=>{const e=document.createElement('button');e.className='btn'+(b.go?' go':'');e.textContent=b.label;e.onclick=()=>{el.innerHTML='';res(b.v)};el.appendChild(e)})})}
+function modal(html){return wait(res=>{$('#sheet').innerHTML=html;$('#modal').hidden=false;$('#sheet .btn').onclick=()=>{$('#modal').hidden=true;res()}})}
+if(!HL)$('#hand').addEventListener('click',e=>{const c=e.target.closest('.card');if(c&&pending&&c.classList.contains('ok')){const f=pending;pending=null;f({c:+c.dataset.c,rect:c.getBoundingClientRect()})}});
+function declare(name){const x=R.actual.find(x=>x.n===name&&!R.proj[0].some(y=>y.n===x.n&&y.top===x.top&&su(y.cards[0])===su(x.cards[0])));if(x){R.proj[0].push(x);R.decl[0]=true;say(0,name);render()}else say(0,'ما عندك '+name)}
+async function humanPlay(n){curLegal=S.mist==='block'?legal(0):R.hands[0].slice();render();
+  if(n===0&&S.proj==='manual'){const el=$('#panel');el.innerHTML='<span class="hint">أعلن مشروعك ثم العب:</span>';
+    ['سرا','خمسين','مية','أربعمية'].forEach(t=>{const b=document.createElement('button');b.className='btn sm';b.textContent=t;b.onclick=()=>declare(t);el.appendChild(b)})}
+  else panel('<span class="hint">دورك، اختر ورقة</span>');
+  if(!R.trick.length&&R.mode==='hokum'){const el=$('#panel'),b=document.createElement('button');b.className='btn sm';b.textContent='إكة';
+    b.onclick=()=>{R.ekkaP=!R.ekkaP;b.classList.toggle('go',R.ekkaP)};el.appendChild(b)}
+  if(!R.trick.length&&R.hands[0].length>1&&S.sawa!=='off'&&(S.sawa==='always'||canSweep(0))){const el=$('#panel'),b=document.createElement('button');b.className='btn sm go';b.textContent='سوا';
+    b.onclick=()=>{if(pending){const f=pending;pending=null;f({sawa:true})}};el.appendChild(b)}
+  const r=await wait(res=>pending=res);curLegal=null;panel('');return r}
+async function humanBid(phase,ctx,canAshkal){const ps=su(ctx.pub);
+  if(phase==='over')return{t:await ask([{label:'صن',v:'sun',go:1},{label:'بس',v:'pass'}],'تاخذها صن؟')};
+  if(phase===1){const b=[{label:'حكم '+SU[ps],v:'hokum',go:1},{label:'صن',v:'sun',go:1}];if(canAshkal)b.push({label:'أشكل',v:'ashkal'});b.push({label:'بس',v:'pass'});
+    const v=await ask(b);return{t:v,suit:ps}}
+  const b=[{label:'صن',v:'sun',go:1},{label:'حكم',v:'h',go:1}];if(canAshkal)b.push({label:'أشكل',v:'ashkal'});b.push({label:'ولا',v:'pass'});
+  const v=await ask(b,'الدورة الثانية');return v==='h'?{t:'hokum',suit:null}:{t:v}}
+
+/* ---------- flow ---------- */
+const WORD={pass:'بس',sun:'صن',hokum:'حكم',ashkal:'أشكل'};
+async function bid(p,phase,ctx,canAshkal){R.turn=p;render();let b;
+  if(p===0&&!HL)b=await humanBid(phase,ctx,canAshkal);else{await sleep(750);b=botBid(p,phase,ctx,canAshkal)}
+  say(p,(b.t==='pass'&&phase===2?'ولا':WORD[b.t])+(b.t==='hokum'&&b.suit!=null&&phase===1?' '+SU[b.suit]:''));await sleep(550);return b}
+/* bidding. Round 1 hokum: after the others had their chance at sun, the buyer confirms it or turns it to sun.
+   Round 2 hokum ("حكم ثاني"): the suit stays hidden until the others have answered (sun / pass) and the
+   opponents have decided whether to double. */
+async function bidding(){const d=G.dealer,order=[1,2,3,4].map(i=>(d+i)%4),ctx={pub:R.pub};
+  for(const phase of [1,2])for(const p of order){
+    const b=await bid(p,phase,ctx,S.ashkal!=='off'&&(p===d||p===(d+3)%4)&&(phase===1||S.ashkal==='both'));
+    if(b.t==='sun')return{buyer:p,mode:'sun',taker:p};
+    if(b.t==='ashkal')return{buyer:p,mode:'sun',taker:(p+2)%4};
+    if(b.t==='hokum'){if(!(phase===2&&p===d))for(let i=1;i<4;i++){const q=(p+i)%4,o=await bid(q,'over',ctx);if(o.t==='sun')return{buyer:q,mode:'sun',taker:q}}
+      const canSun=rk(ctx.pub)!==7;
+      if(phase===1){let v;R.turn=p;render();
+        if(p===0&&!HL)v=await ask([{label:'أكّد الحكم',v:'hokum',go:1},...(canSun?[{label:'اقلبه صن',v:'sun'}]:[])],'حكم '+SU[b.suit]+': تأكّده ولا تقلبه صن؟');
+        else{await sleep(600);v=canSun&&sunScore(R.hands[p].concat(ctx.pub))>=8?'sun':'hokum'}
+        say(p,v==='sun'?'صن':'أكّدت الحكم');await sleep(550);if(v==='sun')return{buyer:p,mode:'sun',taker:p};
+        return{buyer:p,mode:'hokum',trump:b.suit,taker:p}}
+      if(b.suit==null){const ps=su(ctx.pub),o=[];for(let s=0;s<4;s++)if(s!==ps)o.push({label:'حكم '+SU[s],v:s,go:1});if(canSun)o.push({label:'اقلبها صن',v:'sun'});
+        R.turn=0;render();const v=await ask(o,'سمّ الحكم');if(v==='sun'){say(0,'صن');await sleep(500);return{buyer:p,mode:'sun',taker:p}}b.suit=v}
+      return{buyer:p,mode:'hokum',trump:b.suit,taker:p,hidden:true}}}
+  return null}
+/* doubling, right after the bidding. Hokum: دبل (an opponent, open or locked) → ثري (the buyer, open) → فور (the doubler,
+   open or locked) → قهوة (the buyer, open; the winners take the whole game). Sun: only دبل, and only when the buyer's
+   team has more than 100 and the doubling team less than 100. Locked: nobody may lead a trump unless he has only trumps. */
+const DBW={2:'دبل',3:'ثري',4:'فور',5:'قهوة'};
+async function doubling(c,reveal){R.mult=1;R.lock=false;R.lastDbl=-1;R.qahwa=false;const bt=c.buyer%2,opps=[(c.buyer+1)%4,(c.buyer+3)%4];
+  const name=c.mode==='sun'?'الصن':c.hidden?'الحكم':'حكم '+SU[c.trump];
+  const decide=async(q,lvl,lockable)=>{R.turn=q;render();let yes,lock=false;
+    if(q===0&&!HL){yes=await ask([{label:DBW[lvl],v:1,go:1},{label:'بس',v:0}],lvl===2?`تدبّل على ${name}؟`:`${DBW[R.mult]} عليكم. ت${lvl===3?'ثرّي':lvl===4?'فوّر':'قهوي'}؟`);
+      if(yes&&lockable)lock=await ask([{label:'مفتوح',v:false,go:1},{label:'مقفل',v:true}],'مفتوح ولا مقفل؟')}
+    else{await sleep(650);const h=R.hands[q].concat(q===c.taker?[R.pub]:[]);
+      const want=t=>{const hs=hokScore(h,t),tr=h.filter(x=>su(x)===t).length,J=h.includes(t*8+4),N=h.includes(t*8+2);
+        return{ok:lvl===2?(J&&tr>=2)||(N&&tr>=3)||hs>=6.5:lvl===3?hs>=9:lvl===4?J&&N&&tr>=3:hs>=13,lock:tr>=2}};
+      if(c.mode==='sun')yes=sunScore(h)>=7.5;
+      else if(c.hidden){/* the suit is still secret: double only if strong in most of the suits it could be */
+        const ss=[0,1,2,3].filter(t=>t!==su(R.pub));yes=ss.filter(t=>want(t).ok).length>=2}
+      else{const w=want(c.trump);yes=w.ok;lock=w.lock}}
+    say(q,yes?DBW[lvl]+(lockable&&lock?' مقفل':''):'بس');await sleep(600);return{yes,lock}};
+  if(c.mode==='sun'){if(!(G.score[bt]>100&&G.score[1-bt]<100))return;
+    for(const q of opps){const r=await decide(q,2,false);if(r.yes){R.mult=2;R.lastDbl=1-bt;break}}return}
+  let doubler=-1;for(const q of opps){const r=await decide(q,2,true);if(r.yes){R.mult=2;R.lock=r.lock;R.lastDbl=1-bt;doubler=q;break}}
+  await reveal();if(doubler<0)return;
+  if(!(await decide(c.buyer,3,false)).yes)return;R.mult=3;R.lock=false;R.lastDbl=bt;
+  {const r=await decide(doubler,4,true);if(!r.yes)return;R.mult=4;R.lock=r.lock;R.lastDbl=1-bt}
+  if(!(await decide(c.buyer,5,false)).yes)return;R.mult=5;R.lock=false;R.qahwa=true;R.lastDbl=bt}
+/* the round in progress is saved after every card, so a reload (or a new version of the page) continues it */
+const RKEY='baloot-round';
+function saveRound(st){if(HL)return;try{localStorage.setItem(RKEY,JSON.stringify({st,dealer:G.dealer,score:G.score,r:JSON.stringify(R,(k,v)=>v instanceof Set?{__set:[...v]}:v)}))}catch(e){}}
+function clearRound(){if(HL)return;try{localStorage.removeItem(RKEY)}catch(e){}}
+function loadRound(){if(HL)return null;try{const o=JSON.parse(localStorage.getItem(RKEY));
+  if(!o||!o.r)return null;G.dealer=o.dealer;G.score=o.score.slice();o.R=JSON.parse(o.r,(k,v)=>v&&v.__set?new Set(v.__set):v);return o}catch(e){return null}}
+async function playRound(){
+  const saved=loadRound();
+  if(saved&&saved.st.stage==='play')return playTricks(saved);
+  let deck;
+  if(saved){R=saved.R;deck=saved.st.deck}else{
+  deck=[...Array(32).keys()];for(let i=31;i>0;i--){const j=Math.random()*(i+1)|0;[deck[i],deck[j]]=[deck[j],deck[i]]}
+  R={hands:[[],[],[],[]],trick:[],mode:null,trump:-1,buyer:-1,pub:null,turn:-1,ab:[0,0],tw:[0,0],played:new Set(),proj:[[],[],[],[]],actual:[],rev:[],want:{},known:[new Set,new Set,new Set,new Set],void:[new Set,new Set,new Set,new Set],decl:[false,false,false,false],who:{},pinfo:[[],[],[],[]],sawa:-1,ekka:false,ekkaP:false,baloot:-1,first:(G.dealer+1)%4};
+  for(let p=0;p<4;p++)R.hands[p]=deck.splice(0,5);R.pub=deck.shift();sortHand(R.hands[0]);saveRound({stage:'bid',deck:deck.slice()})}
+  if(!HL){$('#hand').innerHTML='';clearSlots();hideReveal()}
+  panel(`<span class="hint">${esc(NAMES[G.dealer])} يوزّع الورق</span>`);render();say(G.dealer,'أنا الموزع');await raw(RM?0:850);
+  const c=await bidding();
+  if(!c){panel('<span class="hint">الكل قال بس، توزيع جديد</span>');await sleep(1300);if(!HL)$('#pub').innerHTML='';return null}
+  const reveal=async()=>{if(!c.hidden)return;c.hidden=false;R.turn=c.buyer;render();say(c.buyer,'حكم '+SU[c.trump]);panel(`<span class="hint">${esc(NAMES[c.buyer])}: الحكم ${SU[c.trump]}</span>`);await sleep(1100)};
+  await doubling(c,reveal);await reveal();
+  if(!HL){const pe=$('#pub .card');if(pe){$('#pub').dataset.busy=1;await flyOut([pe],(c.taker===0?$('#hand'):$('#s'+c.taker)).getBoundingClientRect());delete $('#pub').dataset.busy;$('#pub').innerHTML=''}}
+  Object.assign(R,{mode:c.mode,trump:c.mode==='hokum'?c.trump:-1,buyer:c.buyer,turn:-1,mult:R.mult||1,lock:!!R.lock,lastDbl:R.lastDbl??-1,qahwa:!!R.qahwa});
+  for(let p=0;p<4;p++){if(p===c.taker)R.hands[p].push(R.pub,...deck.splice(0,2));else R.hands[p].push(...deck.splice(0,3))}
+  R.pub=null;R.hands.forEach(sortHand);
+  const sun=R.mode==='sun';R.proj=R.hands.map(h=>projectsOf(h,sun));R.actual=R.proj[0];
+  if(!HL&&S.proj==='manual')R.proj[0]=[];
+  render();await raw(RM?0:750);
+  const bq=R.hands.map(h=>!sun&&h.includes(R.trump*8+5)&&h.includes(R.trump*8+6));
+  saveRound({stage:'play',n:0,lead:R.first,bq});
+  return playTricks({st:{n:0,lead:R.first,bq}})}
+async function playTricks(saved){
+  if(saved.R){R=saved.R;R.who=R.who||{};R.pinfo=R.pinfo||[[],[],[],[]];if(!HL){$('#hand').innerHTML='';clearSlots();hideReveal();$('#pub').innerHTML=''}render();
+    R.trick.forEach(x=>{if(!HL)placeTrick(x.p,x.c,(x.p===0?$('#hand'):$('#s'+x.p)).getBoundingClientRect(),.45)});
+    panel('<span class="hint">رجعنا لنفس الجولة</span>');await raw(RM?0:700)}
+  const bq=saved.st.bq;let lead=saved.st.lead;
+  for(let n=saved.st.n;n<8;n++){
+    if(n===1&&!R.resolved)await resolveProjects();if(n===2)hideReveal();
+    for(let i=R.trick.length;i<4;i++){const p=(lead+i)%4;R.turn=p;render();let card,from,scale=.45,bad=false;
+      let claim=false;
+      if(p===0&&!HL){const L=legal(0),r=await humanPlay(n);if(r.sawa)claim=true;else{card=r.c;from=r.rect;scale=1;bad=R.rev.some(x=>x.includes(card));if(!L.includes(card))R.rev.push(L)}}
+      else if(i===0&&R.hands[p].length>1&&(R.hands[p].length<=5||R.aceSawa===p)&&canSweep(p))claim=true;
+      else{await sleep(700);card=botPlay(p);if(!legal(p).includes(card))throw new Error('illegal');if(!HL)from=$('#s'+p+' .nm').getBoundingClientRect()}
+      if(claim){const team=p%2,ok=p!==0||HL||canSweep(p);R.turn=-1;render();say(p,'سوا');await sleep(700);
+        if(!HL){hideReveal();for(let q=1;q<4;q++){const seat=$('#s'+q),f=document.createElement('div');f.className='faceup';R.hands[q].forEach(c=>f.appendChild(cardEl(c)));seat.querySelector('.backs').hidden=true;seat.appendChild(f)}
+          await ask([{label:'كمّل',v:1,go:1}],`${esc(NAMES[p])} قال سوا. شيّك على الورق`);
+          document.querySelectorAll('.faceup').forEach(e=>e.remove());document.querySelectorAll('.backs').forEach(e=>e.hidden=false)}
+        if(!ok){say(1+2*(Math.random()*2|0),'قيد!');await sleep(1500);return penalty('قلت سوا وهي مو مضمونة، وانقيدت')}
+        let pts=10,left=0;R.hands.forEach(h=>{h.forEach(c=>{pts+=val(c);R.played.add(c)});left=Math.max(left,h.length);h.length=0});
+        R.ab[team]+=pts;R.tw[team]+=left;R.sawa=p;render();await sleep(600);return scoreRound()}
+      {const sg=noteCard(p,card);if(sg&&(p!==0||HL))say(p,sg)}
+      if(i===0){R.ekka=false;if(R.mode==='hokum'&&!isTr(card)&&rk(card)!==7&&isBoss(card,p)&&(p!==0||HL||R.ekkaP)){R.ekka=true;say(p,'إكة')}R.ekkaP=false}
+      R.hands[p].splice(R.hands[p].indexOf(card),1);R.trick.push({p,c:card});if(!HL&&n===1&&i===0)hideReveal(true);placeTrick(p,card,from,scale);
+      if(n===1&&R.shown&&R.shown[p]&&R.showNow&&!R.showNow[p]){R.showNow[p]=true;R.proj[p].forEach(x=>x.cards.forEach(c=>R.known[p].add(c)));say(p,'مشروعي '+R.proj[p].map(x=>x.n).join(' + '));render()}
+      if(n===0&&R.proj[p].length&&(p!==0||S.proj==='auto'||HL)){R.decl[p]=true;say(p,R.proj[p].map(x=>x.n).join(' + '));render()}
+      if(bq[p]&&isTr(card)&&(rk(card)===5||rk(card)===6)&&!R.hands[p].some(x=>isTr(x)&&(rk(x)===5||rk(x)===6))){R.baloot=p;say(p,'بلوت')}
+      R.turn=-1;render();saveRound({stage:'play',n,lead,bq});
+      if(bad&&S.mist==='catch'){await sleep(800);say(1+2*(Math.random()*2|0),'قفطتك!');await sleep(1500);clearSlots();return penalty()}}
+    await sleep(650);
+    const wi=winnerIdx(R.trick),w=R.trick[wi].p;
+    if(!HL){const e=$('#t'+w).firstChild;if(e)e.classList.add('win')}
+    await sleep(500);
+    R.ab[w%2]+=R.trick.reduce((s,x)=>s+val(x.c),0)+(n===7?10:0);R.tw[w%2]++;
+    R.trick.forEach(x=>R.played.add(x.c));await collect(w);R.trick=[];lead=w;saveRound({stage:'play',n:n+1,lead,bq})}
+  R.turn=-1;render();return scoreRound()}
+function projNote(s){if(!s.best)return'';const t=s.best.p%2,who=t===0?'مشاريعكم':'مشاريع الخصم',lost=[0,1,2,3].some(p=>p%2!==t&&R.proj[p].length);
+  let m=`المشروع الأقوى ${s.best.x.n} عند ${esc(NAMES[s.best.p])}، فانحسبت ${who}`+(lost?` وما انحسبت مشاريع ${t===0?'الخصم':'فريقكم'}`:'')+'.';
+  if(s.pjMoved)m+=' والمشتري خسر، فراحت مشاريعه للخصم.';if(s.pjLost)m+=' والكبوت يلغي مشاريع الفريق الخسران.';return `<br><span style="color:var(--ink)">${m}</span>`}
+function summary(s){const pl=[];R.proj.forEach((ps,p)=>{if(ps.length)pl.push(NAMES[p]+': '+ps.map(x=>x.n).join('، '))});if(R.baloot>=0)pl.push(NAMES[R.baloot]+': بلوت');
+  return `<h2>${s.note||(R.sawa>=0?'سوا من '+NAMES[R.sawa]:'نتيجة الجولة')}</h2><p>${R.mode==='sun'?'صن':'حكم '+SU[R.trump]}${R.mult>1?' · '+DBW[R.mult]+(R.lock?' مقفل':''):''} · المشتري: ${NAMES[R.buyer]}${pl.length?'<br>المشاريع المعلنة: '+pl.join(' | '):''}${projNote(s)}</p>
+  <table><tr><th></th><th>لنا</th><th>لهم</th></tr>
+  <tr><td>الأبناط</td><td>${R.ab[0]}</td><td>${R.ab[1]}</td></tr>
+  <tr><td>نقاط الورق</td><td>${s.cp[0]}</td><td>${s.cp[1]}</td></tr>
+  <tr><td>المشاريع</td><td>${s.pj[0]+s.bal[0]}</td><td>${s.pj[1]+s.bal[1]}</td></tr>
+  <tr class="tot"><td>المجموع</td><td>${s.total[0]}</td><td>${s.total[1]}</td></tr></table>
+  <button class="btn go wide">الجولة التالية</button>`}
+function save(){try{localStorage.setItem('baloot',JSON.stringify(G));localStorage.setItem('baloot-set',JSON.stringify(S))}catch(e){}}
+function fresh(){G={score:[0,0],dealer:rnd4()};save();clearRound()}
+async function loop(){for(;;){const s=await playRound();clearRound();G.dealer=(G.dealer+1)%4;
+  if(s){G.score[0]+=s.total[0];G.score[1]+=s.total[1];if(s.qahwa!=null){G.score[s.qahwa]=Math.max(G.score[s.qahwa],TARGET);if(G.score[s.qahwa]<=G.score[1-s.qahwa])G.score[s.qahwa]=G.score[1-s.qahwa]+1}save();render();await modal(summary(s))}
+  const[a,b]=G.score;if((a>=TARGET||b>=TARGET)&&a!==b){
+    await modal(`<h2>${a>b?'مبروك، فزتوا!':'فازوا عليكم هالمرة'}</h2><p>النتيجة النهائية: لنا ${a} · لهم ${b}</p><button class="btn go wide">لعبة جديدة</button>`);fresh()}}}
+async function main(){
+  try{const s=JSON.parse(localStorage.getItem('baloot-set'));if(s&&s.names)Object.assign(S,s);if(!DECK[S.cards])S.cards='classic';if(S.ashkal==='all')S.ashkal='std'}catch(e){}
+  try{const g=JSON.parse(localStorage.getItem('baloot'));if(g&&g.score)G=g;else{G.dealer=rnd4();save()}}catch(e){G.dealer=rnd4()}
+  NAMES=S.names;applySet();
+  const ld=document.createElement('div');ld.id='loading';ld.innerHTML='<i></i>يحمّل الورق...';document.body.appendChild(ld);
+  await Promise.race([preloadDeck(S.cards),new Promise(r=>setTimeout(r,8000))]);ld.remove();
+  for(;;){try{await loop()}catch(e){if(e!==ABORT)throw e}
+    pending=null;curLegal=null;R=null;$('#modal').hidden=true;$('#hand').innerHTML='';$('#pub').innerHTML='';clearSlots();panel('')}}
+
+/* ---------- settings ---------- */
+const OPT={table:[['green','أخضر','#17454a'],['maroon','عنابي','#5a1f2c'],['navy','كحلي','#1b2f5e'],['sand','رملي','#dcc8a0'],['coal','فحمي','#2b2b2b']],
+  cards:[['classic','الكلاسيكي'],['modern','العصري'],['four','أربع ألوان']],
+  proj:[['auto','تلقائي'],['manual','يدوي']],
+  aiMate:[['easy','سهل'],['medium','متوسط'],['pro','محترف']],
+  aiOpp:[['easy','سهل'],['medium','متوسط'],['pro','محترف']],
+  mist:[['block','ممنوع الغلط'],['catch','مسموح والكمبيوتر يقفط'],['free','مسموح بدون قفط']],
+  ashkal:[['std','الدورة الأولى فقط'],['both','الأولى والثانية'],['off','بدون أشكل']],
+  sawa:[['sure','يطلع بس إذا مضمون'],['always','يطلع دايم (الغلط قيد)'],['off','بدون']],
+  speed:[['normal','عادية'],['fast','سريعة']]};
+function applySet(){const r=document.documentElement;if(!HL)preloadDeck(S.cards);r.dataset.table=S.table;r.dataset.cards=S.cards;render();
+  document.querySelectorAll('#setsheet .seg button').forEach(b=>b.setAttribute('aria-pressed',S[b.dataset.k]===b.dataset.v))}
+function buildSet(){const seg=k=>`<div class="seg${k==='cards'?' cards':''}">`+OPT[k].map(o=>`<button data-k="${k}" data-v="${o[0]}"${k==='cards'?` data-cards="${o[0]}"`:''}>${o[2]?`<span class="sw" style="background:${o[2]}"></span>`:''}${o[1]}</button>`).join('')+'</div>';
+  const ph=['اسمك','يمينك','شريكك','يسارك'];
+  $('#setsheet').innerHTML=`<h2>الإعدادات</h2>
+  <h3>الأسماء</h3><div class="names">${[0,2,1,3].map(i=>`<input id="nm${i}" maxlength="12" placeholder="${ph[i]}" aria-label="${ph[i]}">`).join('')}</div>
+  <h3>المجلس</h3>${seg('table')}<h3>شكل الورق</h3>${seg('cards')}
+  <h3>مستوى شريكك</h3>${seg('aiMate')}<h3>مستوى الخصوم</h3>${seg('aiOpp')}
+  <h3>إعلان المشاريع</h3>${seg('proj')}<h3>الأخطاء في اللعب</h3>${seg('mist')}<h3>الأشكل</h3>${seg('ashkal')}<h3>زر السوا</h3>${seg('sawa')}<h3>سرعة اللعب</h3>${seg('speed')}
+  <div class="foot"><button class="btn" id="newg">لعبة جديدة</button><button class="btn go" id="done">تم</button></div>`;
+  document.querySelectorAll('#setsheet .seg.cards button').forEach(b=>b.prepend(cardEl(14,b.dataset.v)));
+  for(let i=0;i<4;i++){const el=$('#nm'+i);el.value=S.names[i]===DEF[i]?'':S.names[i];el.oninput=()=>{S.names[i]=el.value.trim()||DEF[i];save();render()}}
+  $('#setsheet').onclick=e=>{const b=e.target.closest('.seg button');if(b){S[b.dataset.k]=b.dataset.v;save();applySet()}};
+  $('#done').onclick=()=>$('#set').hidden=true;
+  let armed=0;$('#newg').onclick=function(){if(Date.now()-armed<3000){$('#set').hidden=true;fresh();[...aborts].forEach(f=>f(ABORT));aborts.clear()}
+    else{armed=Date.now();this.textContent='متأكد؟ اضغط مرة ثانية';setTimeout(()=>{this.textContent='لعبة جديدة'},3000)}}}
+if(!HL){
+  $('#gear').onclick=()=>{buildSet();applySet();$('#set').hidden=false};main()}
+else module.exports={playRound,get R(){return R},G};
+</script>
+<a class="home" href="../">الرئيسية</a>
+
+</body>
+</html>

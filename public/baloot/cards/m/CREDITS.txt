@@ -1,0 +1,1 @@
+Deck art: Adrian Kennard's SVG playing cards (https://www.me.uk/cards/), CC0, via the npm package @heruka_urgyen/react-playing-cards.
