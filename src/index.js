@@ -28,8 +28,12 @@
 //    POST   /auth/password         {old, pass}; old is not needed after signing in with a temporary password (auth)
 //  the account called "admin" signs in with the secret ADMIN_PASS (npx wrangler secret put ADMIN_PASS)
 //    GET    /site                  the site's look and its list of games (public)
+//    GET    /profile               {user, nick, av, fr, bg, xp, lvl, into, need, today, own, gifts}                   (auth)
+//    PUT    /profile               {nick, av}: the shown name and the avatar; the username never changes  (auth)
+//    POST   /stats/win             {g, k, won} → points: g = sudoku (k = level, d = the puzzle's date) or kalak                  (auth)
 //    PUT    /site                  {title, accent, bg, games:[{id,name,desc,path,online}]}   (admin)
-//    POST   /admin/temp            {user} → {user, pass, until}: a temporary password for a player who forgot theirs (admin)
+//    GET    /admin/users           every account with its stats in short; /stats/player?id= has the rest (admin)
+//    POST   /admin/temp            {user} or {id: the 7-digit number} → {user, pass, until}: a temporary password for a player who forgot theirs (admin)
 //    POST   /admin/commit          {message, files:[{path, b64 | text | del}]} → one commit on GitHub (admin)
 //    friends and stats (auth; accounts with a name only)
 //    GET  /friends                 {friends, incoming, outgoing}
@@ -37,14 +41,34 @@
 //    POST /stats/play              {game, secs, start}   play time from a game page (max 180 s a call)
 //    POST /stats/kalima            {m,l,k,won,n,s} one finished word, or {list:[...], import:true} once
 //    GET  /stats/me | /stats/friends | /stats/public
-//    PUT  /stats/privacy           {priv: pub | anon | friends | none}
+//    GET  /stats/player?id=        one player's stats by the 7-digit number
+//    PUT  /stats/privacy           {priv: pub | anon}   anon hides the username, the name and the avatar; level, number and stats always show
 //                                  needs the secrets GITHUB_TOKEN and GITHUB_REPO ("owner/repo"); only paths under public/
 // =====================================================================
 import { DurableObject } from "cloudflare:workers";
 
-const VERSION = "2.3.0";
+const VERSION = "2.4.0";
 const ADMIN_ID = "aadmin0000000000";
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";   // no 0/O/1/I
+// ---- levels. lvl 1 costs 100, then +10 each up to 19, 20 costs 300; silver 21-35 adds 20 each, gold 36-50 adds 40 each
+const LVL_MAX = 50;
+const lvlCost = l => l <= 19 ? 90 + 10 * l : l === 20 ? 300 : l <= 35 ? 300 + 20 * (l - 20) : 600 + 40 * (l - 35);
+function levelOf(xp) { let l = 0, r = xp || 0; while (l < LVL_MAX && r >= lvlCost(l + 1)) { l++; r -= lvlCost(l); } return { lvl: l, into: l >= LVL_MAX ? 0 : r, need: l >= LVL_MAX ? 0 : lvlCost(l + 1) }; }
+// what a player wears: an avatar (b1-b6 for everyone, s1-s4 silver, g1-g4 gold), a frame (f1-f10) and a background (bb, bs, bg).
+// Everything past the start comes as a gift at a level, and only counts once the player opens it in the avatar room.
+// "s" / "g" = a picture of that tier picked at random from the ones the player does not have yet
+const START = ["b1", "b2", "b3", "b4", "b5", "b6", "f1", "bb"], POOL = { s: ["s1", "s2", "s3", "s4"], g: ["g1", "g2", "g3", "g4"] };
+const GIFTS = { 6: "f2", 11: "f3", 16: "f4", 21: "f5", 22: "bs", 24: "s", 26: "f6", 28: "s", 31: "f7", 33: "s", 35: "s", 36: "f8", 37: "bg", 39: "g", 41: "f9", 43: "g", 46: "f10", 48: "g", 50: "g" };
+// points. Only three games give them:
+//   Kalima  : the daily puzzles only, each once a day. Words: solved with the game's own number of tries or fewer, any length.
+//             Crosswords: solved without showing letters. The ladder: by how close the steps are to the shortest way
+//   Sudoku  : today's puzzle of each level, once each
+//   Kalak   : a finished game, up to KALAK_DAY games a day
+const WORD_XP = { w: { easy: 30, hard: 50, tries: 6 }, p: { easy: 20, hard: 30, tries: 6 }, c: { easy: 40, hard: 40, tries: 8 } }, CROSS_XP = { 5: 10, 6: 20, 7: 25, 8: 40 };
+const ladXp = (n, par) => n <= par ? 40 : n < par * 1.5 ? 30 : 10;
+const SUDOKU_XP = { 40: 20, 32: 30, 26: 50 }, KALAK_XP = [20, 10], KALAK_DAY = 3;
+const riyadhDay = () => Math.floor((Date.now() + 3 * 3600_000) / 864e5);
+
 const LIMITS = {
   tempPassMs: 24 * 3600_000,    // a temporary password works for a day
   messageBytes: 16 * 1024,      // biggest single message
@@ -85,7 +109,7 @@ export default {
 
     const [route, game, codeRaw] = url.pathname.split("/").filter(Boolean);
     if (!route) return json({ ok: true, service: "game-rooms", version: VERSION }, headers);
-    if (route === "account" || route === "save" || route === "transfer" || route === "auth" || route === "site" || route === "admin" || route === "stats" || route === "friends") {
+    if (route === "account" || route === "save" || route === "transfer" || route === "auth" || route === "site" || route === "admin" || route === "stats" || route === "friends" || route === "profile") {
       try { return await accountRoutes(req, env, url, route, game, headers); }
       catch (e) { return json({ error: e.message || "server error" }, headers, e.status || 500); }
     }
@@ -200,6 +224,7 @@ async function accountRoutes(req, env, url, route, sub, headers) {
       const id = "a" + rand36(15), acc = accountStub(env, id), salt = rand36(16);
       await acc.create(); await acc.setName(u);
       if (!(await C.userSet(u, { a: id, s: salt, h: await pbk(pw, salt) }, true))) throw fail(409, "name taken");
+      await socialStub(env).join(id, u);
       return json({ ...(await newDevice(acc, id)), user: u }, headers, 201);
     }
     // a temporary password is all digits: accept it typed on an Arabic keyboard too
@@ -227,13 +252,17 @@ async function accountRoutes(req, env, url, route, sub, headers) {
   }
   if (route === "admin" && sub === "temp" && M === "POST") {
     if (!isAdmin) throw fail(403, "admin only");
-    const u = String((await readJSON(req, 500)).user || "").trim().toLowerCase(), C = codesStub(env);
+    const b = await readJSON(req, 500), C = codesStub(env), u = b.id ? await C.userOfNo(+b.id) : String(b.user || "").trim().toLowerCase();
     if (u === "admin") throw fail(400, "the admin password is the ADMIN_PASS secret");
-    const rec = await C.userGet(u); if (!rec) throw fail(404, "no such player");
+    const rec = u && await C.userGet(u); if (!rec) throw fail(404, "no such player");
     const pass = Array.from(crypto.getRandomValues(new Uint32Array(8)), n => n % 10).join(""), salt = rand36(16), until = Date.now() + LIMITS.tempPassMs;
     await C.userSet(u, { a: rec.a, s: salt, h: await pbk(pass, salt), tmp: until });
     await accountStub(env, rec.a).reset("");
     return json({ user: u, pass, until }, headers);
+  }
+  if (route === "admin" && sub === "users" && M === "GET") {
+    if (!isAdmin) throw fail(403, "admin only");
+    return json(await socialStub(env).all(await codesStub(env).users()), headers);
   }
   if (route === "admin" && sub === "commit" && M === "POST") {
     if (!isAdmin) throw fail(403, "admin only");
@@ -241,15 +270,43 @@ async function accountRoutes(req, env, url, route, sub, headers) {
   }
   if (route === "account") {
     if (!sub && M === "GET") return json({ id: me.id, admin: isAdmin, ...(await me.acc.info()) }, headers);
-    if (!sub && M === "PUT") { const { name } = await readJSON(req, 500); await me.acc.setName(cleanName(name)); return json({ ok: true }, headers); }
+    if (!sub && M === "PUT") {   // names an account made without a username, once; the username is the key for stats and friends
+      const { name } = await readJSON(req, 500), n = cleanName(name), low = n.toLowerCase();
+      if (isAdmin || (await me.acc.info()).name) throw fail(400, "the username cannot change");
+      if (low === "admin" || await codesStub(env).userGet(low)) throw fail(409, "name taken");
+      await me.acc.setName(n); return json({ ok: true }, headers);
+    }
     if (sub === "reset" && M === "POST") { await me.acc.reset(me.hash); return json({ ok: true }, headers); }
   }
   if (route === "transfer" && !sub && M === "POST") return json(await codesStub(env).create(me.id), headers);
-  if (route === "stats" || route === "friends") {
+  if (route === "stats" || route === "friends" || route === "profile") {
     const u = isAdmin ? "admin" : (await me.acc.info()).name;
     if (!u) throw fail(403, "sign in with a name");
     const X = socialStub(env), out = r => { if (r && r.error) throw fail(r.status || 400, r.error); return json(r, headers); };
+    if (route === "profile" && sub === "open" && M === "POST") return out(await X.open(me.id, u, (await readJSON(req, 100)).lvl | 0));
+    if (route === "profile" && !sub) {
+      if (M === "GET") return out(await X.profile(me.id, u));
+      if (M === "PUT") {
+        const b = await readJSON(req, 500), p = {};
+        if ("nick" in b) {
+          p.nick = String(b.nick ?? "").normalize("NFC").replace(/[^\p{L}\p{M}\p{N}_\- .]/gu, "").replace(/\s+/g, " ").trim();
+          const len = [...p.nick].length; if (len === 1 || len > 20) throw fail(400, "nick: 2-20 letters");
+          const low = p.nick.toLowerCase();
+          if (!isAdmin && /^(admin|أدمن|ادمن|الأدمن|الادمن)$/.test(low)) throw fail(409, "name taken");
+          if (low && low !== u && await codesStub(env).userGet(low)) throw fail(409, "name taken");
+        }
+        for (const k of ["av", "fr", "bg"]) if (k in b) p[k] = String(b[k] || "");
+        return out(await X.setProfile(me.id, u, p));
+      }
+    }
     if (route === "stats") {
+      if (sub === "win" && M === "POST") {
+        const b = await readJSON(req, 300);
+        if (b.g === "sudoku" && b.won && Object.hasOwn(SUDOKU_XP, String(b.k))) return out(await X.sudoku(me.id, u, String(b.k), String(b.d || "")));
+        if (b.g === "kalak") return out(await X.kalak(me.id, u, !!b.won));
+        if (b.g === "kalima" && b.k === "lad" && b.par >= 3 && b.par <= 30 && b.n >= 1 && b.n <= 500) return out(await X.ladder(me.id, u, b.n | 0, b.par | 0, String(b.d || "")));
+        throw fail(400, "no points for this");
+      }
       if (sub === "play" && M === "POST") {
         const b = await readJSON(req, 500), g = String(b.game || "").toLowerCase();
         if (!validGame(g)) throw fail(400, "bad game name");
@@ -261,11 +318,12 @@ async function accountRoutes(req, env, url, route, sub, headers) {
       }
       if (sub === "privacy" && M === "PUT") {
         const { priv } = await readJSON(req, 200);
-        if (!["pub", "anon", "friends", "none"].includes(priv)) throw fail(400, "bad privacy");
+        if (!["pub", "anon"].includes(priv)) throw fail(400, "bad privacy");
         return out(await X.setPriv(me.id, u, priv));
       }
       if (M === "GET" && sub === "me") return out(await X.me(me.id, u));
       if (M === "GET" && sub === "friends") return out(await X.friendStats(me.id));
+      if (M === "GET" && sub === "player") return out(await X.player(me.id, +url.searchParams.get("id"), isAdmin));
       if (M === "GET" && sub === "public") return out(await X.pub(me.id));
     }
     if (route === "friends") {
@@ -329,6 +387,21 @@ const SITE_DEFAULT = { title: "صندوق الاستثمارات الخاصة", 
 export class Codes extends DurableObject {
   async userGet(u) { return (await this.ctx.storage.get("u:" + u)) || null; }
   async userSet(u, rec, onlyNew) { if (onlyNew && (await this.ctx.storage.get("u:" + u))) return false; await this.ctx.storage.put("u:" + u, rec); return true; }
+  // every account has a random 7-digit number: "i:"+account = {no, u}, "n:"+number = account
+  async nos(list) {
+    const out = {};
+    for (const { a, u } of list) {
+      let r = await this.ctx.storage.get("i:" + a);
+      if (!r) {
+        let no; do { no = 1e6 + crypto.getRandomValues(new Uint32Array(1))[0] % 9e6; } while (await this.ctx.storage.get("n:" + no));
+        r = { no, u }; await this.ctx.storage.put({ ["i:" + a]: r, ["n:" + no]: a });
+      }
+      out[a] = r.no;
+    }
+    return out;
+  }
+  async userOfNo(no) { const a = await this.ctx.storage.get("n:" + no); return a ? (await this.ctx.storage.get("i:" + a)).u : null; }
+  async users() { return [...await this.ctx.storage.list({ prefix: "u:" })].map(([k, r]) => ({ u: k.slice(2), a: r.a })); }
   async site() { return (await this.ctx.storage.get("site")) || SITE_DEFAULT; }
   async setSite(b) {
     const col = c => /^#[0-9a-f]{6}$/i.test(c || "") ? c : null, cur = await this.site();
@@ -359,18 +432,89 @@ export class Codes extends DurableObject {
 }
 
 // one for everybody (SQLite): friends, privacy, play time, Kalima results
-//  priv: pub = in public stats with the name, anon = in public stats without it,
-//        friends = only friends see it, none = nobody
+//  everybody's stats are public with the level and the 7-digit number.
+//  priv: pub = with the username, the name and the avatar too, anon = without them (friends still know who it is)
 export class Social extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     ctx.storage.sql.exec(`CREATE TABLE IF NOT EXISTS users(a TEXT PRIMARY KEY, u TEXT, priv TEXT DEFAULT 'friends', at INTEGER);
       CREATE TABLE IF NOT EXISTS fr(a TEXT, b TEXT, st TEXT, at INTEGER, PRIMARY KEY(a, b));
       CREATE TABLE IF NOT EXISTS play(a TEXT, g TEXT, secs INTEGER DEFAULT 0, n INTEGER DEFAULT 0, last INTEGER, PRIMARY KEY(a, g));
-      CREATE TABLE IF NOT EXISTS kal(a TEXT, m TEXT, l INTEGER, k TEXT, played INTEGER, won INTEGER, gsum INTEGER, ssum INTEGER, sn INTEGER, best INTEGER, dist TEXT, cur INTEGER, mx INTEGER, PRIMARY KEY(a, m, l, k));`);
+      CREATE TABLE IF NOT EXISTS kal(a TEXT, m TEXT, l INTEGER, k TEXT, played INTEGER, won INTEGER, gsum INTEGER, ssum INTEGER, sn INTEGER, best INTEGER, dist TEXT, cur INTEGER, mx INTEGER, PRIMARY KEY(a, m, l, k));
+      CREATE TABLE IF NOT EXISTS xpd(a TEXT, day INTEGER, k TEXT, n INTEGER, PRIMARY KEY(a, day, k));`);
+    ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS gifts(a TEXT, lvl INTEGER, item TEXT, at INTEGER, PRIMARY KEY(a, lvl))");
+    const have = new Set(this.q("PRAGMA table_info(users)").map(c => c.name));
+    for (const [c, t] of [["nick", "TEXT DEFAULT ''"], ["av", "TEXT DEFAULT ''"], ["xp", "INTEGER DEFAULT 0"], ["fr", "TEXT DEFAULT ''"], ["bg", "TEXT DEFAULT ''"], ["no", "INTEGER"]]) if (!have.has(c)) ctx.storage.sql.exec(`ALTER TABLE users ADD COLUMN ${c} ${t}`);
+    ctx.storage.sql.exec("UPDATE users SET priv = 'anon' WHERE priv IN ('friends', 'none')");   // before 2.4 these kept the stats private: they start hidden
   }
+  // gives a number to the rows that have none yet
+  async sync() {
+    const miss = this.q("SELECT a, u FROM users WHERE no IS NULL"); if (!miss.length) return;
+    const m = await codesStub(this.env).nos(miss); for (const r of miss) this.q("UPDATE users SET no = ? WHERE a = ?", m[r.a], r.a);
+  }
+  async join(a, u) { this.touch(a, u); await this.sync(); }
   q(s, ...b) { return this.ctx.storage.sql.exec(s, ...b).toArray(); }
-  touch(a, u) { this.q("INSERT INTO users(a, u, at) VALUES(?, ?, ?) ON CONFLICT(a) DO UPDATE SET u = excluded.u, at = excluded.at", a, u, Date.now()); }
+  touch(a, u) { this.q("INSERT INTO users(a, u, at, priv) VALUES(?, ?, ?, 'pub') ON CONFLICT(a) DO UPDATE SET u = excluded.u, at = excluded.at", a, u, Date.now()); }
+  // --- points
+  day(a, k, d = riyadhDay()) { return (this.q("SELECT n FROM xpd WHERE a = ? AND day = ? AND k = ?", a, d, k)[0] || { n: 0 }).n; }
+  dayAdd(a, k, n, d = riyadhDay()) { this.q("INSERT INTO xpd VALUES(?, ?, ?, ?) ON CONFLICT(a, day, k) DO UPDATE SET n = n + excluded.n", a, d, k, n); }
+  // adds points and returns what the page shows
+  give(a, pts) {
+    this.q("DELETE FROM xpd WHERE a = ? AND day < ?", a, riyadhDay() - 1);
+    const add = Math.max(0, pts), xp = this.q("SELECT xp FROM users WHERE a = ?", a)[0].xp || 0, was = levelOf(xp).lvl;
+    if (add) { this.dayAdd(a, "all", add); this.q("UPDATE users SET xp = ? WHERE a = ?", xp + add, a); }
+    const now = levelOf(xp + add);
+    return { gain: add, ...now, up: now.lvl > was, ...(now.lvl > was ? { gifts: this.gifts(a, now.lvl).length } : {}) };
+  }
+  // d = the puzzle's own date: today's, or yesterday's when it was finished after midnight
+  sudoku(a, u, k, d) {
+    this.touch(a, u);
+    const n = Date.parse(d + "T00:00:00Z") / 864e5, t = riyadhDay();
+    if (n !== t && n !== t - 1) return { error: "not today's puzzle", status: 400 };
+    if (this.day(a, "s" + k, n)) return this.give(a, 0);
+    this.dayAdd(a, "s" + k, 1, n); return this.give(a, SUDOKU_XP[k]);
+  }
+  kalak(a, u, won) {
+    this.touch(a, u);
+    if (this.day(a, "kalak") >= KALAK_DAY) return this.give(a, 0);
+    this.dayAdd(a, "kalak", 1); return this.give(a, KALAK_XP[won ? 0 : 1]);
+  }
+  // one of today's puzzles (k): when a harder way is solved later the same day, only the difference is added
+  once(a, k, want, d) {
+    const got = this.day(a, k, d);
+    if (want <= got) return 0;
+    this.dayAdd(a, k, want - got, d); return want - got;
+  }
+  ladder(a, u, n, par, d) {
+    this.touch(a, u);
+    const x = Date.parse(d + "T00:00:00Z") / 864e5, t = riyadhDay(), day = x === t - 1 ? x : t;
+    if (this.day(a, "lad", day)) return this.give(a, 0);
+    return this.give(a, this.once(a, "lad", ladXp(n, par), day));
+  }
+  // --- gifts
+  own(a) { return [...START, ...this.q("SELECT item FROM gifts WHERE a = ? ORDER BY lvl", a).map(r => r.item)]; }
+  gifts(a, lvl) { const done = new Set(this.q("SELECT lvl FROM gifts WHERE a = ?", a).map(r => r.lvl)); return Object.keys(GIFTS).map(Number).filter(l => l <= lvl && !done.has(l)); }
+  async open(a, u, l) {
+    this.touch(a, u);
+    if (!this.gifts(a, levelOf(this.q("SELECT xp FROM users WHERE a = ?", a)[0].xp).lvl).includes(l)) return { error: "no gift here", status: 409 };
+    let item = GIFTS[l];
+    if (POOL[item]) { const own = this.own(a), left = POOL[item].filter(x => !own.includes(x)); item = left[Math.floor(Math.random() * left.length)]; if (!item) return { error: "no gift here", status: 409 }; }
+    this.q("INSERT INTO gifts VALUES(?, ?, ?, ?)", a, l, item, Date.now());
+    return { item, ...(await this.profile(a, u)) };
+  }
+  async profile(a, u) {
+    this.touch(a, u); await this.sync(); const r = this.q("SELECT nick, av, fr, bg, xp, no FROM users WHERE a = ?", a)[0], c = this.card(r);
+    return { user: u, ...c, no: r.no, xp: r.xp || 0, ...levelOf(r.xp), today: this.day(a, "all"), own: this.own(a), gifts: this.gifts(a, c.lvl), plan: GIFTS };
+  }
+  setProfile(a, u, p) {
+    this.touch(a, u);
+    const own = this.own(a), bad = (v, re) => v && !(re.test(v) && own.includes(v));
+    if (bad(p.av, /^[bsg]\d$/) || bad(p.fr, /^f\d+$/) || bad(p.bg, /^b[bsg]$/)) return { error: "avatar locked", status: 403 };
+    if (p.nick != null) this.q("UPDATE users SET nick = ? WHERE a = ?", p.nick, a);
+    for (const k of ["av", "fr", "bg"]) if (p[k] != null) this.q(`UPDATE users SET ${k} = ? WHERE a = ?`, p[k], a);
+    return this.profile(a, u);
+  }
+  card(r) { return { nick: r.nick || "", av: r.av || "", fr: r.fr || "f1", bg: r.bg || "bb", lvl: levelOf(r.xp).lvl }; }
   play(a, u, g, secs, start) {
     this.touch(a, u);
     this.q("INSERT INTO play(a, g, secs, n, last) VALUES(?, ?, ?, ?, ?) ON CONFLICT(a, g) DO UPDATE SET secs = secs + excluded.secs, n = n + excluded.n, last = excluded.last", a, g, secs, start ? 1 : 0, Date.now());
@@ -379,7 +523,7 @@ export class Social extends DurableObject {
   kal(a, u, list, imp) {
     this.touch(a, u);
     if (imp && this.q("SELECT 1 FROM kal WHERE a = ? LIMIT 1", a).length) return { skipped: true };
-    let n = 0;
+    let n = 0, pts = 0;
     for (const e of list) {
       if (!e || !/^[wcpx]$/.test(e.m) || !(e.l >= 2 && e.l <= 9)) continue;
       const m = e.m, l = e.l | 0, k = e.k === "o" ? "o" : "d", won = !!e.won, tries = Math.max(1, Math.min(12, e.n | 0)), s = e.s > 0 && e.s < 86400 ? Math.round(e.s) : 0;
@@ -389,8 +533,10 @@ export class Social extends DurableObject {
       this.q("INSERT OR REPLACE INTO kal VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", a, m, l, k, r.played + 1, r.won + (won ? 1 : 0), r.gsum + (won ? tries : 0),
         r.ssum + (timed ? s : 0), r.sn + (timed ? 1 : 0), timed ? (r.best == null ? s : Math.min(r.best, s)) : r.best, JSON.stringify(dist), cur, Math.max(r.mx, cur));
       n++;
+      const x = WORD_XP[m];
+      if (!imp && won && k === "d") pts += m === "x" ? this.once(a, "x" + l, CROSS_XP[l] || 0) : e.T >= 1 && e.T <= x.tries ? this.once(a, "w" + m, e.h ? x.hard : x.easy) : 0;
     }
-    return { ok: true, added: n };
+    return { ok: true, added: n, ...(pts ? this.give(a, pts) : {}) };
   }
   statsOf(a) {
     return { play: this.q("SELECT g, secs, n, last FROM play WHERE a = ? ORDER BY secs DESC", a),
@@ -400,14 +546,15 @@ export class Social extends DurableObject {
   setPriv(a, u, p) { this.touch(a, u); this.q("UPDATE users SET priv = ? WHERE a = ?", p, a); return { ok: true, priv: p }; }
   friends(a, u) {
     this.touch(a, u);
-    return { friends: this.q("SELECT u.u FROM fr f JOIN users u ON u.a = f.b WHERE f.a = ? AND f.st = 'ok' ORDER BY u.u", a).map(r => r.u),
+    const who = {}; for (const r of this.q("SELECT u.u, u.nick, u.av, u.fr, u.bg, u.xp FROM users u WHERE u.a IN (SELECT b FROM fr WHERE a = ? UNION SELECT a FROM fr WHERE b = ?)", a, a)) who[r.u] = this.card(r);
+    return { who, friends: this.q("SELECT u.u FROM fr f JOIN users u ON u.a = f.b WHERE f.a = ? AND f.st = 'ok' ORDER BY u.u", a).map(r => r.u),
       incoming: this.q("SELECT u.u FROM fr f JOIN users u ON u.a = f.a WHERE f.b = ? AND f.st = 'req'", a).map(r => r.u),
       outgoing: this.q("SELECT u.u FROM fr f JOIN users u ON u.a = f.b WHERE f.a = ? AND f.st = 'req'", a).map(r => r.u) };
   }
   request(a, u, b, bu) {
     if (a === b) return { error: "that is you" };
     this.touch(a, u);
-    this.q("INSERT OR IGNORE INTO users(a, u, at) VALUES(?, ?, ?)", b, bu, Date.now());
+    this.q("INSERT OR IGNORE INTO users(a, u, at, priv) VALUES(?, ?, 0, 'pub')", b, bu);
     const st = (x, y) => (this.q("SELECT st FROM fr WHERE a = ? AND b = ?", x, y)[0] || {}).st;
     if (st(a, b) === "ok") return { state: "friends" };
     if (st(b, a) === "req") return this.accept(a, b);
@@ -422,19 +569,35 @@ export class Social extends DurableObject {
     return { state: "friends" };
   }
   remove(a, b) { this.q("DELETE FROM fr WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)", a, b, b, a); return { ok: true }; }
-  friendStats(a) {
-    return { friends: this.q("SELECT u.a, u.u, u.priv FROM fr f JOIN users u ON u.a = f.b WHERE f.a = ? AND f.st = 'ok' ORDER BY u.u", a)
-      .map(r => r.priv === "none" ? { u: r.u, hidden: true } : { u: r.u, ...this.statsOf(r.a) }) };
+  async friendStats(a) {
+    await this.sync();
+    return { friends: this.q("SELECT u.a, u.u, u.no, u.nick, u.av, u.fr, u.bg, u.xp FROM fr f JOIN users u ON u.a = f.b WHERE f.a = ? AND f.st = 'ok' ORDER BY u.u", a)
+      .map(r => ({ u: r.u, no: r.no, ...this.card(r), ...this.statsOf(r.a) })) };
   }
-  pub(me) {
-    const P = "JOIN users u ON u.a = x.a AND u.priv IN ('pub', 'anon')";
-    const name = r => ({ u: r.priv === "pub" || r.a === me ? r.u : null, me: r.a === me });
+  // what others see of a player: a hidden one is only a level and a number
+  face(r, me, all) { return { ...(all || r.priv === "pub" || r.a === me ? { u: r.u, ...this.card(r) } : { u: null, lvl: levelOf(r.xp).lvl }), no: r.no, me: r.a === me }; }
+  async player(me, no, all) {
+    await this.sync(); const r = this.q("SELECT * FROM users WHERE no = ?", no || 0)[0];
+    if (!r) return { error: "no such player", status: 404 };
+    return { ...this.face(r, me, all), ...(all ? { priv: r.priv, xp: r.xp || 0, at: r.at } : {}), ...this.statsOf(r.a) };
+  }
+  // the admin's list: every registered account, also the ones that never played
+  async all(list) {
+    for (const { a, u } of list) this.q("INSERT OR IGNORE INTO users(a, u, at, priv) VALUES(?, ?, 0, 'pub')", a, u);
+    await this.sync();
+    return { users: this.q(`SELECT u.*, COALESCE(p.secs, 0) secs, COALESCE(k.won, 0) won, COALESCE(k.played, 0) played FROM users u
+      LEFT JOIN (SELECT a, SUM(secs) secs FROM play GROUP BY a) p ON p.a = u.a LEFT JOIN (SELECT a, SUM(won) won, SUM(played) played FROM kal GROUP BY a) k ON k.a = u.a ORDER BY u.at DESC, u.u`)
+      .map(r => ({ ...this.face(r, "", true), priv: r.priv, at: r.at, secs: r.secs, won: r.won, played: r.played })) };
+  }
+  async pub(me) {
+    await this.sync();
+    const P = "JOIN users u ON u.a = x.a", name = r => this.face(r, me);
     const tot = this.q(`SELECT COUNT(DISTINCT x.a) players, COALESCE(SUM(x.secs), 0) secs, COALESCE(SUM(x.n), 0) n FROM play x ${P}`)[0];
     return {
       players: tot.players, secs: tot.secs, sessions: tot.n,
       games: this.q(`SELECT x.g, SUM(x.secs) secs, COUNT(DISTINCT x.a) players, SUM(x.n) n FROM play x ${P} GROUP BY x.g ORDER BY secs DESC`),
-      top: this.q(`SELECT x.a, u.u, u.priv, SUM(x.secs) secs FROM play x ${P} GROUP BY x.a ORDER BY secs DESC LIMIT 20`).map(r => ({ ...name(r), secs: r.secs })),
-      kalTop: this.q(`SELECT x.a, u.u, u.priv, SUM(x.played) played, SUM(x.won) won, SUM(x.gsum) gsum, MAX(x.mx) mx FROM kal x ${P} GROUP BY x.a ORDER BY won DESC, played ASC LIMIT 20`)
+      top: this.q(`SELECT u.*, COALESCE(SUM(x.secs), 0) secs FROM users u LEFT JOIN play x ON x.a = u.a GROUP BY u.a ORDER BY secs DESC, u.xp DESC LIMIT 300`).map(r => ({ ...name(r), secs: r.secs })),
+      kalTop: this.q(`SELECT u.*, SUM(x.played) played, SUM(x.won) won, SUM(x.gsum) gsum, MAX(x.mx) mx FROM kal x ${P} GROUP BY x.a ORDER BY won DESC, played ASC LIMIT 20`)
         .map(r => ({ ...name(r), played: r.played, won: r.won, gsum: r.gsum, mx: r.mx })),
       kal: this.q(`SELECT x.m, x.l, x.k, COUNT(*) players, SUM(x.played) played, SUM(x.won) won, SUM(x.gsum) gsum, SUM(x.ssum) ssum, SUM(x.sn) sn, MIN(x.best) best, MAX(x.mx) mx FROM kal x ${P} GROUP BY x.m, x.l, x.k`),
     };

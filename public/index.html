@@ -100,25 +100,73 @@ input[type=color]{padding:3px;height:44px}
 .sendRow{display:flex;gap:8px}.sendRow input{flex:1;min-width:0}
 /* account */
 .side h2,#roomsBox h2{font:700 20px/1.4 var(--disp)}
-#accBox{max-width:520px}.accTop{display:flex;align-items:center;gap:14px}.accTop .av{width:52px;height:52px;font-size:22px}.accTop b{font:700 20px/1.3 var(--disp);overflow-wrap:anywhere}
-.accRow{display:flex;gap:8px;flex-wrap:wrap}.accRow>*{flex:1}
-details{border-top:1px solid var(--line);padding-top:6px}details[open]{display:flex;flex-direction:column;gap:12px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;font-weight:600;list-style:none}summary::-webkit-details-marker{display:none}summary::after{content:'';width:9px;height:9px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg);margin-inline-end:4px}details[open] summary::after{transform:rotate(225deg)}
-#accBox{display:flex;flex-direction:column;gap:12px}#accBox input{background:var(--field)}
-/* admin: the board, a charcoal panel */
-#adminBox{background:var(--charcoal);color:var(--ivory);border:0;display:flex;flex-direction:column;gap:14px}
-#adminBox h2{color:var(--ivory)}
-#adminBox label.f{color:#CFC5B0}#adminBox input{background:#1C1C1C;border-color:#333;color:var(--ivory)}
-#adminBox :focus-visible{outline-color:var(--gold)}
+/* avatars and levels */
+.av.pic{overflow:hidden}.av.pic.t-b{background:linear-gradient(135deg,#E3A873,#8A4F24)}.av.pic img{width:91%;height:91%;border-radius:50%;object-fit:cover;background:radial-gradient(circle at 50% 38%,#A9713F,#3A2214 78%)}
+/* the picture sits in a circle of 74% of its box; the frame's hole is 62.5% of the frame, so the frame is 118.4% */
+.av.fx{position:relative;background:none!important;font-size:16px}
+.av.fx .ci{width:74%;height:74%;border-radius:50%;overflow:hidden;display:grid;place-items:center;background-size:cover;background-position:center;color:var(--ivory)}
+.fx.bg-bb .ci{background-image:url(brand/av/bg-b.webp)}.fx.bg-bs .ci{background-image:url(brand/av/bg-s.webp)}.fx.bg-bg .ci{background-image:url(brand/av/bg-g.webp)}
+.av.fx img{width:100%;height:100%;display:block}
+.av.fx .fr{position:absolute;inset:-9.2%;width:118.4%;height:118.4%;max-width:none;pointer-events:none}
+.frG{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:14px 10px;max-width:760px}.frG>div{text-align:center;font-size:13px;font-weight:600}.frG .av,.frG .q{width:72px;height:72px;margin:0 auto 6px}.frG .off{opacity:.45}
+.frG .q{display:grid;place-items:center;border-radius:50%;font:700 26px/1 var(--disp);background:var(--field);border:2px dashed var(--line)}.frG .q.t-s{border-color:#8FA0B0}.frG .q.t-g{border-color:var(--gold)}
+/* the avatar room */
+.room{background:radial-gradient(circle at 50% 30%,#3a3222,#141414 65%);color:var(--ivory);border-radius:16px;padding:22px 16px 18px;text-align:center}
+.room>.av{width:176px;height:176px;margin:0 auto;font-size:58px}.room>b{display:block;font:700 20px/1.4 var(--disp);margin-top:12px}.room>small{color:#CFC5B0;font-size:13px}
+.shelf{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.shelf button{background:#24211C;color:var(--ivory);border:1px solid var(--gold);border-radius:14px;padding:10px 14px 8px;min-width:92px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;min-height:0}
+.shelf svg{width:46px;height:46px;animation:gw 2.6s ease-in-out infinite}.gbox .lid{transform-origin:12px 24px;transition:transform .35s,opacity .35s}
+@keyframes gw{0%,86%,100%{transform:rotate(0)}89%{transform:rotate(-7deg)}93%{transform:rotate(7deg)}96%{transform:rotate(-4deg)}}
+@keyframes gs{0%,100%{transform:rotate(0) scale(1)}20%{transform:rotate(-9deg) scale(1.04)}40%{transform:rotate(9deg) scale(1.08)}60%{transform:rotate(-9deg) scale(1.1)}80%{transform:rotate(9deg) scale(1.12)}}
+@keyframes gin{from{transform:scale(.3);opacity:0}70%{transform:scale(1.08)}to{transform:scale(1);opacity:1}}
+#gift{border:0;padding:28px 22px 22px;border-radius:22px;width:min(340px,calc(100vw - 32px));background:radial-gradient(circle at 50% 32%,#4a3d1c,#141414 68%);color:var(--ivory);text-align:center;margin:auto}#gift::backdrop{background:rgb(0 0 0/.7)}
+#gift .stage{height:200px;display:grid;place-items:center}#gift .gbox{width:140px;height:140px}#gift.go .gbox{animation:gs .45s linear infinite}
+#gift .stage .av{width:170px;height:170px;font-size:56px;animation:gin .5s ease-out}#gift h2{font:700 22px/1.4 var(--disp);margin:10px 0 2px}#gift p{margin:0 0 16px;color:#CFC5B0;font-size:14px}#gift .err{color:#FFB4A6}#gift .err:empty{display:none}
+#gift .bt{display:grid;gap:8px}#gift .bt .out{color:var(--ivory);border-color:#6b6353;background:transparent}
+.auL{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:8px}
+.auL button,.stTb .pB{background:none;color:var(--ink);border:0;font:inherit;text-align:start;min-height:0;padding:0;cursor:pointer}
+.auL button{display:flex;align-items:center;gap:12px;border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:10px 12px;min-width:0}.auL button:hover{border-color:var(--gold)}
+.auR{display:flex;align-items:center;gap:8px;min-width:0}.auR .lv{flex:none}.pN small{display:block;color:var(--mute);font-size:12px;font-weight:400}
+.auL .av{width:48px;height:48px;flex:none;font-size:18px}.auL button>div{flex:1;min-width:0}.auL b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.auL small{display:block;color:var(--mute);font-size:12.5px;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#plr{border:0;border-radius:22px;padding:20px;width:min(640px,calc(100vw - 24px));max-height:calc(100dvh - 32px);background:var(--surface);color:var(--ink);margin:auto;box-sizing:border-box}#plr::backdrop{background:rgb(0 0 0/.6)}
+#plr .plH{display:flex;align-items:center;gap:14px;margin-bottom:14px}#plr .plH .av{width:84px;height:84px;font-size:28px;flex:none}#plr .plH>div{min-width:0;flex:1}#plr .plH b{font:700 20px/1.3 var(--disp);overflow-wrap:anywhere}#plr .plH small{display:block;color:var(--mute)}
+#plr .adm{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px;display:grid;gap:10px}#plr .adm p{margin:0}#plr .err:empty{display:none}#plr .cl{margin-top:16px;width:100%}
+.avG .cap{position:static;display:block;width:auto;height:auto;font-size:12px;font-weight:600;color:var(--ink);margin-top:4px;filter:none!important}
+.avG.wc button{aspect-ratio:auto;border-radius:16px;padding:8px 2px 6px;display:flex;flex-direction:column;align-items:center;height:auto}.avG.wc .av{width:86%;height:auto;aspect-ratio:1;flex:none}.avG.wc .cap{white-space:nowrap}
+.seg button .dot{display:inline-block;min-width:18px;height:18px;margin-inline-start:6px;border-radius:99px;background:var(--gold);color:var(--charcoal);font:700 11px/18px var(--disp);padding:0 5px}
+@media (prefers-reduced-motion:reduce){.shelf svg,#gift .gbox,#gift .stage .av{animation:none!important}}
+.lv{display:inline-block;font-size:12px;font-weight:700;line-height:1;padding:5px 9px;border-radius:99px;white-space:nowrap;color:#141414;background:#E3AE80}.lv.t-s{background:#C7D0D9}.lv.t-g{background:var(--gold)}
+.pN{display:inline-flex;align-items:center;gap:8px;min-width:0}.pN .av{width:40px;height:40px}#who .av{width:46px;height:46px}
+#who{color:#CFC5B0;text-decoration:none}
+/* my account: who I am on top, then the sections */
+.meTop{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;align-items:center;background:var(--charcoal);color:var(--ivory);border-radius:20px;padding:20px 24px;margin-bottom:16px}
+.meTop .av{width:116px;height:116px;font-size:38px;grid-row:1/3}.meTop b{font:700 22px/1.3 var(--disp);overflow-wrap:anywhere}.meTop small{color:#CFC5B0;font-size:13px}
+.meN{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.meTop .bar{background:#333;height:10px;margin:4px 0 6px}
+.meTabs{display:flex;gap:16px;margin-bottom:16px;flex-wrap:wrap}
+.meTabs>div{flex:1 1 300px}.meTabs h3{font-size:13px;font-weight:600;color:var(--bgMute,var(--mute));margin:0 0 6px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:4px}
+.seg button{background:transparent;color:var(--ink);padding:0 8px;min-height:44px;border-radius:10px}.seg button[aria-selected=true]{background:var(--charcoal);color:var(--ivory)}
+.pan{display:flex;flex-direction:column;gap:16px}.pan h2{font:700 20px/1.4 var(--disp)}.pan .mut{margin:0}.pan input{background:var(--field)}
+.pan .note{margin:0;font-size:13px;line-height:1.7;color:var(--mute)}
+.pan .half{max-width:460px;display:flex;flex-direction:column;gap:12px}
+.pan .err:empty{display:none}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;list-style:none}summary::-webkit-details-marker{display:none}summary::after{content:'';width:9px;height:9px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg);margin-inline-end:4px;flex:none}details[open]>summary::after{transform:rotate(225deg)}
+.pan hr{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
+.inR{display:flex;gap:8px}.inR input{flex:1;min-width:0}.inR button{white-space:nowrap}
+.avT{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;margin-bottom:8px}.avT small{font-weight:400;color:var(--mute);font-size:13px}
+.avG{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:12px;max-width:760px}.avG .fx{font-size:28px!important}
+.avG button{position:relative;padding:0;min-height:0;aspect-ratio:1;background:none;border-radius:50%;border:3px solid transparent}
+.tw:has(.pN) td:first-child{white-space:normal}.avG button>*{width:100%;height:100%;font-size:26px}.avG button[aria-pressed=true]{border-color:var(--ink)}
+.avG button:disabled{cursor:default}.avG button:disabled>*{filter:grayscale(.7);opacity:.65}
+.lvT{width:100%;border-collapse:collapse;font-size:14px}.lvT td,.lvT th{padding:9px 6px;border-bottom:1px solid var(--line);text-align:start}.lvT th{font-size:12px;color:var(--mute);font-weight:600}.lvT td:last-child{font-weight:700;white-space:nowrap}
+.swatches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .badge{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--gold);color:var(--charcoal)}
-.admTop{display:flex;align-items:center;justify-content:space-between}
-.swatches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.swatches label{font-size:12px}
-#adminBox h3{font-size:13px;font-weight:600;color:#CFC5B0;margin-top:4px}
-.ge{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#1C1C1C;border-radius:12px;padding:10px}
-.ge input{min-height:38px;font-size:13px;background:var(--charcoal)}.ge label{display:flex;gap:6px;align-items:center;font-size:13px;color:#CFC5B0}.ge input[type=checkbox]{width:auto;min-height:0;accent-color:var(--gold)}
-.ge button{background:transparent;border:1px solid #333;color:var(--ivory);min-height:36px;font-size:13px}
-.tmpBox{border-top:1px solid #333;padding-top:14px;display:flex;flex-direction:column;gap:10px}#adminBox .tmpBox h3{font-size:16px;color:var(--ivory);margin:0}.tmpRow,.tmpOut{display:flex;gap:8px;align-items:center}.tmpRow input{flex:1;min-width:0}#adminBox .tmpBox button{background:var(--gold);color:var(--charcoal);white-space:nowrap}.tmpOut b{flex:1;font-size:26px;letter-spacing:.12em;text-align:center;background:#1C1C1C;border-radius:12px;padding:8px;user-select:all}
-.admBtns{display:flex;gap:8px}.admBtns #aAdd{background:transparent;border:1px dashed #5A554A;color:var(--ivory)}.admBtns #aSave{flex:1;background:var(--gold);color:var(--charcoal)}
-#adminBox .err{color:#FFB4A9}#adminBox .note{margin:0;font-size:12px;line-height:1.6;color:#CFC5B0}
+.ge{border:1px solid var(--line);border-radius:14px;padding:4px 14px}.ge[open]{padding-bottom:14px}
+.ge summary{gap:12px;justify-content:flex-start}.ge summary::after{margin-inline-start:auto}.ge summary img,.ge summary .av{width:32px;height:32px;border-radius:8px}
+.geF{display:grid;grid-template-columns:1fr 1fr;gap:10px}.geF .w{grid-column:1/3}.geF .ck{flex-direction:row;align-items:center;gap:8px;font-size:14px;min-height:44px}.ge input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--gold)}
+.saveB{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.saveB .err{flex:1 0 100%}
+.tmpOut{display:flex;gap:8px;align-items:center}.tmpOut b{flex:1;font-size:26px;letter-spacing:.12em;text-align:center;background:var(--field);border-radius:12px;padding:8px;user-select:all}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0}
 .tabs button{background:transparent;color:var(--ink);border:1px solid var(--line2);min-height:36px;padding:0 14px;font-size:14px;font-weight:600}
 .tabs button[aria-selected=true]{background:var(--charcoal);color:var(--ivory);border-color:var(--charcoal)}
@@ -128,13 +176,15 @@ details{border-top:1px solid var(--line);padding-top:6px}details[open]{display:f
 .gRow{display:grid;grid-template-columns:32px minmax(90px,1fr) 2fr auto;align-items:center;gap:10px;padding:6px 0;font-size:14px}.gRow img{width:32px;height:32px;border-radius:8px}.gRow small{color:var(--mute);font-size:12px;white-space:nowrap}
 .bar{height:8px;border-radius:99px;background:var(--line)}.bar i{display:block;height:100%;border-radius:99px;background:var(--gold)}
 .tw{overflow-x:auto}.stTb{width:100%;border-collapse:collapse;font-size:14px}.stTb th,.stTb td{padding:8px;border-bottom:1px solid var(--line);text-align:start;white-space:nowrap}.stTb th{color:var(--mute);font-weight:600;font-size:12px}.stTb .me{font-weight:700;background:var(--gold-tint)}
-.frR{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:14px}.frR small{color:var(--mute);font-size:12px}.frR .grow{flex:1}
+.frR{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:14px}.frR small{color:var(--mute);font-size:12px;display:block;line-height:1.3}.frR>div{min-width:0;overflow-wrap:anywhere;line-height:1.35}.frR .av{width:52px;height:52px;font-size:16px}.frR .grow{flex:1}
 #frBox{gap:14px}#frBox h3,#stBox h3{font-size:13px;font-weight:600;color:var(--mute);margin:14px 0 4px}.stNote{font-size:12px;color:var(--mute);margin:8px 0 0}
 @media (max-width:760px){
   .hwrap{padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;gap:10px;flex-wrap:nowrap}.mark{width:38px;height:38px}.brandBig{font-size:22px}#title{font-size:11px;margin-top:3px}
   main{padding:20px 16px calc(92px + env(safe-area-inset-bottom,0px))}
   .card{padding:18px}#signBox,#newBox{padding:22px;margin-top:16px}.secT{font-size:21px;margin-bottom:10px}.view>*+.secT{margin-top:24px}
-  #whoName{display:none}
+  #whoName,#who .lv{display:none}
+  .meTop{padding:16px;gap:4px 14px}.meTop .av{width:96px;height:96px;font-size:30px}.meTop b{font-size:19px}.meTabs{gap:12px}.seg button{font-size:14px}.avG{grid-template-columns:repeat(4,1fr)}
+  .geF{grid-template-columns:1fr}.geF .w{grid-column:auto}
   #nav{position:fixed;inset:auto 0 0 0;z-index:20;margin:0;gap:0;background:var(--charcoal);border-top:1px solid #2A2A2A;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
   #nav a{flex:1;flex-direction:column;justify-content:center;gap:3px;min-height:52px;padding:0;font-size:12px}
   #nav a[aria-current=page]{background:transparent}#nav .dot{top:2px;inset-inline-start:calc(50% + 4px)}
@@ -156,10 +206,10 @@ details{border-top:1px solid var(--line);padding-top:6px}details[open]{display:f
     <a href="#play" data-v="play"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg><span data-t="nPlay"></span></a>
     <a href="#rooms" data-v="rooms"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.4-3.8 3-5.8 6.5-5.8s6.1 2 6.5 5.8M16 4.8a3.500 3.5 0 010 6.4M18 14.6c2 .8 3.200 2.600 3.500 5.400"/></svg><span data-t="nRooms"></span><i class="dot" id="nDot" hidden></i></a>
     <a href="#stats" data-v="stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg><span data-t="stT"></span></a>
-    <a href="#me" data-v="me"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c.6-4.4 3.6-6.7 8-6.7s7.4 2.300 8 6.700"/></svg><span data-t="acc"></span></a>
+    <a href="#me" data-v="me"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c.6-4.4 3.6-6.7 8-6.7s7.4 2.300 8 6.700"/></svg><span data-t="acc"></span><i class="dot" id="gDot" hidden></i></a>
   </nav>
   <span class="grow"></span>
-  <div class="who" id="who" hidden><span class="av" id="whoAv" aria-hidden="true"></span><span id="whoName"></span></div>
+  <a class="who" id="who" href="#me" hidden></a>
   <button class="out sm" id="lang" type="button"></button>
 </div></header>
 <main>
@@ -204,84 +254,111 @@ details{border-top:1px solid var(--line);padding-top:6px}details[open]{display:f
   </div>
   <div class="view" data-view="stats" hidden><section class="card" id="stBox">
     <div class="stTop"><h2 data-t="stT"></h2>
-      <label class="f stPriv"><span data-t="privL"></span><select id="priv"><option value="pub" data-t="pPub"></option><option value="anon" data-t="pAnon"></option><option value="friends" data-t="pFr"></option><option value="none" data-t="pNone"></option></select></label></div>
+      <label class="f stPriv"><span data-t="privL"></span><select id="priv"><option value="pub" data-t="pPub"></option><option value="anon" data-t="pAnon"></option></select></label></div>
+    <p class="stNote" style="margin:8px 0 14px" data-t="privS"></p>
     <div class="tabs" role="tablist"><button role="tab" data-tab="me" data-t="tMe"></button><button role="tab" data-tab="fr" data-t="tFr"></button><button role="tab" data-tab="pub" data-t="tPub"></button><button role="tab" data-tab="kal" data-t="tKal"></button></div>
     <div id="stBody" aria-live="polite"></div>
   </section></div>
   <div class="view" data-view="me" hidden>
-    <div class="cols"><div class="colSide">
-      <section class="card side" id="accBox">
-        <div class="accTop"><span class="av" id="accAv" aria-hidden="true"></span><b id="accName" dir="auto"></b></div>
-        <details><summary data-t="chg"></summary>
-          <label class="f"><span data-t="oldPass"></span><input id="op" type="password" autocomplete="current-password"></label>
-          <label class="f"><span data-t="newPass"></span><input id="np" type="password" autocomplete="new-password"></label>
-          <button class="dark" id="chg" data-t="chg"></button>
-          <p class="err" id="accErr" role="alert"></p>
-        </details>
-        <button class="out" id="out" data-t="out"></button>
-      </section></div>
-      <div class="colMain" id="admCol" hidden><section class="card side" id="adminBox" hidden>
-        <div class="admTop"><h2 data-t="admT"></h2><span class="badge" data-t="admin"></span></div>
-        <label class="f"><span data-t="siteName"></span><input id="aTitle" maxlength="60" dir="auto"></label>
-        <label class="f"><span data-t="siteNameEn"></span><input id="aTitleEn" maxlength="60" dir="ltr"></label>
-        <div class="swatches"><label class="f"><input type="color" id="aAcc"><span data-t="cAcc"></span></label><label class="f"><input type="color" id="aBg"><span data-t="cBg"></span></label><label class="f"><input type="color" id="aCard"><span data-t="cCard"></span></label></div>
-        <h3 data-t="gamesL"></h3><div id="aGames" style="display:flex;flex-direction:column;gap:8px"></div>
-        <div class="admBtns"><button id="aAdd" data-t="addGame"></button><button id="aSave" data-t="saveSite"></button></div>
-        <p class="err" id="aErr"></p>
-        <p class="note" data-t="admNote"></p>
-        <div class="tmpBox"><h3 data-t="tpT"></h3><p class="note" data-t="tpS"></p>
-          <div class="tmpRow"><input id="tpU" maxlength="20" autocomplete="off" autocapitalize="none" dir="auto"><button id="tpGo" data-t="tpGo"></button></div>
-          <div class="tmpOut" id="tpOut" hidden><b id="tpPass" dir="ltr"></b><button id="tpCopy"></button></div>
-          <p class="err" id="tpErr" role="alert"></p></div>
-      </section></div></div>
+    <div class="meTop" id="meTop"></div>
+    <div class="meTabs">
+      <div><h3 id="meL" data-t="acc" hidden></h3><div class="seg" role="tablist"><button role="tab" data-mt="prof" data-t="mProf"></button><button role="tab" data-mt="room"><span data-t="pfAv"></span><i class="dot" id="gDot2" hidden></i></button><button role="tab" data-mt="lvl" data-t="mLvl"></button><button role="tab" data-mt="sec" data-t="mSec"></button></div></div>
+      <div id="admTabs" hidden><h3 data-t="admT"></h3><div class="seg" role="tablist"><button role="tab" data-mt="site" data-t="mSite"></button><button role="tab" data-mt="games" data-t="gamesL"></button><button role="tab" data-mt="users" data-t="mUsers"></button></div></div>
+    </div>
+    <section class="card pan" data-mp="prof">
+      <div class="half"><label class="f" for="pfN"><span data-t="pfName"></span></label><div class="inR" style="margin-top:-6px"><input id="pfN" maxlength="20" dir="auto" autocomplete="nickname"><button id="pfSave" data-t="save"></button></div>
+        <p class="err" id="pfErr" role="status"></p><p class="note" id="pfUser"></p></div>
+    </section>
+    <section class="card pan" data-mp="room"><h2 data-t="rmT"></h2><div class="room" id="room"></div><p class="err" id="rmErr" role="alert"></p><div id="avs" class="pan"></div></section>
+    <section class="card pan" data-mp="lvl" id="lvBox"></section>
+    <section class="card pan" data-mp="sec"><div class="half">
+      <h2 data-t="chg"></h2><p class="note" id="admPw" data-t="admPw" hidden></p>
+      <div id="pwF" class="half"><label class="f"><span data-t="oldPass"></span><input id="op" type="password" autocomplete="current-password"></label>
+      <label class="f"><span data-t="newPass"></span><input id="np" type="password" autocomplete="new-password"></label>
+      <button class="dark" id="chg" data-t="chg"></button>
+      <p class="err" id="accErr" role="alert"></p></div>
+      <hr><h2 data-t="devT"></h2>
+      <button class="out" id="outAll" data-t="outAll"></button>
+      <button class="danger" id="out" data-t="out"></button>
+      <p class="err" id="devErr" role="status"></p>
+    </div></section>
+    <section class="card pan" data-mp="site"><h2 data-t="mSite"></h2><div class="half">
+      <label class="f"><span data-t="siteName"></span><input id="aTitle" maxlength="60" dir="auto"></label>
+      <label class="f"><span data-t="siteNameEn"></span><input id="aTitleEn" maxlength="60" dir="ltr"></label>
+      <div class="swatches"><label class="f"><span data-t="cAcc"></span><input type="color" id="aAcc"></label><label class="f"><span data-t="cBg"></span><input type="color" id="aBg"></label><label class="f"><span data-t="cCard"></span><input type="color" id="aCard"></label></div>
+      <div class="saveB"><button data-save data-t="saveSite"></button><p class="err" role="status"></p></div>
+    </div></section>
+    <section class="card pan" data-mp="games"><h2 data-t="gamesL"></h2><p class="note" data-t="gHint"></p>
+      <div id="aGames" style="display:flex;flex-direction:column;gap:8px"></div>
+      <div class="saveB"><button data-save data-t="saveSite"></button><button class="out" id="aAdd" data-t="addGame"></button><p class="err" role="status"></p></div>
+    </section>
+    <section class="card pan" data-mp="users"><h2><span data-t="auT"></span> <span id="auN" class="mut" dir="ltr"></span></h2><p class="note" data-t="auS"></p>
+      <input id="auQ" type="search" maxlength="30" autocomplete="off" autocapitalize="none" data-tp="auQ" style="max-width:480px;width:100%">
+      <p class="err" id="auErr" role="alert"></p><div id="auL" class="auL"></div>
+    </section>
   </div>
 </div>
 </main>
 <script src="net.js"></script>
+<dialog id="gift" aria-live="polite"></dialog>
+<dialog id="plr"></dialog>
 <script>
 const S=location.origin,$=id=>document.getElementById(id);let acc=null,site=null,room=null;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 /* ---- language: Arabic / English (the same choice as inside the games, kept in this browser) ---- */
 let LANG='ar';try{const v=localStorage.getItem('site-lang');LANG=v==='en'||v==='ar'?v:((navigator.language||'').startsWith('ar')?'ar':'en')}catch(e){}
 const TX={
-  out:['تسجيل خروج','Sign out'],signT:['ادخل حسابك','Sign in'],signS:['اسم وباسورد بس. ما نحتاج إيميل.','Just a name and a password. No email needed.'],
-  name:['الاسم','Name'],pass:['الباسورد','Password'],login:['دخول','Sign in'],reg:['حساب جديد','New account'],
+  out:['تسجيل خروج','Sign out'],signT:['ادخل حسابك','Sign in'],signS:['يوزر وباسورد بس. ما نحتاج إيميل.','Just a username and a password. No email needed.'],
+  name:['اليوزر','Username'],pass:['الباسورد','Password'],login:['دخول','Sign in'],reg:['حساب جديد','New account'],
   nPlay:['الألعاب','Games'],nRooms:['الربع','Friends'],todayT:['اليوم','Today'],netPill:['عبر الشبكة','Online'],
   roomsS2:['افتح غرفة، وأرسل رابطها لربعك، وكل واحد يلعب من جواله.','Open a room, send the link to your friends, and everyone plays on their own phone.'],
-  tMini:['متقاطعة مصغّرة','Mini crossword'],tMiniS:['شبكة ٥×٥ بدقيقة أو دقيقتين','A 5×5 grid, a minute or two'],tWord:['كلمة اليوم','Word of the day'],tWordS:['كلمة وحدة للكل كل يوم','One word for everyone, every day'],
-  tSud:['سودوكو','Sudoku'],tSudS:['لغزك اللي ما كمّلته','Your unfinished puzzle'],tBal:['بلوت','Baloot'],tUs:['لنا ','Us '],tThem:[' · لهم ',' · Them '],tStart:['ابدأ','Start'],tGo:['كمّل','Continue'],tDone:['خلصتها ✓','Done ✓'],tIn:['خلصتها في ','Done in '],tHard:['الحين جرّب الصعب','Now try the hard one'],
+  tMini:['متقاطعة مصغّرة','Mini crossword'],tMiniS:['شبكة ٥×٥ بدقيقة أو دقيقتين','A 5×5 grid, a minute or two'],tLad:['سلّم اليوم','Ladder of the day'],tLadS:['خمسة حروف وصعب','Five letters, hard'],tWord:['كلمة اليوم','Word of the day'],tWordS:['كلمة وحدة للكل كل يوم','One word for everyone, every day'],
+  tSudD:['سودوكو اليوم','Sudoku of the day'],tSudDS:['ثلاث ألغاز: سهل ومتوسط وصعب','Three puzzles: easy, medium, hard'],tSolved:['حليت ','Solved '],tSud:['سودوكو مفتوح','Open sudoku'],tSudS:['لغزك اللي ما كمّلته','Your unfinished puzzle'],tBal:['بلوت','Baloot'],tUs:['لنا ','Us '],tThem:[' · لهم ',' · Them '],tStart:['ابدأ','Start'],tGo:['كمّل','Continue'],tDone:['خلصتها ✓','Done ✓'],tIn:['خلصتها في ','Done in '],tHard:['الحين جرّب الصعب','Now try the hard one'],
   yourGames:['محفظتك','Your portfolio'],online:['مباشر','Live'],
   rooms:['الجلسات','Sessions'],roomsS:['اللعب عبر الشبكة من داخل كل لعبة: افتح غرفة وأرسل الرابط لربعك. وهنا الغرف المفتوحة الحين.','Online play is inside each game: open a room and send the link to your friends. Rooms open right now are listed here.'],openIn:['افتح غرفة','Open a room'],hostIs:['المضيف: ','Host: '],needCode:['اكتب كود الغرفة.','Type the room code.'],
   mkTitle:['جلسة جديدة','New session'],game:['اللعبة','Game'],mkRoom:['افتح جلسة','Open a session'],joinTitle:['عندك رقم صفقة؟','Got a deal code?'],code:['رقم الصفقة','Deal code'],join:['ادخل','Join'],pubRooms:['غرف مفتوحة تنتظر لاعبين','Open rooms waiting for players'],noPub:['ما فيه غرف مفتوحة الحين. افتح غرفة من أي لعبة فوق.','No open rooms right now. Open one from a game above.'],
   room:['جلسة','Session'],copy:['انسخ الرقم','Copy code'],copied:['انسخ ✓','Copied ✓'],openGame:['افتح اللعبة','Open the game'],leave:['اطلع','Leave'],players:['الشركاء','Partners'],chat:['الدردشة','Chat'],msg:['اكتب رسالة','Write a message'],send:['أرسل','Send'],
   acc:['حسابي','My account'],oldPass:['الباسورد الحالي','Current password'],newPass:['الباسورد الجديد','New password'],chg:['غيّر الباسورد','Change password'],chgOk:['تم تغيير الباسورد ✓','Password changed ✓'],
+  user:['اليوزر','Username'],save:['احفظ','Save'],lvN:['لفل ','Level '],pts:['نقطة','points'],
+  mProf:['الملف','Profile'],mLvl:['اللفل','Level'],mSec:['الأمان','Security'],mSite:['شكل الموقع','Site look'],mUsers:['اللاعبين','Players'],
+  pfName:['اسمك اللي يطلع للناس','The name people see'],pfU:['يوزرك: ','Your username: '],pfU2:['، تدخل فيه وما يتغيّر.',' · you sign in with it and it cannot change.'],pfAv:['الأفاتار','Avatar'],
+  avb:['برونزي','Bronze'],avs:['فضي','Silver'],avg:['ذهبي','Gold'],avFrom:['يفتح من لفل ','Opens at level '],avOpen:['مفتوح لك','Open for you'],avLet:['أول حرف من اسمك','First letter of your name'],
+  lvLeft:['باقي لك ','You need '],lvTo:[' نقطة للفل ',' more points for level '],lvMax:['وصلت آخر لفل!','You reached the top level!'],lvDay:['نقاطك اليوم: ','Points today: '],lvOf:[' من ',' of '],
+  lvHow:['كيف تجمع النقاط','How to earn points'],lvTiers:['الفئات','Tiers'],lvT1:['الفئة','Tier'],lvT2:['اللفلات','Levels'],lvT3:['نقاط كل لفل','Points per level'],
+  lvFr:['الهدايا','Gifts'],lvFrS:['كل هدية تجيك في لفلها، وتفتحها من غرفة الأفاتار. والعلامة ؟ صورة عشوائية من الفضي أو الذهبي.','Each gift arrives at its level and you open it in the avatar room. A ? is a random silver or gold picture.'],
+  rmT:['غرفة الأفاتار','Avatar room'],rmFr:['الحدود','Frames'],rmBg:['الخلفيات','Backgrounds'],avGift:['تجيك بالهدايا من لفل ','Come as gifts from level '],
+  gfHave:['عندك هدايا، افتحها','You have gifts to open'],gfOf:['لفل ','Level '],gfNext:['هديتك الجاية في لفل ','Your next gift is at level '],gfAll:['أخذت كل الهدايا!','You have every gift!'],gfT:['هدية لفل ','Gift for level '],gfS:['افتحها وشوف وش فيها','Open it and see what is inside'],gfOpen:['افتح الهدية','Open the gift'],gfLater:['بعدين','Later'],
+  gfFr:['حافة جديدة!','A new frame!'],gfBg:['خلفية جديدة!','A new background!'],gfAv:['صورة جديدة!','A new picture!'],gfYours:['صارت لك، وتلقاها دايمًا في غرفة الأفاتار.','It is yours, and always waits in the avatar room.'],gfWear:['البسها الحين','Wear it now'],lvCap:['النقاط على تحديات اليوم بس، وكل تحدي ينحسب مرة. كلمة اليوم لازم محاولاتها ما تزيد عن الأصلي: 6 في ألوان ومضلّع، و8 في أرقام. والمتقاطعة بدون ما تكشف حروف. ولازم تكون داخل حسابك.','Points come from the daily puzzles only, each once. Words need the usual number of tries or fewer: 6 for colours and shapes, 8 for numbers. Crosswords count without showing letters. You have to be signed in.'],
+  admPw:['باسورد الأدمن يتغيّر من Cloudflare: افتح المشروع، ثم Settings، ثم Variables and Secrets، وعدّل ADMIN_PASS.','The admin password is changed in Cloudflare: open the project, Settings, Variables and Secrets, and edit ADMIN_PASS.'],
+  devT:['الأجهزة','Devices'],outAll:['طلّع حسابي من الأجهزة الثانية','Sign out my other devices'],outDone:['طلع حسابك من باقي الأجهزة ✓','Your other devices are signed out ✓'],
+  gDelQ:['تحذف اللعبة من الموقع؟ ','Remove this game from the site? '],gHint:['اضغط على اللعبة عشان تعدّلها.','Tap a game to edit it.'],gNew:['لعبة جديدة','New game'],
   forgot:['نسيت الباسورد؟ كلّم الأدمن يعطيك باسورد مؤقت.','Forgot your password? Ask the admin for a temporary one.'],
   nwT:['اختر باسورد جديد','Choose a new password'],nwS:['دخلت بباسورد مؤقت. حط باسورد جديد تتذكره.','You used a temporary password. Set a new one you will remember.'],nwGo:['احفظ وادخل','Save and continue'],
-  tpT:['نسى الباسورد','Forgotten password'],tpS:['اكتب اسم اللاعب ويطلع لك باسورد مؤقت ترسله له. يشتغل ٢٤ ساعة، والباسورد القديم يوقف ويطلع من كل أجهزته.','Type the player’s name to get a temporary password to send them. It works for 24 hours. The old password stops working and they are signed out everywhere.'],
+  tpT:['نسى الباسورد؟','Forgot the password?'],tpS:['يطلع لك باسورد مؤقت ترسله له. يشتغل ٢٤ ساعة، والباسورد القديم يوقف ويطلع من كل أجهزته.','You get a temporary password to send them. It works for 24 hours. The old password stops working and they are signed out everywhere.'],
+  auT:['الحسابات','Accounts'],auS:['كل المسجلين. اضغط على حساب تشوف إحصائياته أو تعطيه باسورد مؤقت.','Everyone registered. Open an account to see its stats or give it a temporary password.'],auQ:['ابحث باليوزر أو الاسم أو الـID','Search by username, name or ID'],auNo:['ما فيه حساب بهالبحث.','No account matches.'],auHid:['مخفي','Hidden'],auNev:['ما دخل للحين','Not seen yet'],auSeen:['آخر دخول ','Last seen '],
   tpGo:['باسورد مؤقت','Temporary password'],tpAsk:['تعطي هذا اللاعب باسورد مؤقت؟ القديم بيوقف: ','Give this player a temporary password? The old one will stop working: '],tpMsg:['باسوردك المؤقت في الصندوق: ','Your temporary PrivateIF password: '],tpCopy:['انسخ الرسالة','Copy message'],
   admT:['مجلس الإدارة','The board'],admin:['أدمن','Admin'],siteName:['اسم الموقع','Site name'],siteNameEn:['اسم الموقع بالإنقليزي','Site name in English'],cAcc:['الأساسي','Main'],cBg:['الخلفية','Background'],cCard:['البطاقات','Cards'],
   gamesL:['الألعاب','Games'],addGame:['+ لعبة','+ Game'],saveSite:['احفظ الموقع','Save the site'],saved:['تم الحفظ ✓','Saved ✓'],
-  admNote:['التعديلات تنحفظ على GitHub والموقع يتحدث خلال دقيقة أو دقيقتين.','Changes are saved on GitHub and the site updates in a minute or two.'],
   play:['العب','Play'],hi:['أهلًا ','Hi '],host:['المضيف','Host'],you:[' (أنت)',' (you)'],aRoom:['جلسة','Session'],joined:[' دخل',' joined'],left:[' طلع',' left'],aPlayer:['لاعب','A player'],
-  codeIs:['رقم الصفقة ',"Deal code "],give:[' · أعطه شركاءك',' · give it to your partners'],lost:['انقطع الاتصال','Disconnected'],need:['اكتب الاسم والباسورد','Write the name and the password'],
+  codeIs:['رقم الصفقة ',"Deal code "],give:[' · أعطه شركاءك',' · give it to your partners'],lost:['انقطع الاتصال','Disconnected'],need:['اكتب اليوزر والباسورد','Write the username and the password'],
   gName:['الاسم','Name'],gNameEn:['الاسم بالإنقليزي','Name in English'],gId:['المعرف (mygame)','Id (mygame)'],gDesc:['الوصف','Description'],gDescEn:['الوصف بالإنقليزي','Description in English'],gPath:['المسار (mygame/)','Path (mygame/)'],gImg:['صورة (اختياري)','Picture (optional)'],gOnline:[' تنلعب عبر الشبكة',' has online play'],del:['احذف','Delete'],
   myGames:['ألعابي','My games'],
-  frT:['الأصدقاء','Friends'],frName:['اسم صاحبك','Friend\'s name'],frAdd:['أضف','Add'],frInc:['طلبات صداقة','Friend requests'],frMine:['أصدقائي','My friends'],frOut:['طلبات أرسلتها','Requests you sent'],
-  frNone:['ما عندك أصدقاء للحين. أضف صاحبك باسمه.','No friends yet. Add a friend by their name.'],frAcc:['اقبل','Accept'],frRej:['ارفض','Decline'],frDel:['احذف','Remove'],frCancel:['إلغاء','Cancel'],frWait:['بانتظار القبول','Waiting'],
+  frT:['الأصدقاء','Friends'],frName:['يوزر صاحبك','Friend\'s username'],frAdd:['أضف','Add'],frInc:['طلبات صداقة','Friend requests'],frMine:['أصدقائي','My friends'],frOut:['طلبات أرسلتها','Requests you sent'],
+  frNone:['ما عندك أصدقاء للحين. أضف صاحبك باليوزر حقه.','No friends yet. Add a friend by their username.'],frAcc:['اقبل','Accept'],frRej:['ارفض','Decline'],frDel:['احذف','Remove'],frCancel:['إلغاء','Cancel'],frWait:['بانتظار القبول','Waiting'],
   frSent:['انرسل الطلب ✓','Request sent ✓'],frNow:['صرتوا أصدقاء ✓','You are friends now ✓'],frSure:['تحذفه من أصدقائك؟','Remove this friend?'],
-  stT:['الإحصائيات','Stats'],privL:['مين يشوف إحصائياتي','Who sees my stats'],pPub:['الكل، باسمي','Everyone, with my name'],pAnon:['الكل، بدون اسمي','Everyone, without my name'],pFr:['أصدقائي بس','Only my friends'],pNone:['محد','Nobody'],
+  stT:['الإحصائيات','Stats'],privL:['كيف أطلع في الإحصائيات','How I show in stats'],pPub:['باليوزر والأفاتار','With my username and avatar'],pAnon:['مخفي: اللفل والـID بس','Hidden: level and ID only'],privS:['الإحصائيات يشوفها الكل. تقدر تخفي اليوزر والاسم والأفاتار، واللفل والـID يبقون ظاهرين. أصدقاؤك والأدمن يشوفون اسمك دايمًا.','Everyone can see the stats. You can hide your username, name and avatar; your level and ID always show. Your friends and the admin always see your name.'],sPl:['اللاعب','Player'],sAll:['كل اللاعبين','All players'],close:['إغلاق','Close'],
   tMe:['إحصائياتي','Mine'],tFr:['الأصدقاء','Friends'],tPub:['العامة','Everyone'],tKal:['كُليَمة','Kalima'],
   sTime:['وقت اللعب','Play time'],sSess:['مرات اللعب','Sessions'],sGames:['ألعاب لعبتها','Games played'],sKalW:['كلمات حليتها','Words solved'],
   sNoPlay:['ما فيه لعب مسجل للحين. العب وأنت داخل حسابك وينحسب وقتك.','No play recorded yet. Play while signed in and your time counts.'],
-  sFriend:['الصديق','Friend'],sTop:['أكثر لعبة','Top game'],sHidden:['مخفية','Hidden'],sNoFr:['أضف أصدقاء عشان تشوف إحصائياتهم.','Add friends to see their stats.'],
-  sPlayers:['لاعبين','Players'],sByGame:['حسب اللعبة','By game'],sTopP:['الأكثر لعبًا','Most played'],sKalTop:['أبطال كُليَمة','Kalima champions'],anon:['لاعب مجهول','Anonymous player'],
-  sOut:['إحصائياتك مو داخلة في العامة. غيّرها من «مين يشوف إحصائياتي».','Your stats are not in the public ones. Change it in "Who sees my stats".'],sEmpty:['ما فيه بيانات للحين.','No data yet.'],
+  sFriend:['الصديق','Friend'],sTop:['أكثر لعبة','Top game'],sNoFr:['أضف أصدقاء عشان تشوف إحصائياتهم.','Add friends to see their stats.'],
+  sPlayers:['لاعبين','Players'],sByGame:['حسب اللعبة','By game'],sKalTop:['أبطال كُليَمة','Kalima champions'],anon:['لاعب مخفي','Hidden player'],
+  sEmpty:['ما فيه بيانات للحين.','No data yet.'],
   kAll:['كل الأنواع','All kinds'],kPlayed:['لعب','Played'],kWon:['فاز','Won'],kPct:['نسبة الفوز','Win rate'],kAvg:['متوسط المحاولات','Average tries'],kTime:['متوسط الوقت','Average time'],kBest:['أسرع حل','Fastest'],kStreak:['أطول سلسلة','Longest streak'],
   kMe:['أنا','Me'],kPub:['العامة','Everyone'],kNote:['عمود العامة: «لعب» و«فاز» متوسط لكل لاعب، و«أسرع حل» و«أطول سلسلة» هي الرقم القياسي.','Everyone column: played and won are per player; fastest and longest streak are the records.'],
   kNoKal:['العب كُليَمة وأنت داخل حسابك وتطلع إحصائياتك هنا.','Play Kalima while signed in and your stats show here.'],
   mw:['ألوان','Colours'],mc:['أرقام','Numbers'],mp:['مضلّع','Shapes'],mx:['كلمات متقاطعة','Crossword'],xm:['مصغّرة','mini'],xb:['كبيرة','big'],xe:['سهل','easy'],xh:['صعب','hard'],letters:['حروف','letters'],kd:['يومي','daily'],ko:['حر','free play']};
 const T=k=>(TX[k]||[k,k])[LANG==='ar'?0:1];
-const ERR={'temporary password expired':['الباسورد المؤقت انتهى، اطلب واحد جديد من الأدمن','The temporary password has expired, ask the admin for a new one'],'the admin password is the ADMIN_PASS secret':['باسورد الأدمن يتغيّر من Cloudflare','The admin password is changed in Cloudflare'],'no such player':['ما فيه لاعب بهالاسم','No player with that name'],'that is you':['هذا أنت 🙂','That is you'],'too many friends':['وصلت حد الأصدقاء','Friend limit reached'],'no request':['الطلب انلغى','The request is gone'],'name taken':['الاسم مأخوذ','That name is taken'],'wrong name or password':['الاسم أو الباسورد غلط','Wrong name or password'],'password: at least 4 characters':['الباسورد 4 حروف على الأقل','The password needs at least 4 characters'],'name: 3-20 letters or numbers':['الاسم من 3 إلى 20 حرف أو رقم','The name is 3 to 20 letters or numbers'],'too many tries, wait an hour':['محاولات كثيرة، انتظر ساعة','Too many tries, wait an hour'],'wrong password':['الباسورد الحالي غلط','The current password is wrong'],'admin only':['للأدمن بس','Admin only'],'room is full':['الجلسة مليانة','The session is full'],'room not found':['ما فيه جلسة بهذا الرقم','No session with that code'],'room is locked':['الجلسة مقفولة','The session is locked'],'could not connect':['ما قدرت أتصل','Could not connect'],'not signed in':['سجّل دخولك أول','Sign in first'],'the admin password is the ADMIN_PASS secret':['باسورد الأدمن هو ADMIN_PASS في Cloudflare','The admin password is the ADMIN_PASS secret in Cloudflare'],'wrong or expired code':['الرمز غلط أو انتهى','Wrong or expired code'],'too big':['كبير زيادة','Too big'],'bad room code':['رقم الصفقة غلط','Bad deal code'],'not found':['مو موجود','Not found'],'origin not allowed':['هذا الموقع ممنوع','This site is not allowed'],'GITHUB_TOKEN / GITHUB_REPO secrets are not set':['ناقص GITHUB_TOKEN أو GITHUB_REPO في Cloudflare','GITHUB_TOKEN / GITHUB_REPO are not set in Cloudflare']};
+const ERR={'no gift here':['الهدية مفتوحة من قبل','That gift is already open'],'nick: 2-20 letters':['الاسم من حرفين إلى 20 حرف','The name is 2 to 20 letters'],'avatar locked':['هذي للحين مقفلة عليك','That is still locked for you'],'temporary password expired':['الباسورد المؤقت انتهى، اطلب واحد جديد من الأدمن','The temporary password has expired, ask the admin for a new one'],'the admin password is the ADMIN_PASS secret':['باسورد الأدمن يتغيّر من Cloudflare','The admin password is changed in Cloudflare'],'no such player':['ما فيه لاعب بهالاسم','No player with that name'],'that is you':['هذا أنت 🙂','That is you'],'too many friends':['وصلت حد الأصدقاء','Friend limit reached'],'no request':['الطلب انلغى','The request is gone'],'name taken':['الاسم مأخوذ','That name is taken'],'wrong name or password':['اليوزر أو الباسورد غلط','Wrong name or password'],'password: at least 4 characters':['الباسورد 4 حروف على الأقل','The password needs at least 4 characters'],'name: 3-20 letters or numbers':['اليوزر من 3 إلى 20 حرف أو رقم','The name is 3 to 20 letters or numbers'],'too many tries, wait an hour':['محاولات كثيرة، انتظر ساعة','Too many tries, wait an hour'],'wrong password':['الباسورد الحالي غلط','The current password is wrong'],'admin only':['للأدمن بس','Admin only'],'room is full':['الجلسة مليانة','The session is full'],'room not found':['ما فيه جلسة بهذا الرقم','No session with that code'],'room is locked':['الجلسة مقفولة','The session is locked'],'could not connect':['ما قدرت أتصل','Could not connect'],'not signed in':['سجّل دخولك أول','Sign in first'],'the admin password is the ADMIN_PASS secret':['باسورد الأدمن هو ADMIN_PASS في Cloudflare','The admin password is the ADMIN_PASS secret in Cloudflare'],'wrong or expired code':['الرمز غلط أو انتهى','Wrong or expired code'],'too big':['كبير زيادة','Too big'],'bad room code':['رقم الصفقة غلط','Bad deal code'],'not found':['مو موجود','Not found'],'origin not allowed':['هذا الموقع ممنوع','This site is not allowed'],'GITHUB_TOKEN / GITHUB_REPO secrets are not set':['ناقص GITHUB_TOKEN أو GITHUB_REPO في Cloudflare','GITHUB_TOKEN / GITHUB_REPO are not set in Cloudflare']};
 const msgOf=e=>{const m=ERR[e.message];return m?m[LANG==='ar'?0:1]:e.message};
 /* a game's name / description in the chosen language. With no English written yet, a known game uses its own English name */
 const KNOWN_EN={},AR_EN={'ألعابي':'My games','صندوق الاستثمارات الخاصة':'Private Investment Fund'};
@@ -299,7 +376,7 @@ const GAME_LOGO={baloot:1,kalima:1,kalak:1,mafia:1,sudoku:1,hoops:1};const logoO
 function applyLang(){document.documentElement.lang=LANG;document.documentElement.dir=LANG==='ar'?'rtl':'ltr';
   for(const el of document.querySelectorAll('[data-t]'))el.textContent=T(el.dataset.t);
   for(const el of document.querySelectorAll('[data-tp]'))el.placeholder=T(el.dataset.tp);
-  $('lang').textContent=LANG==='ar'?'English':'عربي';paint();if(acc)$('whoName').textContent=acc.user;if(acc){drawFriends();drawStats()}if(acc&&acc.admin)drawAG()}
+  $('lang').textContent=LANG==='ar'?'English':'عربي';paint();if(acc){drawMe();drawFriends();drawStats()}if(acc&&acc.admin)drawAG()}
 $('lang').onclick=()=>{LANG=LANG==='ar'?'en':'ar';try{localStorage.setItem('site-lang',LANG)}catch(e){}applyLang();if(acc)listRooms()};
 function paint(){const c=site||{},R_=document.documentElement.style;const acc=pick(c.accent,'accent',BRAND.accent),bg=pick(c.bg,'bg',BRAND.bg),cd=pick(c.card,'card',BRAND.card),dk=lum(cd)<.5,bgDk=lum(bg)<.5;
   R_.setProperty('--acc',acc);R_.setProperty('--bg',bg);R_.setProperty('--card',cd);R_.setProperty('--surface',cd);
@@ -317,8 +394,11 @@ function drawToday(){const G=(site&&site.games)||[],has=id=>!G.length||G.some(g=
   const mm=x=>Math.floor(x/60)+':'+String(x%60).padStart(2,'0'),card=(id,href,t,sub,state)=>`<a class="td${state==='tDone'?' done':''}" href="${href}"><img src="${logoOf(id)}" alt=""><div><b>${T(t)}</b><small>${sub}</small></div><em>${T(state)}</em></a>`;let h='';
   if(has('kalima')){const e=rd('kalima-x-me-d-'+day),hd=rd('kalima-x-mh-d-'+day),st=x=>x&&x.done?'tDone':x&&(x.fill||[]).some(Boolean)?'tGo':'tStart',s1=st(e);
     h+=card('kalima','kalima/?go=mini','tMini',s1==='tDone'?T('tIn')+mm(e.secs)+(hd&&hd.done?'':' · '+T('tHard')):T('tMiniS'),s1);
-    const ks=rd('kalima-set')||{},m=ks.mode==='p'?ks.kMode||'w':ks.mode||'w',L=ks.mode==='p'?ks.kLen||5:ks.len||5,w=rd(`kalima-d-${m}-${L}-${day}`);
-    h+=card('kalima','kalima/?go=word','tWord',T('tWordS'),w&&w.done?'tDone':w&&(w.rows||[]).length?'tGo':'tStart')}
+    const ks=rd('kalima-set')||{},m='w',L=ks.mode==='p'?ks.kLen||5:ks.len||5,w=rd(`kalima-d-${m}-${L}-${day}`);
+    h+=card('kalima','kalima/?go=word','tWord',T('tWordS'),w&&w.done?'tDone':w&&(w.rows||[]).length?'tGo':'tStart');
+    const ld=rd('kalima-lad-d-'+day);h+=card('kalima','kalima/?go=ladder','tLad',T('tLadS'),ld&&ld.done?'tDone':ld&&ld.chain.length>1?'tGo':'tStart')}
+  if(has('sudoku')){const sd=rd('marsam-day'),rd3=new Date(Date.now()+108e5).toISOString().slice(0,10),P=sd&&sd.day===rd3?Object.values(sd.p):[],w=P.filter(x=>x.won).length;
+    h+=card('sudoku','sudoku/','tSudD',w?T('tSolved')+w+' / 3':T('tSudDS'),w===3?'tDone':P.length?'tGo':'tStart')}
   const su=rd('marsam');if(has('sudoku')&&su&&su.cells&&!su.won&&su.sec>10)h+=card('sudoku','sudoku/','tSud',T('tSudS')+' · '+mm(su.sec),'tGo');
   const b=rd('baloot');if(has('baloot')&&b&&b.score&&b.score[0]+b.score[1]>0&&Math.max(...b.score)<152)h+=card('baloot','baloot/','tBal',T('tUs')+b.score[0]+T('tThem')+b.score[1],'tGo');
   $('today').innerHTML=h}
@@ -334,17 +414,81 @@ async function boot(){
   acc=GameNet.signedIn(S);
   if(acc){try{const i=await acc.info();acc.cred.admin=!!i.admin}catch(e){if(e.status===401){GameNet.signOut(S);acc=null}}}
   show()}
-function show(){const tmp=!!acc&&acc.temp,inn=!!acc&&!tmp;$('newBox').hidden=!tmp;$('signBox').hidden=!!acc;$('home').hidden=!inn;$('who').hidden=!inn;$('nav').hidden=!inn;if(!inn)return;view();$('accAv').textContent=initial(acc.user);$('accName').textContent=acc.user;$('admCol').hidden=!acc.admin;
-  $('whoName').textContent=acc.user;$('whoAv').textContent=initial(acc.user);$('adminBox').hidden=!acc.admin;if(acc.admin)adminFill();listRooms();loadFriends();ST={tab:ST.tab,me:null,fr:null,pub:null,kf:ST.kf};loadStats()}
+function show(){const tmp=!!acc&&acc.temp,inn=!!acc&&!tmp;$('newBox').hidden=!tmp;$('signBox').hidden=!!acc;$('home').hidden=!inn;$('who').hidden=!inn;$('nav').hidden=!inn;if(!inn)return;view();$('admTabs').hidden=$('meL').hidden=$('admPw').hidden=!acc.admin;$('pwF').hidden=acc.admin;PF=null;meTab('prof');drawMe();loadMe();if(acc.admin)adminFill();listRooms();loadFriends();ST={tab:ST.tab,me:null,fr:null,pub:null,kf:ST.kf};loadStats()}
 async function sign(kind){$('signErr').textContent='';const u=$('u').value.trim(),p=$('p').value;if(!u||!p){$('signErr').textContent=T('need');return}
   try{acc=await GameNet[kind](S,u,p);if(kind==='login'){const i=await acc.info();acc.cred.admin=!!i.admin}$('p').value='';show()}catch(e){$('signErr').textContent=msgOf(e)}}
 $('login').onclick=()=>sign('login');$('reg').onclick=()=>sign('register');$('p').onkeydown=e=>{if(e.key==='Enter')sign('login')};
-$('out').onclick=()=>{GameNet.signOut(S);acc=null;location.hash='';show()};
+/* ---- my account: name, avatar, points and level ---- */
+let PF=null,MT='prof',AU=null;
+const tierOf=l=>l>=36?'g':l>=21?'s':'b',AVS=[['b',6,1],['s',4,24],['g',4,39]],FRAME_LV=[1,6,11,16,21,26,31,36,41,46],BG_LV={bb:1,bs:22,bg:37}; // tier, pictures, level of its first gift
+
+const nameOf=o=>o.nick||o.u||o.user||'';
+// what a player looks like: picture (or first letter) on a background, inside a frame
+const avX=(k,fr,bg,ch)=>`<span class="av fx bg-${bg}" aria-hidden="true"><span class="ci">${k?`<img src="brand/av/${k}.webp" alt="">`:esc(ch||'')}</span><img class="fr" src="brand/av/${fr}.webp" alt=""></span>`;
+const okFr=o=>/^f\d+$/.test(o.fr||'')?o.fr:'f1',okBg=o=>/^b[bsg]$/.test(o.bg||'')?o.bg:'bb',okAv=o=>/^[bsg]\d$/.test(o.av||'')?o.av:'';
+const avH=o=>avX(okAv(o),okFr(o),okBg(o),initial(nameOf(o)));
+// a player in the public stats: a hidden one has no name or picture
+const faceH=o=>o.u?avH(o):avX('','f1','bb','؟');
+const lvH=o=>o.lvl==null?'':`<span class="lv t-${tierOf(o.lvl)}">${T('lvN')}${String(o.lvl)}</span>`;
+const pN=o=>`<span class="pN">${avH(o)}<span>${esc(nameOf(o))}</span></span>`;
+async function loadMe(){try{PF=await acc.profile()}catch(e){return}if(acc)drawMe()}
+function meTab(t){MT=t;for(const b of document.querySelectorAll('[data-mt]'))b.setAttribute('aria-selected',b.dataset.mt===t);for(const p of document.querySelectorAll('[data-mp]'))p.hidden=p.dataset.mp!==t;if(t==='users')loadUsers()}
+for(const b of document.querySelectorAll('[data-mt]'))b.onclick=()=>meTab(b.dataset.mt);
+function drawMe(){const p=PF||{user:acc.user,nick:acc.cred.nick||'',av:''},L=p.lvl||0;
+  $('who').innerHTML=avH(p)+`<span id="whoName">${esc(nameOf(p))}</span>`+lvH(p);
+  $('meTop').innerHTML=avH(p)+`<div><div class="meN"><b dir="auto">${esc(nameOf(p))}</b>${lvH(p)}</div><small><bdi dir="ltr">@${esc(p.user)}${p.no?' · ID '+p.no:''}</bdi></small></div>`+(PF?`<div><div class="bar"><i style="width:${p.need?p.into/p.need*100:100}%"></i></div><small>${p.need?`${String(p.into)} / ${String(p.need)} · ${T('lvLeft')}${String(p.need-p.into)}${T('lvTo')}${String(L+1)}`:T('lvMax')}</small></div>`:'<div></div>');
+  if(AU)drawUsers();if(!PF)return;
+  if(document.activeElement!==$('pfN'))$('pfN').value=p.nick;$('pfN').placeholder=p.user;$('pfUser').textContent=T('pfU')+p.user+T('pfU2');
+  drawRoom();
+  const how=LANG==='ar'?[['كلمة اليوم، ألوان: عادي / صعب','30 / 50'],['كلمة اليوم، أرقام','40'],['كلمة اليوم، مضلّع: عادي / صعب','20 / 30'],['متقاطعة اليوم المصغّرة: سهل / صعب','10 / 20'],['متقاطعة اليوم الكبيرة: سهل / صعب','25 / 40'],['سلّم اليوم: بالعدد الأدنى / أكثر / أكثر بالنص','40 / 30 / 10'],['سودوكو اليوم: سهل / متوسط / صعب','20 / 30 / 50'],['كذبة القعدة: فزت / كمّلتها (3 جلسات باليوم)','20 / 10']]
+    :[['Word of the day, colours: normal / hard','30 / 50'],['Word of the day, numbers','40'],['Word of the day, shapes: normal / hard','20 / 30'],['Mini crossword of the day: easy / hard','10 / 20'],['Big crossword of the day: easy / hard','25 / 40'],['Ladder of the day: fewest steps / more / half as many again','40 / 30 / 10'],['Sudoku of the day: easy / medium / hard','20 / 30 / 50'],['Kalak: win / finished (3 games a day)','20 / 10']];
+  $('lvBox').innerHTML=`<h2>${T('lvHow')}</h2><p class="mut">${T('lvDay')}<b>${String(p.today)}</b></p><div class="tw"><table class="lvT">${how.map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table></div><p class="note">${T('lvCap')}</p><h2>${T('lvTiers')}</h2><div class="tw"><table class="lvT"><tr><th>${T('lvT1')}</th><th>${T('lvT2')}</th><th>${T('lvT3')}</th></tr>${[['b','1 - 20','100 - 300'],['s','21 - 35','320 - 600'],['g','36 - 50','640 - 1200']].map(([t,a,b])=>`<tr><td><span class="lv t-${t}">${T('av'+t)}</span></td><td>${String(a)}</td><td>${String(b)}</td></tr>`).join('')}</table></div><h2>${T('lvFr')}</h2><p class="note">${T('lvFrS')}</p><div class="frG">${Object.entries(p.plan||{}).map(([l,g])=>`<div class="${L<+l?'off':''}">${g[0]==='f'?avX('',g,okBg(p),''):g[0]==='b'?avX('',okFr(p),g,''):`<span class="q t-${g}">؟</span>`}${T('lvN')}${l}</div>`).join('')}</div>`}
+/* ---- the avatar room: what you wear, the gifts waiting to be opened, and everything you own ---- */
+const GBOX='<svg class="gbox" viewBox="0 0 64 64" aria-hidden="true"><path d="M10 30h44v24a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4z" fill="#C9A227"/><path d="M27 30h10v28H27z" fill="#A33A2A"/><g class="lid"><rect x="6" y="19" width="52" height="12" rx="3" fill="#E3BC3F"/><path d="M27 19h10v12H27z" fill="#C4503D"/><path d="M32 19C20 20 15 13 19 9s11 1 13 10c2-9 9-14 13-10s-1 11-13 10z" fill="none" stroke="#C4503D" stroke-width="4" stroke-linejoin="round"/></g></svg>';
+function drawRoom(){const p=PF,n=p.gifts.length,own=new Set(p.own),av=okAv(p),fr=okFr(p),bg=okBg(p),ch=initial(nameOf(p));
+  for(const id of ['gDot','gDot2']){$(id).hidden=!n;$(id).textContent=n}
+  const next=Object.keys(p.plan).map(Number).find(l=>l>p.lvl);
+  $('room').innerHTML=avH(p)+`<b dir="auto">${esc(nameOf(p))}</b>`+(n?`<small>${T('gfHave')}</small><div class="shelf">${p.gifts.map(l=>`<button data-gift="${l}">${GBOX}${T('gfOf')}${l}</button>`).join('')}</div>`:`<small>${next?T('gfNext')+next:T('gfAll')}</small>`);
+  const b=(k,v,on,open,pic,label,cap)=>`<button data-wear="${k}:${v}" aria-pressed="${on}" aria-label="${label}" ${open?'':'disabled'}>${pic}${cap?`<span class="cap">${cap}</span>`:''}</button>`;
+  $('avs').innerHTML=AVS.map(([t,c,from])=>`<div><div class="avT"><span class="lv t-${t}">${T('av'+t)}</span><small>${t==='b'?T('avOpen'):T('avGift')+from}</small></div><div class="avG">${t==='b'?b('av','',!av,1,avX('',fr,bg,ch),T('avLet')):''}${Array.from({length:c},(_,i)=>t+(i+1)).map((v,i)=>b('av',v,av===v,own.has(v),avX(v,fr,bg),T('av'+t)+' '+(i+1))).join('')}</div></div>`).join('')
+    +`<hr><h2>${T('rmFr')}</h2><div class="avG wc">${FRAME_LV.map((l,i)=>{const v='f'+(i+1);return b('fr',v,fr===v,own.has(v),avX(av,v,bg,ch),T('rmFr')+' '+(i+1),T('lvN')+l)}).join('')}</div>`
+    +`<hr><h2>${T('rmBg')}</h2><div class="avG wc">${Object.entries(BG_LV).map(([v,l])=>b('bg',v,bg===v,own.has(v),avX(av,fr,v,ch),T('av'+v[1]),T('lvN')+l)).join('')}</div>`}
+async function wear(p){const E=$('rmErr');E.textContent='';try{PF=await acc.setProfile(p);drawMe();ST.fr=ST.pub=null;return true}catch(e){E.textContent=msgOf(e)}}
+$('avs').onclick=e=>{const b=e.target.closest('[data-wear]');if(!b||b.disabled)return;const[k,v]=b.dataset.wear.split(':');wear({[k]:v})};
+$('room').onclick=e=>{const b=e.target.closest('[data-gift]');if(b)giftBox(+b.dataset.gift)};
+function giftBox(l){const D=$('gift');D.className='';D.innerHTML=`<div class="stage">${GBOX}</div><h2>${T('gfT')}${l}</h2><p>${T('gfS')}</p><p class="err" role="alert"></p><div class="bt"><button data-o>${T('gfOpen')}</button><button class="out" data-x>${T('gfLater')}</button></div>`;
+  D.querySelector('[data-x]').onclick=()=>D.close();
+  D.querySelector('[data-o]').onclick=async e=>{e.target.disabled=true;D.classList.add('go');const wait=new Promise(r=>setTimeout(r,1000));let r;
+    try{r=await acc.openGift(l);await wait}catch(x){D.classList.remove('go');e.target.disabled=false;D.querySelector('.err').textContent=msgOf(x);return}
+    PF=r;drawMe();D.classList.remove('go');const it=r.item,k=it[0]==='f'?'fr':/^b[bsg]$/.test(it)?'bg':'av',ch=initial(nameOf(r));
+    D.innerHTML=`<div class="stage">${avX(k==='av'?it:okAv(r),k==='fr'?it:okFr(r),k==='bg'?it:okBg(r),ch)}</div><h2>${T(k==='fr'?'gfFr':k==='bg'?'gfBg':'gfAv')}</h2><p>${T('gfYours')}</p><div class="bt"><button data-w>${T('gfWear')}</button><button class="out" data-x>${T('gfLater')}</button></div>`;
+    D.querySelector('[data-x]').onclick=()=>D.close();D.querySelector('[data-w]').onclick=async()=>{await wear({[k]:it});D.close()}};
+  D.showModal()}
+async function saveMe(p,okTx){const E=$('pfErr');E.textContent='';E.classList.remove('ok');try{PF=await acc.setProfile(p);drawMe();if(okTx){$('pfN').value=PF.nick;E.textContent=T('saved');E.classList.add('ok')}ST.fr=ST.pub=null}catch(e){E.textContent=msgOf(e);E.scrollIntoView({block:'nearest'})}}
+$('pfSave').onclick=()=>saveMe({nick:$('pfN').value},true);$('pfN').onkeydown=e=>{if(e.key==='Enter')$('pfSave').click()};
+
+$('outAll').onclick=async()=>{const E=$('devErr');E.textContent='';E.classList.remove('ok');try{await acc.signOutOthers();E.textContent=T('outDone');E.classList.add('ok')}catch(e){E.textContent=msgOf(e)}};
+$('out').onclick=()=>{GameNet.signOut(S);acc=AU=null;$('auL').innerHTML='';location.hash='';show()};
 $('nwGo').onclick=async()=>{$('nwErr').textContent='';try{await acc.changePassword('',$('nw').value);$('nw').value='';show()}catch(e){if(e.status===401){GameNet.signOut(S);acc=null;show()}else $('nwErr').textContent=msgOf(e)}};
 $('nw').onkeydown=e=>{if(e.key==='Enter')$('nwGo').click()};
-$('tpGo').onclick=async()=>{const u=$('tpU').value.trim();$('tpErr').textContent='';$('tpOut').hidden=true;if(!u||!confirm(T('tpAsk')+u))return;$('tpGo').disabled=true;
-  try{const r=await acc.tempPassword(u);$('tpPass').textContent=r.pass;$('tpCopy').textContent=T('tpCopy');$('tpOut').hidden=false}catch(e){$('tpErr').textContent=msgOf(e)}$('tpGo').disabled=false};
-$('tpCopy').onclick=async()=>{try{await navigator.clipboard.writeText(T('tpMsg')+$('tpPass').textContent+'\n'+location.origin);$('tpCopy').textContent=T('copied')}catch(e){}};
+// admin: every account; opening one shows its stats and gives a temporary password
+async function loadUsers(){$('auErr').textContent='';try{AU=(await acc.users()).users;drawUsers()}catch(e){$('auErr').textContent=msgOf(e)}}
+const digits=s=>s.replace(/[٠-٩]/g,d=>d.charCodeAt(0)-0x660),dayOf=t=>new Date(t).toLocaleDateString(LANG==='ar'?'ar-SA-u-ca-gregory-nu-latn':'en-GB',{day:'numeric',month:'short',year:'numeric'});
+function drawUsers(){const q=digits($('auQ').value.trim().toLowerCase()).replace(/^@/,''),L=AU.filter(r=>!q||r.u.includes(q)||r.nick.toLowerCase().includes(q)||String(r.no).startsWith(q));$('auN').textContent=`(${AU.length})`;
+  $('auL').innerHTML=L.map(r=>`<button data-no="${r.no}">${avH(r)}<div><div class="auR"><b dir="auto">${esc(nameOf(r))}</b>${lvH(r)}</div><small><bdi dir="ltr">@${esc(r.u)} · ID ${r.no}</bdi></small><small>${fmtH(r.secs)} · ${r.at?T('auSeen')+dayOf(r.at):T('auNev')}${r.priv==='anon'?' · '+T('auHid'):''}</small></div></button>`).join('')||`<p class="mut">${T('auNo')}</p>`}
+$('auQ').oninput=()=>{if(AU)drawUsers()};
+$('auL').onclick=e=>{const b=e.target.closest('[data-no]');if(b)openPlayer(+b.dataset.no)};
+async function openPlayer(no){const D=$('plr');let r;try{r=await acc.player(no)}catch(e){alert(msgOf(e));return}
+  const adm=acc.admin&&r.u!=='admin';
+  D.innerHTML=`<div class="plH">${faceH(r)}<div><b dir="auto">${r.u?esc(nameOf(r)):T('anon')}</b> ${lvH(r)}<small><bdi dir="ltr">${r.u?'@'+esc(r.u)+' · ':''}ID ${r.no}</bdi></small>${r.at?`<small>${T('auSeen')+dayOf(r.at)}</small>`:''}</div></div>`
+    +(adm?`<div class="adm"><b>${T('tpT')}</b><p class="note">${T('tpS')}</p><button data-tmp>${T('tpGo')}</button><div class="tmpOut" hidden><b dir="ltr"></b><button class="out" data-cp>${T('tpCopy')}</button></div><p class="err" role="alert"></p></div>`:'')
+    +sumH(r,'sEmpty')+(r.kal.length?`<h3>${T('tKal')}</h3><div class="tw"><table class="stTb"><tr><th></th><th>${T('kWon')} / ${T('kPlayed')}</th><th>${T('kPct')}</th><th>${T('kStreak')}</th></tr>${[...r.kal].sort((a,b)=>b.played-a.played).map(k=>`<tr><td>${kLabel(kKey(k))}</td><td>${k.won} / ${k.played}</td><td>${pct(k.won,k.played)}</td><td>${k.mx}</td></tr>`).join('')}</table></div>`:'')+`<button class="out cl">${T('close')}</button>`;
+  D.querySelector('.cl').onclick=()=>D.close();
+  if(adm){const go=D.querySelector('[data-tmp]'),out=D.querySelector('.tmpOut'),pw=out.querySelector('b'),cp=D.querySelector('[data-cp]'),er=D.querySelector('.adm .err');
+    go.onclick=async()=>{if(!confirm(T('tpAsk')+r.u+' ('+r.no+')'))return;er.textContent='';go.disabled=true;try{pw.textContent=(await acc.tempPassword(r.no)).pass;out.hidden=false;go.hidden=true}catch(e){er.textContent=msgOf(e)}go.disabled=false};
+    cp.onclick=async()=>{try{await navigator.clipboard.writeText(T('tpMsg')+pw.textContent+'\n'+location.origin);cp.textContent=T('copied')}catch(e){}}}
+  D.showModal();D.scrollTop=0}
+$('plr').onclick=e=>{if(e.target===$('plr'))$('plr').close()};
 $('chg').onclick=async()=>{$('accErr').textContent='';$('accErr').classList.remove('ok');try{await acc.changePassword($('op').value,$('np').value);$('op').value=$('np').value='';$('accErr').textContent=T('chgOk');$('accErr').classList.add('ok')}catch(e){$('accErr').textContent=msgOf(e)}};
 // rooms: online play happens inside each game; this card lists the rooms that are open now and links straight into them
 const ONLINE_IDS=['baloot','mafia','kalak'];
@@ -364,12 +508,13 @@ $('rc').onkeydown=e=>{if(e.key==='Enter')$('joinRoom').click()};
 // admin: the site's look and games (each game can have an English name and description, and a picture)
 let AG=[];
 function adminFill(){const c=site||{};$('aTitle').value=c.title||'';$('aTitleEn').value=c.title_en||AR_EN[c.title]||'';$('aAcc').value=pick(c.accent,'accent',BRAND.accent);$('aBg').value=pick(c.bg,'bg',BRAND.bg);$('aCard').value=pick(c.card,'card',BRAND.card);AG=JSON.parse(JSON.stringify(c.games||[]));for(const g of AG){const k=KNOWN_EN[g.id];if(k){if(!g.name_en)g.name_en=k.name;if(!g.desc_en)g.desc_en=k.desc}}drawAG()}
-function drawAG(){const inp=(i,k,v,tp,dir)=>`<input data-i="${i}" data-k="${k}" value="${esc(v)}" placeholder="${T(tp)}" aria-label="${T(tp)}" dir="${dir}">`;
-  $('aGames').innerHTML=AG.map((g,i)=>`<div class="ge">${inp(i,'name',g.name,'gName','auto')}${inp(i,'name_en',g.name_en,'gNameEn','ltr')}${inp(i,'desc',g.desc,'gDesc','auto')}${inp(i,'desc_en',g.desc_en,'gDescEn','ltr')}${inp(i,'id',g.id,'gId','ltr')}${inp(i,'path',g.path,'gPath','ltr')}${inp(i,'img',g.img,'gImg','ltr')}<label><input type="checkbox" data-i="${i}" data-k="online" ${g.online?'checked':''}>${T('gOnline')}</label><button type="button" data-del="${i}">${T('del')}</button></div>`).join('');
+function drawAG(open){const inp=(i,k,v,tp,dir,w)=>`<label class="f${w?' w':''}"><span>${T(tp)}</span><input data-i="${i}" data-k="${k}" value="${esc(v)}" dir="${dir}"></label>`;
+  const was=open!=null?[open]:[...$('aGames').querySelectorAll('details')].map((d,i)=>d.open?i:-1);
+  $('aGames').innerHTML=AG.map((g,i)=>`<details class="ge" ${was.includes(i)?'open':''}><summary>${logoOf(g.id)?`<img src="${logoOf(g.id)}" alt="">`:`<span class="av">${esc(initial(g.name))}</span>`}<span>${esc(gTx(g,'name')||T('gNew'))}</span></summary><div class="geF">${inp(i,'name',g.name,'gName','auto')}${inp(i,'name_en',g.name_en,'gNameEn','ltr')}${inp(i,'desc',g.desc,'gDesc','auto',1)}${inp(i,'desc_en',g.desc_en,'gDescEn','ltr',1)}${inp(i,'id',g.id,'gId','ltr')}${inp(i,'path',g.path,'gPath','ltr')}${inp(i,'img',g.img,'gImg','ltr',1)}<label class="f ck"><input type="checkbox" data-i="${i}" data-k="online" ${g.online?'checked':''}><span>${T('gOnline')}</span></label><button type="button" class="danger" data-del="${i}">${T('del')}</button></div></details>`).join('');
   for(const el of $('aGames').querySelectorAll('input'))el.oninput=el.onchange=()=>{const g=AG[+el.dataset.i];g[el.dataset.k]=el.type==='checkbox'?el.checked:el.value};
-  for(const b of $('aGames').querySelectorAll('[data-del]'))b.onclick=()=>{AG.splice(+b.dataset.del,1);drawAG()}}
-$('aAdd').onclick=()=>{AG.push({id:'',name:'',name_en:'',desc:'',desc_en:'',path:'',img:'',online:false});drawAG()};
-$('aSave').onclick=async()=>{$('aErr').textContent='';$('aErr').style.color='';try{site=await acc.setSite({title:$('aTitle').value,title_en:$('aTitleEn').value,accent:$('aAcc').value,bg:$('aBg').value,card:$('aCard').value,games:AG});paint();adminFill();$('aErr').textContent=T('saved');$('aErr').style.color='#7EE2B0'}catch(e){$('aErr').textContent=msgOf(e)}};
+  for(const b of $('aGames').querySelectorAll('[data-del]'))b.onclick=()=>{const i=+b.dataset.del;if(!confirm(T('gDelQ')+(gTx(AG[i],'name')||T('gNew'))))return;AG.splice(i,1);drawAG(-1)}}
+$('aAdd').onclick=()=>{AG.push({id:'',name:'',name_en:'',desc:'',desc_en:'',path:'',img:'',online:false});drawAG(AG.length-1)};
+for(const b of document.querySelectorAll('[data-save]'))b.onclick=async()=>{const E=b.parentNode.querySelector('.err');E.textContent='';E.classList.remove('ok');try{if(!site){site=await GameNet.site(S);paint();adminFill();return}site=await acc.setSite({title:$('aTitle').value,title_en:$('aTitleEn').value,accent:$('aAcc').value,bg:$('aBg').value,card:$('aCard').value,games:AG});paint();adminFill();E.textContent=T('saved');E.classList.add('ok')}catch(e){E.textContent=msgOf(e)}};
 // friends
 const fmtH=s=>{s=+s||0;const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return LANG==='ar'?(h?h+' س ':'')+m+' د':(h?h+'h ':'')+m+'m'};
 const gName=id=>{const g=((site&&site.games)||[]).find(x=>x.id===id);return g?gTx(g,'name'):id};
@@ -377,7 +522,7 @@ let FR=null,ST={tab:'me',me:null,fr:null,pub:null,kf:'all'};
 async function loadFriends(){try{FR=await acc._c('/friends')}catch(e){FR=null}drawFriends()}
 function drawFriends(){const b=$('frList'),nw=FR?FR.incoming.length:0;$('nDot').hidden=!nw;$('nDot').textContent=nw;if(!FR){b.innerHTML='';return}
   const B=(k,u,t,cls)=>`<button class="${cls||'out'} sm" data-fa="${k}" data-u="${esc(u)}">${T(t)}</button>`;
-  const row=(u,btns,tag)=>`<div class="frR"><span class="av" aria-hidden="true">${esc(initial(u))}</span><b>${esc(u)}</b>${tag?`<small>${tag}</small>`:''}<span class="grow"></span>${btns}</div>`;
+  const row=(u,btns,tag)=>{const o={u,...((FR.who||{})[u]||{})};return`<div class="frR">${avH(o)}<div><b>${esc(nameOf(o))}</b> ${lvH(o)}<small><bdi dir="ltr">@${esc(u)}</bdi>${tag?' · '+tag:''}</small></div><span class="grow"></span>${btns}</div>`};
   let h='';
   if(FR.incoming.length)h+=`<h3>${T('frInc')}</h3>`+FR.incoming.map(u=>row(u,B('accept',u,'frAcc','dark')+B('remove',u,'frRej'))).join('');
   h+=`<h3>${T('frMine')} <span dir="ltr">(${FR.friends.length})</span></h3>`+(FR.friends.length?FR.friends.map(u=>row(u,B('remove',u,'frDel'))).join(''):`<div class="noPub">${T('frNone')}</div>`);
@@ -396,38 +541,37 @@ async function loadStats(){const t=ST.tab;try{
   }catch(e){$('stBody').innerHTML=`<p class="err">${esc(msgOf(e))}</p>`;return}drawStats()}
 for(const b of document.querySelectorAll('#stBox [data-tab]'))b.onclick=()=>{ST.tab=b.dataset.tab;drawStats();loadStats()};
 $('priv').onchange=async()=>{try{await acc._c('/stats/privacy',{method:'PUT',body:{priv:$('priv').value}});ST.me.priv=$('priv').value;ST.pub=null;if(ST.tab==='pub'||ST.tab==='kal')loadStats();else drawStats()}catch(e){$('stBody').insertAdjacentHTML('afterbegin',`<p class="err">${esc(msgOf(e))}</p>`)}};
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&acc&&!$('home').hidden){ST.me=ST.fr=ST.pub=null;loadStats();loadFriends()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&acc&&!$('home').hidden){ST.me=ST.fr=ST.pub=null;loadStats();loadFriends();loadMe()}});
 const tile=(v,k)=>`<div class="tile"><b dir="auto">${v}</b><small>${T(k)}</small></div>`;
 const pct=(a,b)=>b?Math.round(a/b*100)+'%':'—',avg=(a,b,d=1)=>b?(Math.round(a/b*Math.pow(10,d))/Math.pow(10,d)).toString():'—',sec=s=>s==null||s===''||isNaN(s)?'—':s<60?Math.round(s)+(LANG==='ar'?' ث':'s'):Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0');
 function gRows(rows,max){return rows.map(r=>`<div class="gRow">${logoOf(r.g)?`<img src="${logoOf(r.g)}" alt="">`:`<span class="av">${esc(initial(gName(r.g)))}</span>`}<b>${esc(gName(r.g))}</b><div class="bar"><i style="width:${Math.max(3,r.secs/max*100)}%"></i></div><small>${fmtH(r.secs)}${r.n!=null?' · '+r.n+'×':''}</small></div>`).join('')}
 const kKey=r=>r.m+r.l+r.k,kLabel=key=>key[0]==='x'?`${T('mx')} · ${T(key[1]<'7'?'xm':'xb')} · ${T(key[1]==='6'||key[1]==='8'?'xh':'xe')} · ${T('k'+key.slice(-1))}`:`${T('m'+key[0])} · ${key.slice(1,-1)} ${T('letters')} · ${T('k'+key.slice(-1))}`;
 function kSum(rows,f){const o={played:0,won:0,gsum:0,ssum:0,sn:0,best:null,mx:0,players:0};for(const r of rows||[]){if(f!=='all'&&kKey(r)!==f)continue;
   o.played+=r.played;o.won+=r.won;o.gsum+=r.gsum;o.ssum+=r.ssum;o.sn+=r.sn;o.players+=r.players||0;if(r.best!=null)o.best=o.best==null?r.best:Math.min(o.best,r.best);o.mx=Math.max(o.mx,r.mx||0)}return o}
+function sumH(M,none){const top=Math.max(1,...M.play.map(r=>r.secs));
+  return`<div class="tiles">${tile(fmtH(M.play.reduce((a,r)=>a+r.secs,0)),'sTime')}${tile(M.play.reduce((a,r)=>a+r.n,0),'sSess')}${tile(M.play.length,'sGames')}${tile(kSum(M.kal,'all').won,'sKalW')}</div>`+(M.play.length?`<h3>${T('sByGame')}</h3>`+gRows(M.play,top):`<p class="mut">${T(none)}</p>`)}
 function drawStats(){for(const b of document.querySelectorAll('#stBox [data-tab]'))b.setAttribute('aria-selected',b.dataset.tab===ST.tab);
   const M=ST.me,el=$('stBody');if(!M){el.innerHTML='';return}$('priv').value=M.priv;const t=ST.tab;let h='';
-  if(t==='me'){const tot=M.play.reduce((a,r)=>a+r.secs,0),ses=M.play.reduce((a,r)=>a+r.n,0),kw=kSum(M.kal,'all');
-    h=`<div class="tiles">${tile(fmtH(tot),'sTime')}${tile(ses,'sSess')}${tile(M.play.length,'sGames')}${tile(kw.won,'sKalW')}</div>`;
-    h+=M.play.length?`<h3>${T('sByGame')}</h3>`+gRows(M.play,Math.max(1,...M.play.map(r=>r.secs))):`<p class="mut">${T('sNoPlay')}</p>`}
+  if(t==='me')h=sumH(M,'sNoPlay');
   else if(t==='fr'){const F=ST.fr;if(!F){el.innerHTML='…';return}
     if(!F.friends.length)h=`<p class="mut">${T('sNoFr')}</p>`;
-    else{const me={u:acc.user,me:1,...M};const L=[me,...F.friends].map(f=>f.hidden?{u:f.u,hidden:1}:{u:f.u,me:f.me,secs:f.play.reduce((a,r)=>a+r.secs,0),top:f.play[0]&&f.play[0].g,k:kSum(f.kal,'all')}).sort((a,b)=>(b.secs||-1)-(a.secs||-1));
-      h=`<div class="tw"><table class="stTb"><tr><th>${T('sFriend')}</th><th>${T('sTime')}</th><th>${T('sTop')}</th><th>${T('tKal')} (${T('kWon')} / ${T('kPlayed')})</th></tr>`+L.map(f=>f.hidden?`<tr><td>${esc(f.u)}</td><td colspan="3" class="mut">${T('sHidden')}</td></tr>`:`<tr class="${f.me?'me':''}"><td class="${f.me?'me':''}">${esc(f.u)}${f.me?T('you'):''}</td><td>${fmtH(f.secs)}</td><td>${f.top?esc(gName(f.top)):'—'}</td><td>${f.k.won} / ${f.k.played}</td></tr>`).join('')+`</table></div>`}}
+    else{const me={u:acc.user,me:1,...(PF||{}),...M};const L=[me,...F.friends].map(f=>({no:f.no,u:f.u,nick:f.nick,av:f.av,fr:f.fr,bg:f.bg,lvl:f.lvl,me:f.me,secs:f.play.reduce((a,r)=>a+r.secs,0),top:f.play[0]&&f.play[0].g,k:kSum(f.kal,'all')})).sort((a,b)=>(b.secs||-1)-(a.secs||-1));
+      h=`<div class="tw"><table class="stTb"><tr><th>${T('sFriend')}</th><th>${T('mLvl')}</th><th>${T('sTime')}</th><th>${T('sTop')}</th><th>${T('tKal')} (${T('kWon')} / ${T('kPlayed')})</th></tr>`+L.map(f=>`<tr class="${f.me?'me':''}"><td class="${f.me?'me':''}">${pN(f)}${f.me?T('you'):''}</td><td>${lvH(f)}</td><td>${fmtH(f.secs)}</td><td>${f.top?esc(gName(f.top)):'—'}</td><td>${f.k.won} / ${f.k.played}</td></tr>`).join('')+`</table></div>`}}
   else if(t==='pub'){const P=ST.pub;if(!P){el.innerHTML='…';return}
     h=`<div class="tiles">${tile(P.players,'sPlayers')}${tile(fmtH(P.secs),'sTime')}${tile(P.sessions,'sSess')}</div>`;
-    if(M.priv!=='pub'&&M.priv!=='anon')h+=`<p class="stNote">${T('sOut')}</p>`;
     if(!P.games.length)h+=`<p class="mut">${T('sEmpty')}</p>`;
     else{h+=`<h3>${T('sByGame')}</h3>`+gRows(P.games,Math.max(1,...P.games.map(r=>r.secs)));
-      const nm=r=>(r.u?esc(r.u):T('anon'))+(r.me?T('you'):'');
-      h+=`<h3>${T('sTopP')}</h3><div class="tw"><table class="stTb">`+P.top.map((r,i)=>`<tr class="${r.me?'me':''}"><td>${i+1}</td><td>${nm(r)}</td><td>${fmtH(r.secs)}</td></tr>`).join('')+`</table></div>`;
-      if(P.kalTop.length)h+=`<h3>${T('sKalTop')}</h3><div class="tw"><table class="stTb"><tr><th></th><th></th><th>${T('kWon')}</th><th>${T('kPct')}</th><th>${T('kAvg')}</th></tr>`+P.kalTop.map((r,i)=>`<tr class="${r.me?'me':''}"><td>${i+1}</td><td>${nm(r)}</td><td>${r.won} / ${r.played}</td><td>${pct(r.won,r.played)}</td><td>${avg(r.gsum,r.won)}</td></tr>`).join('')+`</table></div>`}}
+      const nm=r=>`<button class="pB" data-no="${r.no}"><span class="pN">${faceH(r)}<span>${r.u?esc(nameOf(r)):T('anon')}${r.me?T('you'):''}<small>${lvH(r)} <bdi dir="ltr">ID ${r.no}</bdi></small></span></span></button>`;
+      h+=`<h3>${T('sAll')}</h3><div class="tw"><table class="stTb"><tr><th></th><th>${T('sPl')}</th><th>${T('sTime')}</th></tr>`+P.top.map((r,i)=>`<tr class="${r.me?'me':''}"><td>${i+1}</td><td>${nm(r)}</td><td>${fmtH(r.secs)}</td></tr>`).join('')+`</table></div>`;
+      if(P.kalTop.length)h+=`<h3>${T('sKalTop')}</h3><div class="tw"><table class="stTb"><tr><th></th><th>${T('sPl')}</th><th>${T('kWon')}</th><th>${T('kPct')}</th><th>${T('kAvg')}</th></tr>`+P.kalTop.map((r,i)=>`<tr class="${r.me?'me':''}"><td>${i+1}</td><td>${nm(r)}</td><td>${r.won} / ${r.played}</td><td>${pct(r.won,r.played)}</td><td>${avg(r.gsum,r.won)}</td></tr>`).join('')+`</table></div>`}}
   else{const F=ST.fr,P=ST.pub;if(!F||!P){el.innerHTML='…';return}
     const keys=[...new Set([...M.kal,...P.kal,...F.friends.flatMap(f=>f.kal||[])].map(kKey))].sort();if(ST.kf!=='all'&&!keys.includes(ST.kf))ST.kf='all';
     if(!M.kal.length)h+=`<p class="mut">${T('kNoKal')}</p>`;
     h+=`<label class="f" style="max-width:320px"><span>${T('tKal')}</span><select id="kf"><option value="all">${T('kAll')}</option>${keys.map(k=>`<option value="${k}" ${k===ST.kf?'selected':''}>${kLabel(k)}</option>`).join('')}</select></label>`;
-    const cols=[{n:T('kMe'),me:1,s:kSum(M.kal,ST.kf)},...F.friends.filter(f=>!f.hidden&&(f.kal||[]).length).map(f=>({n:esc(f.u),s:kSum(f.kal,ST.kf)})),{n:T('kPub'),pub:1,s:kSum(P.kal,ST.kf)}];
+    const cols=[{n:T('kMe'),me:1,s:kSum(M.kal,ST.kf)},...F.friends.filter(f=>(f.kal||[]).length).map(f=>({n:esc(nameOf(f)),s:kSum(f.kal,ST.kf)})),{n:T('kPub'),pub:1,s:kSum(P.kal,ST.kf)}];
     const R=[['kPlayed',c=>c.pub?avg(c.s.played,c.s.players):c.s.played],['kWon',c=>c.pub?avg(c.s.won,c.s.players):c.s.won],['kPct',c=>pct(c.s.won,c.s.played)],['kAvg',c=>avg(c.s.gsum,c.s.won)],['kTime',c=>c.s.sn?sec(c.s.ssum/c.s.sn):'—'],['kBest',c=>sec(c.s.best)],['kStreak',c=>c.s.mx]];
     h+=`<div class="tw" style="margin-top:12px"><table class="stTb"><tr><th></th>${cols.map(c=>`<th class="${c.me?'me':''}">${c.n}</th>`).join('')}</tr>`+R.map(([k,f])=>`<tr><td class="mut">${T(k)}</td>${cols.map(c=>`<td class="${c.me?'me':''}">${f(c)}</td>`).join('')}</tr>`).join('')+`</table></div><p class="stNote">${T('kNote')}</p>`}
-  el.innerHTML=h;const kf=$('kf');if(kf)kf.onchange=()=>{ST.kf=kf.value;drawStats()}}
+  el.innerHTML=h;for(const b of el.querySelectorAll('[data-no]'))b.onclick=()=>openPlayer(+b.dataset.no);const kf=$('kf');if(kf)kf.onchange=()=>{ST.kf=kf.value;drawStats()}}
 boot();
 </script>
 </body>

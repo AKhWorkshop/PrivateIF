@@ -9,7 +9,16 @@
   const send = (path, body, keep) => !ok ? Promise.resolve(null) :
     fetch(location.origin + path, { method: "POST", keepalive: !!keep, body: JSON.stringify(body),
       headers: { "content-type": "application/json", authorization: "Bearer " + cred.id + "." + cred.token } })
-      .then(r => r.json()).catch(() => null);
+      .then(r => r.json()).then(r => { points(r); return r; }).catch(() => null);
+  // points and levels: a short note at the top when a finished game brings points, or on a new level
+  const points = r => {
+    if (!r || !(r.gain >= 5 || r.up) || !document.body) return;
+    const el = document.createElement("div"); el.setAttribute("role", "status"); el.dir = "rtl"; el.lang = "ar";
+    el.style.cssText = "position:fixed;top:calc(env(safe-area-inset-top,0px) + 40px);left:50%;transform:translate(-50%,-16px);z-index:70;background:" + (r.up ? "#C9A227" : "#141414") + ";color:" + (r.up ? "#141414" : "#EFE6D2") + ";border:1px solid #C9A227;border-radius:999px;padding:8px 18px;font:700 15px/1.4 inherit;font-family:inherit;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s;box-shadow:0 6px 20px rgb(0 0 0/.35)";
+    el.textContent = (r.up ? "وصلت لفل " + r.lvl + (r.gifts ? " ولك هدية! " : "! ") : "") + "+" + r.gain + (r.gain <= 10 ? " نقاط" : " نقطة") + (r.up || !r.need ? "" : " · لفل " + r.lvl);
+    document.body.appendChild(el); requestAnimationFrame(() => requestAnimationFrame(() => { el.style.opacity = 1; el.style.transform = "translate(-50%,0)"; }));
+    setTimeout(() => { el.style.opacity = 0; setTimeout(() => el.remove(), 300); }, r.up ? 4500 : 2800);
+  };
   // time counts while the page is in front and was used in the last 3 minutes
   let secs = 0, started = false, last = Date.now(), tick = Date.now();
   const used = () => { last = Date.now(); };
@@ -61,7 +70,9 @@
     }
     document.body.appendChild(bar);
   });
-  window.PIF = { signedIn: ok, user: ok ? cred.user : null,
+  window.PIF = { signedIn: ok, user: ok ? cred.user : null, name: ok ? cred.nick || cred.user : null,
+    // a finished game: k = its kind (or ""), won or not. The server decides the points
+    win: (k, won, d, more) => send("/stats/win", { ...more, g: game, k: String(k), won: !!won, d }),
     kalima: e => send("/stats/kalima", e),
     kalimaImport: list => send("/stats/kalima", { list, import: true }) };
 })();

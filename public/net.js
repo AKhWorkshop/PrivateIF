@@ -163,10 +163,19 @@
     get user() { return this.cred.user || ""; }
     get admin() { return !!this.cred.admin; }
     async changePassword(old, pass) { const r = await this._c("/auth/password", { method: "POST", body: { old, pass } }); if (this.cred.temp) { delete this.cred.temp; store.set(keyFor(this.server), this.cred); } return r; }
+    /** the shown name, avatar, points and level: {user, nick, av, xp, lvl, into, need, today, cap} */
+    async profile() { return this._keep(await this._c("/profile")); }
+    async openGift(lvl) { return this._keep(await this._c("/profile/open", { method: "POST", body: { lvl } })); }
+    async setProfile(p) { return this._keep(await this._c("/profile", { method: "PUT", body: p })); }
+    _keep(r) { if (this.cred.nick !== r.nick) { this.cred.nick = r.nick; const c = store.get(keyFor(this.server)); if (c && c.id === this.id) store.set(keyFor(this.server), { ...c, nick: r.nick }); } return r; }
     /** signed in with a temporary password: a new one has to be chosen */
     get temp() { return !!this.cred.temp; }
-    /** admin: a temporary password for a player who forgot theirs → {user, pass, until} */
-    tempPassword(user) { return this._c("/admin/temp", { method: "POST", body: { user } }); }
+    /** one player's stats by the 7-digit number */
+    player(id) { return this._c("/stats/player?id=" + id); }
+    /** admin: every account → {users} */
+    users() { return this._c("/admin/users"); }
+    /** admin: a temporary password for a player who forgot theirs, by the 7-digit number → {user, pass, until} */
+    tempPassword(id) { return this._c("/admin/temp", { method: "POST", body: { id } }); }
     setSite(site) { return this._c("/site", { method: "PUT", body: site }); }
     /** admin: one commit to the game's GitHub repo. files: [{path:"public/...", b64 | text | del:true}] */
     commit(files, message) { return this._c("/admin/commit", { method: "POST", body: { files, message } }); }
