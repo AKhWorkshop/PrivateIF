@@ -169,7 +169,8 @@ const KOPTS={game:'kalak',title:'كذبة القعدة',min:3,max:10,accent:'var
   note:'كل واحد يكتب كذبته ويختار الجواب من جواله. افتح غرفة وأرسل الرابط لربعك.',
   ready:n=>`${n} لاعبين · ${S.rounds} أسئلة`,start:kStart,back:()=>kMenu()};
 function kMenu(){G=null;view('');PIFOnline.menu({title:'كذبة القعدة',sub:'اكتب كذبة تقنع فيها الباقين، واكشف الجواب الصح.',net:KOPTS,
-  local:'العب على جوال واحد',localSub:'جوال واحد يدور على القعدة',onLocal:setup,onSettings:done=>{setup();setOnly(done)}})}
+  local:'العب على جوال واحد',localSub:'جوال واحد يدور على القعدة',
+  how:['يطلع سؤال غريب ما أحد يعرف جوابه غالبًا.','كل واحد يكتب جواب كذّاب يبان كأنه صحيح.','تنخلط الكذبات مع الجواب الصح، وكل واحد يختار اللي يشوفه صح.',`تختار الصح: ${POINT_TRUTH===2?'نقطتين':POINT_TRUTH+' نقاط'} لك. وكل واحد يصدّق كذبتك: نقطة لك.`,'اللي نقاطه أكثر بعد آخر جولة يفوز.'],onLocal:setup,onSettings:done=>{setup();setOnly(done)}})}
 /* the settings screen: the same page as setup() without the players and the start button */
 function setOnly(done){['#names','#add','#go','#err','#mb'].forEach(q=>{const e=$(q);if(e)e.hidden=true});app.querySelectorAll('.sub').forEach(e=>e.hidden=true);
   app.querySelector('h1').textContent='الإعدادات';const b=document.createElement('button');b.className='btn go';b.textContent='تم';b.onclick=done;app.querySelector('.fade').appendChild(b)}

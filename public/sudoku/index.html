@@ -54,7 +54,14 @@ select,.ghost{background:transparent;border:1px solid var(--line);border-radius:
 .start .sheet{width:100%;max-width:340px;display:flex;flex-direction:column;gap:12px;text-align:center}
 .start h2{margin:0 0 8px;font-size:26px;font-weight:600}
 .start p{margin:8px 0 0;color:var(--muted);font-size:13px}
-.start .lv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.start .lv{display:grid;gap:8px}
+.start .ic{width:84px;height:84px;border-radius:22px;margin:0 auto}
+.start .lv button[data-d]{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;text-align:start;min-height:56px}
+.start .lv small,.start .cont small{font-size:13px;font-weight:400;opacity:.75}
+.start .cont{display:flex;flex-direction:column;align-items:center;gap:2px}
+.start button:active{transform:scale(.98)}
+.start details{font-size:14px;color:var(--muted)}.start summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center}
+.start details p{margin:0 0 8px;line-height:1.8;text-align:start;font-size:14px}
 .start .lv button,.start .big{background:var(--key);border:1px solid var(--line);border-radius:12px;padding:14px 0;font-size:17px;font-weight:500}
 .start .big.cont{background:var(--user);color:var(--board);border-color:var(--user)}
 .start label{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:6px;margin-top:8px}
@@ -117,11 +124,13 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--ring);outline-
 
 <div class="start" id="start" hidden dir="rtl" lang="ar">
   <div class="sheet">
+    <img class="ic" src="../brand/games/sudoku.svg" alt="">
     <h2>سودوكو مرسام</h2>
-    <button class="big cont" id="cont" hidden>كمّل اللغز الحالي</button>
+    <button class="big cont" id="cont" hidden>كمّل لغزك<small id="contS"></small></button>
     <p>لغز جديد</p>
-    <div class="lv"><button data-d="40">سهل</button><button data-d="32">متوسط</button><button data-d="26">صعب</button></div>
-    <label>لغز بتاريخ (اختياري) <input type="date" id="day"></label>
+    <div class="lv"><button data-d="40">سهل<small>ينحل خطوة بخطوة</small></button><button data-d="32">متوسط<small>يبي له علامات</small></button><button data-d="26">صعب<small>أرقام قليلة وتفكير طويل</small></button></div>
+    <details><summary>لغز بتاريخ معيّن</summary><label>اختر التاريخ، بعدها المستوى. نفس التاريخ يعطي نفس اللغز للكل.<input type="date" id="day"></label></details>
+    <details><summary>كيف ألعب</summary><p>عبّ الخانات بأرقام من ١ إلى ٩، بدون ما يتكرر رقم في الصف أو العمود أو المربع. تقدر تكتب علامات صغيرة في الزاوية أو الوسط، وتلوّن الخانات، وتسحب إصبعك تحدد أكثر من خانة.</p></details>
   </div>
 </div>
 <div class="app" dir="rtl" lang="ar">
@@ -273,7 +282,7 @@ $('#modes').addEventListener('click',e=>{const b=e.target.closest('button');if(b
 $('#tones').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.h=b.dataset.h==='w'?'w':+b.dataset.h;save();render()}});
 $('#undo').onclick=()=>{undo();focusKb()};$('#erase').onclick=()=>{erase();focusKb()};$('#eraseall').onclick=()=>erase(true);$('#check').onclick=check;
 function focusKb(){}
-function openStart(){const st=$('#start');st.hidden=false;$('#cont').hidden=!(S&&S.cells&&!S.won);$('#day').value=''}
+function openStart(){const st=$('#start');st.hidden=false;const go=!!(S&&S.cells&&!S.won);$('#cont').hidden=!go;if(go){const n=S.cells.filter(c=>c.v).length;$('#contS').textContent=`${{40:'سهل',32:'متوسط',26:'صعب'}[S.diff]||''} · ${Math.round(n/81*100)}% · ${Math.floor(S.sec/60)}:${String(S.sec%60).padStart(2,'0')}`}$('#day').value=''}
 $('#new').onclick=openStart;
 $('#cont').onclick=()=>{$('#start').hidden=true};
 $('#start').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b)newGame(+b.dataset.d,$('#day').value||null)});

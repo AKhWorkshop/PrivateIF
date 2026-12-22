@@ -264,11 +264,11 @@ function newSpot(kind) {
 let camNow = camFor(spot);
 
 /* ---------- modes ---------- */
-const MODES = { clock: { name: 'تحدي 60 ثانية', time: 60 }, threes: { name: 'ثلاثيات', shots: 10, kind: 3 }, free: { name: 'تمرين حر', kind: 2 } };
+const MODES = { clock: { name: 'تحدي الوقت', time: 60 }, threes: { name: 'ثلاثيات', shots: 10, kind: 3 }, free: { name: 'تمرين حر', kind: 2 } };
 function showMenu() {
   state = 'menu'; const o = $('#over'); o.hidden = false;
   o.innerHTML = `<h1>رمية السلة</h1><p>اسحب إصبعك لفوق باتجاه السلة وفلت. طول السحبة قوة الرمية، وميلانها يمين ويسار.</p>
-  <div class="modes">${Object.entries(MODES).map(([k, m]) => `<button class="btn${k === 'clock' ? ' go' : ''}" data-m="${k}">${m.name}<small>${best[k] != null ? 'أفضل: ' + best[k] : k === 'clock' ? 'دقيقة وحدة' : k === 'threes' ? '10 رميات' : 'بدون وقت'}</small></button>`).join('')}</div>
+  <div class="modes">${Object.entries(MODES).map(([k, m]) => `<button class="btn${k === 'clock' ? ' go' : ''}" data-m="${k}">${m.name}<small>${best[k] != null ? 'أفضل: ' + best[k] : k === 'clock' ? '60 ثانية' : k === 'threes' ? '10 رميات' : 'بدون وقت'}</small></button>`).join('')}</div>
   <p style="font-size:13px">ثلاث متتالية في التحدي تولّعك وتضاعف النقاط · الرمية النظيفة بدون ما تلمس الحديدة +1</p>`;
   o.querySelectorAll('[data-m]').forEach(b => b.onclick = () => start(b.dataset.m));
 }

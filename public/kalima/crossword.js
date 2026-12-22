@@ -1,14 +1,17 @@
 /* ---------- كلمات متقاطعة ----------
-   A small crossword built from XW_BANK (crossword-words.js). Across words read right to left (the grid is drawn rtl),
-   down words top to bottom. Daily: one grid for everyone from the date; open: a new grid each time.
+   Two sizes and two levels. Mini: a dense 5x5 from XW_MINI (crossword-more.js). Big: built here from the word bank.
+   Easy uses the easy clues, hard the hard ones (and a bigger grid with more words).
+   Across words read right to left (the grid is drawn rtl), down words top to bottom. Daily: one grid for everyone from the date.
    Uses the page's helpers: $, ls, rng, today, dayNum, AR, norm, ROWS, LETTERS, openModal, closeModal, toast, S, showMenu. */
 (function () {
-  const N = 9, TARGET = 13;
+  let N = 9, TARGET = 13;
+  const ALL = window.XW_ALL || [], CLUE = {}; for (const x of ALL) CLUE[x.w] = x;
+  const HARD = ALL.filter(x => x.h && x.w.length > 2).map(x => ({ w: x.w, q: x.h }));
   const BANK = (() => { const seen = new Set(); return (window.XW_BANK || []).filter(x => !seen.has(x.w) && seen.add(x.w)).map(x => ({ w: x.w, q: x.c })); })();
 
-  function tryBuild(R) {
+  function tryBuild(R, bank) {
     const cells = Array(N * N).fill(''), dirs = Array(N * N).fill(0), words = [];
-    const list = BANK.slice();
+    const list = bank.slice();
     for (let i = list.length - 1; i > 0; i--) { const j = R() * (i + 1) | 0; [list[i], list[j]] = [list[j], list[i]]; }
     const at = (r, c) => r < 0 || c < 0 || r >= N || c >= N ? '' : cells[r * N + c];
     const fits = (w, r, c, d) => {
@@ -46,11 +49,11 @@
     return { cells, words };
   }
 
-  function build(seed) {
-    const R = rng(seed);
+  function build(seed, lv) {
+    const R = rng(seed), hard = lv === 'h'; N = hard ? 10 : 9; TARGET = hard ? 18 : 13;
     let best = null, bs = -1;
-    for (let t = 0; t < 24; t++) {
-      const g = tryBuild(R), filled = g.cells.filter(Boolean).length;
+    for (let t = 0; t < (hard ? 12 : 24); t++) {
+      const g = tryBuild(R, hard ? HARD : BANK), filled = g.cells.filter(Boolean).length;
       const s = g.words.length * 100 + filled;
       if (s > bs) { bs = s; best = g; }
     }
@@ -59,25 +62,43 @@
     best.cells.forEach((ch, k) => { if (!ch) return; const r = k / N | 0, c = k % N; r0 = Math.min(r0, r); r1 = Math.max(r1, r); c0 = Math.min(c0, c); c1 = Math.max(c1, c); });
     const H = r1 - r0 + 1, W = c1 - c0 + 1, sol = [];
     for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) sol.push(best.cells[r * N + c]);
-    const words = best.words.map(x => ({ ...x, r: x.r - r0, c: x.c - c0 }))
-      .sort((a, b) => a.r - b.r || a.c - b.c);
+    return number(H, W, sol, best.words.map(x => ({ ...x, r: x.r - r0, c: x.c - c0 })));
+  }
+  function mini(i, lv) {
+    const g = [...XW_MINI[i % XW_MINI.length]].map(c => c === '#' ? '' : c), words = [];
+    for (const d of ['a', 'd']) for (let p = 0; p < 5; p++) for (let q = 0, w = ''; q <= 5; q++) {
+      const ch = q < 5 ? g[d === 'a' ? p * 5 + q : q * 5 + p] : '';
+      if (ch) { w += ch; continue; }
+      if (w.length > 1) { const b = q - w.length, x = CLUE[w]; words.push({ w, q: lv === 'h' && x.h || x.e, d, r: d === 'a' ? p : b, c: d === 'a' ? b : p }); }
+      w = '';
+    }
+    return number(5, 5, g, words);
+  }
+  function number(H, W, sol, words) {
+    words.sort((a, b) => a.r - b.r || a.c - b.c || (a.d === 'a' ? -1 : 1));
     // numbers: one per starting cell, in reading order (top row first, right to left)
     const num = {}; let n = 0;
     for (const x of words) { const k = x.r * W + x.c; if (!num[k]) num[k] = ++n; x.n = num[k]; x.cells = [...x.w].map((_, i) => (x.r + (x.d === 'd' ? i : 0)) * W + x.c + (x.d === 'a' ? i : 0)); }
-    return { H, W, sol, words, num };
+    return { H, W, sol, words, num, order: [...words.filter(x => x.d === 'a'), ...words.filter(x => x.d === 'd')] };
   }
 
   // ---------- state ----------
   let P = null, X = null, sel = { i: -1, d: 'a' }, tick = null;
-  const key = k => k === 'd' ? 'kalima-x-d-' + today() : 'kalima-x-o';
-  const save = () => ls.set(key(X.k), X);
-  function load(kind, fresh) {
-    const old = fresh ? null : ls.get(key(kind), null);
-    const seed = old ? old.seed : kind === 'd' ? 7700000 + dayNum(today()) * 7919 : (Math.random() * 1e9) | 0;
-    P = build(seed);
+  // the big easy grid keeps the keys it always had, so a started one goes on
+  const key = (k, sz, lv) => { const t = sz === 'b' && lv === 'e' ? '' : sz + lv + '-'; return 'kalima-x-' + t + (k === 'd' ? 'd-' + today() : 'o'); };
+  const save = () => ls.set(key(X.k, X.sz, X.lv), X);
+  const NAME = (sz, lv) => (sz === 'm' ? 'مصغّرة' : 'كبيرة') + ' · ' + (lv === 'h' ? 'صعب' : 'سهل');
+  function load(kind, fresh, sz, lv) {
+    const old = fresh ? null : ls.get(key(kind, sz, lv), null), last = ls.get(key('o', sz, lv), null);
+    let seed;
+    if (old) seed = old.seed;
+    else if (sz === 'm') { const n = XW_MINI.length; seed = kind === 'd' ? (dayNum(today()) + (lv === 'h' ? n >> 1 : 0)) % n : Math.random() * n | 0; if (last && seed === last.seed && kind === 'o') seed = (seed + 1) % n; }
+    else seed = kind === 'd' ? (lv === 'h' ? 9100000 : 7700000) + dayNum(today()) * 7919 : (Math.random() * 1e9) | 0;
+    P = sz === 'm' ? mini(seed, lv) : build(seed, lv);
     X = old && old.fill && old.fill.length === P.sol.length ? old : { seed, k: kind, fill: P.sol.map(() => ''), rev: [], bad: [], checks: 0, secs: 0, done: false };
-    const first = P.words[0];
-    sel = { i: first.cells[0], d: first.d };
+    X.sz = sz; X.lv = lv;
+    const first = P.order.find(x => x.cells.some(i => !X.fill[i])) || P.order[0];
+    sel = { i: first.cells.find(i => !X.fill[i]) ?? first.cells[0], d: first.d };
   }
   const wordsAt = i => P.words.filter(x => x.cells.includes(i));
   const curWord = () => { const ws = wordsAt(sel.i); return ws.find(x => x.d === sel.d) || ws[0]; };
@@ -85,19 +106,22 @@
   // ---------- drawing ----------
   function draw() {
     const g = $('#xGrid'), mid = $('#xMid');
-    const byW = Math.floor((Math.min(mid.clientWidth, 460) - (P.W - 1) * 3) / P.W), byH = Math.floor((mid.clientHeight - 60 - (P.H - 1) * 3) / P.H);
-    const size = Math.max(24, Math.min(46, byW, byH));
-    g.style.setProperty('--xs', size + 'px'); g.style.gridTemplateColumns = `repeat(${P.W},var(--xs))`;
+    const byW = Math.floor((mid.clientWidth - (P.W - 1) * 3) / P.W), byH = Math.floor((mid.clientHeight - 8 - (P.H - 1) * 3) / P.H);
+    const size = Math.max(22, Math.min(X.sz === 'm' ? 68 : 50, byW, byH));
+    g.style.setProperty('--xs', size + 'px'); g.style.gridTemplateColumns = `repeat(${P.W},var(--xs))`; g.classList.toggle('mini', X.sz === 'm');
     const w = curWord(), on = new Set(w ? w.cells : []), bad = new Set(X.bad), rev = new Set(X.rev);
     g.innerHTML = P.sol.map((ch, i) => !ch ? '<div class="xc blk"></div>' :
-      `<div class="xc${on.has(i) ? ' on' : ''}${i === sel.i ? ' cur' : ''}${bad.has(i) ? ' bad' : ''}${rev.has(i) ? ' rev' : ''}${X.done ? ' ok' : ''}" data-i="${i}">${P.num[i] ? `<span class="xn">${AR(P.num[i])}</span>` : ''}<b>${X.fill[i] || ''}</b></div>`).join('');
-    $('#xClue').innerHTML = w ? `<b>${AR(w.n)} ${w.d === 'a' ? 'أفقي' : 'عمودي'}</b> <span>${escH(w.q)}</span><small>${AR(w.w.length)} حروف</small>` : '';
-    const L = d => P.words.filter(x => x.d === d).map(x => `<button data-w="${P.words.indexOf(x)}" class="${x === w ? 'on' : ''}${x.cells.every(i => X.fill[i] === P.sol[i]) && X.done ? ' ok' : ''}"><b>${AR(x.n)}</b> ${escH(x.q)}</button>`).join('');
-    $('#xLists').innerHTML = `<div><h3>أفقي</h3>${L('a')}</div><div><h3>عمودي</h3>${L('d')}</div>`;
-    $('#xInfo').textContent = (X.k === 'd' ? 'كلمات اليوم' : 'لعب مفتوح') + ' · ' + fmt(X.secs);
+      `<div class="xc${on.has(i) ? ' on' : ''}${i === sel.i ? ' cur' : ''}${bad.has(i) ? ' bad' : ''}${rev.has(i) ? ' rev' : ''}${X.done ? ' ok' : ''}" data-i="${i}" style="--n:${i}" role="button" aria-label="${X.fill[i] || 'خانة فاضية'}">${P.num[i] ? `<span class="xn">${AR(P.num[i])}</span>` : ''}<b>${X.fill[i] || ''}</b></div>`).join('');
+    $('#xClue').innerHTML = w ? `<b>${AR(w.n)} ${w.d === 'a' ? 'أفقي' : 'عمودي'}</b><span>${escH(w.q)}</span><small>${AR(w.w.length)} حروف</small>` : '';
+    const c = $('#xClue'), sp = c.querySelector('span'); c.classList.remove('two'); if (sp && sp.scrollHeight > sp.clientHeight + 2) c.classList.add('two');
+    $('#xLists').innerHTML = lists(); info();
+    const cur = $('#xLists .on'); if (cur && $('#xLists').clientHeight) { const L = $('#xLists'), t = cur.offsetTop - L.offsetTop; if (t < L.scrollTop || t + cur.offsetHeight > L.scrollTop + L.clientHeight) L.scrollTop = t - 40; }
     $('#xNew').hidden = X.k === 'd';
     ['#xCheck', '#xRevL', '#xRevW'].forEach(s => $(s).disabled = X.done);
   }
+  const lists = () => { const w = curWord(), L = d => P.order.filter(x => x.d === d).map(x => `<button data-w="${P.words.indexOf(x)}" class="${x === w ? 'on' : ''}${x.cells.every(i => X.fill[i]) ? ' full' : ''}"><b>${AR(x.n)}</b><span>${escH(x.q)}</span></button>`).join('');
+    return `<div><h3>أفقي</h3>${L('a')}</div><div><h3>عمودي</h3>${L('d')}</div>`; };
+  const info = () => { $('#xInfo').innerHTML = `<b>${fmt(X.secs)}</b><small>${NAME(X.sz, X.lv)}${X.k === 'd' ? ' · اليوم' : ''}</small>`; };
   const escH = s => String(s).replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
   const fmt = s => AR(Math.floor(s / 60)) + ':' + AR(String(s % 60).padStart(2, '0'));
   function drawKb() {
@@ -119,9 +143,14 @@
     const w = curWord(); if (!w) return; const p = w.cells.indexOf(sel.i) + dir;
     if (p >= 0 && p < w.cells.length) sel.i = w.cells[p];
   }
-  function nextWord(dir) {
-    const w = curWord(), k = P.words.indexOf(w), nx = P.words[(k + dir + P.words.length) % P.words.length];
-    sel = { i: nx.cells.find(i => !X.fill[i]) ?? nx.cells[0], d: nx.d }; draw();
+  function nextWord(dir, open) { // open: only words that still have an empty cell
+    const O = P.order, k = O.indexOf(curWord());
+    for (let n = 1; n <= O.length; n++) {
+      const nx = O[(k + dir * n + O.length * n) % O.length], e = nx.cells.find(i => !X.fill[i]);
+      if (open && e == null) continue;
+      sel = { i: e ?? nx.cells[0], d: nx.d }; break;
+    }
+    draw();
   }
   function typeX(k) {
     if (X.done || sel.i < 0) return;
@@ -131,28 +160,54 @@
       X.bad = X.bad.filter(i => i !== sel.i); save(); return draw();
     }
     if (!LETTERS.has(k)) return;
+    const had = X.fill[sel.i], w = curWord(), p = w.cells.indexOf(sel.i);
     if (!X.rev.includes(sel.i)) { X.fill[sel.i] = k; X.bad = X.bad.filter(i => i !== sel.i); }
-    const w = curWord(), before = sel.i; step(1);
-    if (sel.i === before && w) { const e = w.cells.find(i => !X.fill[i]); if (e != null) sel.i = e; }
-    save(); draw(); finished();
+    const e = w.cells.find((i, n) => n > p && !X.fill[i]) ?? w.cells.find(i => !X.fill[i]);
+    save();
+    if (had && p < w.cells.length - 1) { sel.i = w.cells[p + 1]; draw(); }   // writing over a word: letter by letter
+    else if (e != null) { sel.i = e; draw(); }
+    else if (P.words.some(x => x.cells.some(i => !X.fill[i]))) nextWord(1, true);
+    else { draw(); if (!finished()) toast('الشبكة كاملة بس فيها حروف غلط'); return; }
+    finished();
   }
   function finished() {
-    if (X.done || X.fill.some((ch, i) => P.sol[i] && ch !== P.sol[i])) return;
-    X.done = true; save(); draw(); stopClock();
-    const clean = !X.rev.length;
-    if (window.PIF) PIF.kalima({ m: 'x', l: 7, k: X.k, won: clean, n: Math.min(12, X.checks + 1), s: X.secs });
-    setTimeout(() => {
-      openModal(`<h2>${clean ? 'حليتها كلها!' : 'خلصت الشبكة'}</h2><div class="stats"><div><b>${fmt(X.secs)}</b><small>الوقت</small></div><div><b>${AR(P.words.length)}</b><small>كلمة</small></div><div><b>${AR(X.checks)}</b><small>تحقق</small></div><div><b>${AR(X.rev.length)}</b><small>حروف مكشوفة</small></div></div>
-        <p>${X.k === 'd' ? 'شبكة جديدة بكرة.' : ''}</p><div class="rows2">${X.k === 'o' ? '<button class="btn go" id="xAgain">شبكة جديدة</button>' : ''}<button class="btn" id="cls">تم</button></div>`);
-      $('#cls').onclick = closeModal; const a = $('#xAgain'); if (a) a.onclick = () => { closeModal(); start('o', true); };
-    }, 500);
+    if (X.done || X.fill.some((ch, i) => P.sol[i] && ch !== P.sol[i])) return X.done;
+    X.done = true; X.bad = []; save(); stopClock();
+    const clean = !X.rev.length, id = X.sz + X.lv, B = ls.get('kalima-x-best', {}), was = B[id], rec = clean && (!was || X.secs < was);
+    if (rec) { B[id] = X.secs; ls.set('kalima-x-best', B); }
+    if (X.k === 'd') { const K = ls.get('kalima-x-streak', {}), d = dayNum(today()), o = K[id] || { d: 0, n: 0 }; if (o.d !== d) { K[id] = { d, n: o.d === d - 1 ? o.n + 1 : 1 }; ls.set('kalima-x-streak', K); } }
+    draw(); $('#xGrid').classList.add('won');
+    if (window.PIF) PIF.kalima({ m: 'x', l: { me: 5, mh: 6, be: 7, bh: 8 }[id], k: X.k, won: clean, n: Math.min(12, X.checks + 1), s: X.secs });
+    setTimeout(() => result(rec && was), 900);
+    return true;
   }
-  function startClock() { stopClock(); if (X.done) return; tick = setInterval(() => { if (document.visibilityState === 'visible' && !$('#xw').hidden && $('#modal').hidden) { X.secs++; if (X.secs % 5 === 0) save(); $('#xInfo').textContent = (X.k === 'd' ? 'كلمات اليوم' : 'لعب مفتوح') + ' · ' + fmt(X.secs); } }, 1000); }
+  function result(beat) {
+    const id = X.sz + X.lv, clean = !X.rev.length, best = ls.get('kalima-x-best', {})[id], st = (ls.get('kalima-x-streak', {})[id] || {}).n || 0;
+    const other = X.lv === 'e' ? 'h' : 'e', next = X.k === 'o' ? ['شبكة جديدة', () => start('o', true, X.sz, X.lv)] : !xwDailyDone(X.sz, other) ? [other === 'h' ? 'جرّب الصعب' : 'جرّب السهل', () => start('d', false, X.sz, other)] : ['العب شبكة مفتوحة', () => start('o', true, X.sz, X.lv)];
+    openModal(`<h2>${clean ? 'حليتها كلها!' : 'خلصت الشبكة'}</h2><p style="text-align:center;margin:0">${NAME(X.sz, X.lv)}${beat ? ' · رقم قياسي جديد لك' : ''}</p>
+      <div class="xtime">${fmt(X.secs)}</div>
+      <div class="stats" style="grid-template-columns:repeat(3,1fr)"><div><b>${best ? fmt(best) : '—'}</b><small>أسرع وقت لك</small></div>${X.k === 'd' ? `<div><b>${AR(st)}</b><small>أيام متتالية</small></div>` : `<div><b>${AR(P.words.length)}</b><small>كلمة</small></div>`}<div><b>${AR(X.rev.length)}</b><small>حروف مكشوفة</small></div></div>
+      ${clean ? '' : '<p>كشفت حروف، فما تنحسب لك فوز.</p>'}
+      <button class="btn go" id="xNext">${next[0]}</button><div class="rows2"><button class="btn" id="xShare">شارك وقتك</button><button class="btn" id="cls">شوف الشبكة</button></div>`);
+    $('#cls').onclick = closeModal; $('#xNext').onclick = () => { closeModal(); next[1](); };
+    $('#xShare').onclick = async () => {
+      const text = `كلمات متقاطعة ${NAME(X.sz, X.lv)}${X.k === 'd' ? ' · ' + today() : ''}\nخلصتها في ${fmt(X.secs)}${clean ? '' : ' مع كشف'}`, url = location.origin + location.pathname + '?go=' + (X.sz === 'm' ? 'mini' : 'big');
+      try { if (navigator.share) return await navigator.share({ text, url }); } catch (e) { return; }
+      try { await navigator.clipboard.writeText(text + '\n' + url); toast('انتسخت'); } catch (e) { toast('ما قدرت أنسخها'); }
+    };
+  }
+  function startClock() { stopClock(); if (X.done) return; tick = setInterval(() => { if (document.visibilityState === 'visible' && !$('#xw').hidden && $('#modal').hidden) { X.secs++; if (X.secs % 5 === 0) save(); info(); } }, 1000); }
   function stopClock() { if (tick) clearInterval(tick); tick = null; }
-  function start(kind, fresh) { load(kind, fresh); $('#xw').hidden = false; drawKb(); draw(); startClock(); if (!ls.get('kalima-seen-x', false)) { ls.set('kalima-seen-x', true); help(); } }
+  function start(kind, fresh, sz, lv) {
+    load(kind, fresh, sz, lv); $('#xw').hidden = false; $('#xGrid').classList.remove('won'); drawKb(); draw(); startClock();
+    if (!ls.get('kalima-seen-x', false)) { ls.set('kalima-seen-x', true); help(); } else if (X.done) result();
+  }
+  function clues() { openModal(`<h2>التلميحات</h2><div class="xlists in">${lists()}</div><button class="btn" id="cls">رجوع</button>`); $('#cls').onclick = closeModal; $('#sheet .xlists').onclick = e => { if (pickClue(e)) closeModal(); }; }
+  function pickClue(e) { const b = e.target.closest('[data-w]'); if (!b) return false; const w = P.words[+b.dataset.w]; sel = { i: w.cells.find(i => !X.fill[i]) ?? w.cells[0], d: w.d }; draw(); return true; }
   function help() {
-    openModal(`<h2>كلمات متقاطعة</h2><p>اضغط على أي خانة، ويطلع لك تلميح كلمتها فوق. اكتب الكلمة، والحروف اللي تتقاطع تخدم الكلمتين.</p>
-      <p><b>أفقي</b> يُقرأ من اليمين لليسار، و<b>عمودي</b> من فوق لتحت. اضغط على نفس الخانة مرة ثانية عشان تبدّل الاتجاه.</p>
+    openModal(`<h2>كلمات متقاطعة</h2><p>اضغط على أي خانة، ويطلع لك تلميح كلمتها فوق الكيبورد. اكتب الكلمة، والحروف اللي تتقاطع تخدم الكلمتين.</p>
+      <p><b>أفقي</b> يُقرأ من اليمين لليسار، و<b>عمودي</b> من فوق لتحت. اضغط على نفس الخانة مرة ثانية عشان تبدّل الاتجاه، والأسهم تنقلك بين الكلمات.</p>
+      <p><b>المصغّرة</b> شبكة ٥×٥ تخلص بدقيقة أو دقيقتين. و<b>الصعب</b> تلميحاته ألغاز وثقافة عامة.</p>
       <p>الهمزات على الألف ما تنكتب: «أسد» تنكتب «اسد».</p>
       <p><b>تحقق</b> يعلّم الحروف الغلط، و<b>اكشف</b> يعطيك حرف أو كلمة. تحلها كلها بدون كشف وتنحسب لك فوز.</p><button class="btn" id="cls">يلا</button>`);
     $('#cls').onclick = closeModal;
@@ -165,13 +220,15 @@
     if (i === sel.i && ds.length > 1) sel.d = sel.d === 'a' ? 'd' : 'a'; else { sel.i = i; if (!ds.includes(sel.d)) sel.d = ds[0]; }
     draw();
   });
-  $('#xLists').addEventListener('click', e => { const b = e.target.closest('[data-w]'); if (!b) return; const w = P.words[+b.dataset.w]; sel = { i: w.cells.find(i => !X.fill[i]) ?? w.cells[0], d: w.d }; draw(); $('#xGrid').scrollIntoView({ block: 'nearest' }); });
+  $('#xLists').addEventListener('click', pickClue);
+  $('#xClue').onclick = () => { const ds = wordsAt(sel.i).map(x => x.d); if (ds.length > 1) { sel.d = sel.d === 'a' ? 'd' : 'a'; draw(); } };
+  $('#xNextW').onclick = () => nextWord(1); $('#xPrevW').onclick = () => nextWord(-1); $('#xAll').onclick = clues;
   $('#xKb').addEventListener('click', e => { const b = e.target.closest('.k'); if (b && b.dataset.k !== 'SP') typeX(b.dataset.k); });
-  $('#xCheck').onclick = () => { X.checks++; X.bad = X.fill.map((ch, i) => ch && ch !== P.sol[i] ? i : -1).filter(i => i >= 0); save(); draw(); toast(X.bad.length ? AR(X.bad.length) + ' حروف غلط' : 'كل اللي كتبته صح'); };
+  $('#xCheck').onclick = () => { X.checks++; X.bad = X.fill.map((ch, i) => ch && ch !== P.sol[i] ? i : -1).filter(i => i >= 0); save(); draw(); toast(X.bad.length ? (X.bad.length === 1 ? 'حرف واحد غلط' : X.bad.length === 2 ? 'حرفين غلط' : AR(X.bad.length) + (X.bad.length < 11 ? ' حروف غلط' : ' حرف غلط')) : 'كل اللي كتبته صح'); };
   const reveal = cells => { for (const i of cells) if (X.fill[i] !== P.sol[i]) { X.fill[i] = P.sol[i]; if (!X.rev.includes(i)) X.rev.push(i); } X.bad = X.bad.filter(i => !cells.includes(i)); save(); draw(); finished(); };
   $('#xRevL').onclick = () => { if (sel.i >= 0) reveal([sel.i]); };
   $('#xRevW').onclick = () => { const w = curWord(); if (w) reveal(w.cells); };
-  $('#xNew').onclick = () => start('o', true);
+  $('#xNew').onclick = () => { if (!X.done && X.fill.some(Boolean) && !confirm('تترك هذي الشبكة وتفتح وحدة جديدة؟')) return; start('o', true, X.sz, X.lv); };
   $('#xHelp').onclick = help;
   $('#xMenu').onclick = () => { stopClock(); $('#xw').hidden = true; showMenu(); };
   addEventListener('keydown', e => {
@@ -188,6 +245,6 @@
     const ch = norm(e.key); if (LETTERS.has(ch)) { e.preventDefault(); typeX(ch); }
   });
   addEventListener('resize', () => { if (X && !$('#xw').hidden) draw(); });
-  window.xwOpen = kind => start(kind || 'd', false);
-  window.xwDailyDone = () => { const g = ls.get('kalima-x-d-' + today(), null); return !!(g && g.done); };
+  window.xwOpen = (kind, sz, lv) => start(kind || 'd', false, sz || 'm', lv || 'e');
+  window.xwDailyDone = (sz, lv) => { const g = ls.get(key('d', sz, lv), null); return !!(g && g.done); };
 })();

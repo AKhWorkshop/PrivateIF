@@ -10,7 +10,7 @@
    A link with ?room=CODE opens the room straight away (PIFOnline.fromLink(opts) returns true if it did).
    opts.leave() (optional): a "اطلع" button on the status bar while playing calls it.
 
-   PIFOnline.menu({ title, sub, local: "على جوال واحد", localSub, onLocal(), onSettings(), net: opts })
+   PIFOnline.menu({ title, sub, local: "على جوال واحد", localSub, onLocal(), onSettings(), how: ["short rule", …], net: opts })
      the game's first screen: play over the network, the game's own way, settings.
 
    net (host-run game: the host's device runs the game and tells each player what to show):
@@ -60,7 +60,13 @@
 .onl .logo{display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:14px}
 .onl .logo img{width:84px;height:84px;border-radius:22px}
 .onl .opt{display:flex;flex-direction:column;align-items:center;gap:3px;padding:16px 14px}
-.onl .opt small{font-size:13px;font-weight:500;opacity:.75}`;
+.onl .opt small{font-size:13px;font-weight:500;opacity:.75}
+.onl.mnu .row .b{font-size:15.5px;min-height:52px;padding:10px}
+.onl .b:focus-visible{outline:3px solid var(--onl-acc);outline-offset:2px}
+.onl .how{margin:0;padding:0;list-style:none;counter-reset:h;display:flex;flex-direction:column;gap:14px;font-size:16px;line-height:1.7}
+.onl .how li{counter-increment:h;display:flex;gap:12px}
+.onl .how li::before{content:counter(h,arabic-indic);flex:none;width:30px;height:30px;border-radius:50%;background:var(--onl-acc);color:var(--onl-on);font-weight:800;display:flex;align-items:center;justify-content:center;font-size:15px}
+@media (hover:hover){.onl .b:not(:disabled):hover{filter:brightness(1.08)}}`;
   function addCss() { if (document.getElementById("onl-css")) return; const s = document.createElement("style"); s.id = "onl-css"; s.textContent = css; document.head.appendChild(s); }
 
   function myName() {
@@ -223,11 +229,15 @@
     el.innerHTML = `<div class="in"><div class="logo">${icon ? `<img src="${esc(icon.href)}" alt="">` : ""}<h1>${esc(m.title || o.title || "")}</h1>${m.sub ? `<p class="s">${esc(m.sub)}</p>` : ""}</div>
       <button class="b go opt" id="mNet">العب عبر الشبكة<small>كل واحد يلعب من جواله</small></button>
       <button class="b opt" id="mLoc">${esc(m.local || "العب")}${m.localSub ? `<small>${esc(m.localSub)}</small>` : ""}</button>
-      ${m.onSettings ? `<button class="b opt" id="mSet">الإعدادات</button>` : ""}</div>`;
+      ${m.how || m.onSettings ? `<div class="row">${m.how ? `<button class="b" id="mHow">كيف ألعب</button>` : ""}${m.onSettings ? `<button class="b" id="mSet">الإعدادات</button>` : ""}</div>` : ""}</div>`;
     document.body.appendChild(el);
     const close = () => el.remove();
     el.querySelector("#mNet").onclick = () => { close(); open(Object.assign({}, o, { back() { o.back && o.back(); menu(m); } }), ""); };
     el.querySelector("#mLoc").onclick = () => { close(); m.onLocal && m.onLocal(); };
+    const hw = el.querySelector("#mHow"); if (hw) hw.onclick = () => {
+      el.scrollTop = 0; el.querySelector(".in").innerHTML = `<h1>كيف ألعب</h1><ol class="how">${m.how.map(x => `<li><span>${esc(x)}</span></li>`).join("")}</ol><button class="b go" id="mBack">فهمت</button>`;
+      el.querySelector("#mBack").onclick = () => { close(); menu(m); };
+    };
     const st = el.querySelector("#mSet"); if (st) st.onclick = () => { close(); m.onSettings(() => menu(m)); };
     return close;
   }
