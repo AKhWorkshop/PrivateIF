@@ -198,7 +198,8 @@ const MOPTS={game:'mafia',title:'مافيا الليل',min:4,max:16,accent:'var
   note:'الأدوار توصل كل واحد على جواله بالسر، والليل والتصويت من الجوال. تكلموا بمكالمة أو وأنتم قاعدين.',
   ready:n=>n+' لاعبين · '+mCount(n)+' مافيا',start:mStart,back:()=>mMenu()};
 function mMenu(){G=null;view('');PIFOnline.menu({title:'مافيا الليل',sub:'المافيا بينكم. اكشفوهم قبل لا يخلصون عليكم.',net:MOPTS,
-  local:'وزّع الأدوار على جوال واحد',localSub:'جوال واحد في نص القعدة، وهو الراوي',onLocal:setup,onSettings:done=>{setup();setOnly(done)}})}
+  local:'وزّع الأدوار على جوال واحد',localSub:'جوال واحد في نص القعدة، وهو الراوي',
+  how:['كل واحد يشوف دوره لحاله: مافيا، دكتور، محقق أو مواطن. لا تقول دورك لأحد.','في الليل المافيا تختار واحد يطلع، والدكتور يحمي واحد، والمحقق يسأل عن واحد.','في النهار تعرفون مين طلع، وتتناقشون مين المافيا.','بعدها تصوّتون، واللي عليه أكثر أصوات يطلع.','يفوز المواطنين إذا طلعت المافيا كلها. وتفوز المافيا إذا صار عددها مثل عدد الباقين أو أكثر.'],onLocal:setup,onSettings:done=>{setup();setOnly(done)}})}
 /* the settings screen: the same page as setup() without the players and the start button */
 function setOnly(done){['#names','#add','#go','#err','#mb'].forEach(q=>{const e=$(q);if(e)e.hidden=true});app.querySelectorAll('.sub').forEach(e=>e.hidden=true);
   app.querySelector('h1').textContent='الإعدادات';const b=document.createElement('button');b.className='btn go';b.textContent='تم';b.onclick=done;app.querySelector('.fade').appendChild(b)}
