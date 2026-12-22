@@ -483,6 +483,7 @@ function addHist(won){const h=hist().slice();h.push({w:G.ans,d:today(),ts:Date.n
 setTimeout(()=>{if(!window.PIF||!PIF.signedIn)return;const fk='kalima-pif-import-'+PIF.user;try{if(localStorage.getItem(fk))return}catch(e){return}
   const h=hist().map(e=>({m:e.m,l:e.l,k:e.k||'d',won:e.won,n:e.n,s:e.s}));const done=()=>{try{localStorage.setItem(fk,'1')}catch(e){}};
   if(!h.length)return done();PIF.kalimaImport(h).then(r=>{if(r&&!r.error)done()})},2000);
+setTimeout(()=>{if(window.PIF&&PIF.signedIn&&window.pifYesterday)pifYesterday(PIF.user,b=>PIF.win(b.k,true,undefined,b))},4000);
 function dateAdd(d,n){const t=new Date(d+'T12:00:00');t.setDate(t.getDate()+n);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}
 function calc(list){const won=list.filter(e=>e.won),dist={};won.forEach(e=>dist[e.n]=(dist[e.n]||0)+1);
   const dl=list.filter(e=>e.k==='d'),wonD=new Set(dl.filter(e=>e.won).map(e=>e.d)),playD=new Set(dl.map(e=>e.d));
@@ -747,6 +748,7 @@ fetch('words.json').then(r=>r.json()).then(j=>{W=j;for(const L of [3,4,5,6])GUES
   .catch(()=>{$('#board').innerHTML='<p style="color:var(--muted);text-align:center">ما قدرت أحمّل المعجم. حدّث الصفحة.</p>'});
 </script>
 <script src="ladder-words.js"></script>
+<script src="yesterday.js"></script>
 <script src="crossword-words.js"></script>
 <script src="crossword-more.js"></script>
 <script src="crossword.js"></script>
