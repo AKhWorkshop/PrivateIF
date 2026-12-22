@@ -44,7 +44,7 @@ html,body{min-height:100%}
 body{background:var(--bg);color:var(--ink);font-family:var(--font);transition:background .25s;
   -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 button,select{font:inherit;color:inherit}
-.app{max-width:460px;margin:0 auto;padding-inline:16px;padding-block:8px 20px;
+.app{max-width:460px;margin:0 auto;padding-inline:16px;padding-block:44px 20px;
   display:flex;flex-direction:column;gap:10px;box-sizing:border-box}
 header{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 h1{font-size:18px;font-weight:600;margin:0;margin-inline-end:auto}
@@ -54,9 +54,13 @@ select,.ghost{background:transparent;border:1px solid var(--line);border-radius:
 .start .sheet{width:100%;max-width:340px;display:flex;flex-direction:column;gap:12px;text-align:center}
 .start h2{margin:0 0 8px;font-size:26px;font-weight:600}
 .start p{margin:8px 0 0;color:var(--muted);font-size:13px}
+.start .sheet{max-height:100%;overflow-y:auto;scrollbar-width:none;padding-block:36px 8px;box-sizing:border-box}
+.start h3{margin:6px 0 0;font-size:16px;font-weight:600;text-align:start;display:flex;justify-content:space-between;align-items:baseline}.start h3 small{font-size:13px;font-weight:400;color:var(--muted)}
+.start .lv.dy button{border-color:var(--user);border-width:1.5px}.start .lv.dy button small b{font-weight:700;color:var(--user)}.start .lv.dy button.ok{opacity:.7}
+.start #dNote{margin:0;text-align:start;line-height:1.7}.start #dNote:empty{display:none}
 .start .lv{display:grid;gap:8px}
-.start .ic{width:84px;height:84px;border-radius:22px;margin:0 auto}
-.start .lv button[data-d]{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;text-align:start;min-height:56px}
+.start .ic{width:60px;height:60px;border-radius:16px;margin:0 auto}
+.start .sheet .lv button{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;text-align:start;min-height:56px}
 .start .lv small,.start .cont small{font-size:13px;font-weight:400;opacity:.75}
 .start .cont{display:flex;flex-direction:column;align-items:center;gap:2px}
 .start button:active{transform:scale(.98)}
@@ -73,7 +77,7 @@ select,.ghost{background:transparent;border:1px solid var(--line);border-radius:
 .tones button{width:20px;height:20px;border-radius:50%;border:2px solid var(--board);padding:0;box-shadow:0 0 0 1px var(--line)}
 .tones button[aria-pressed="true"]{box-shadow:0 0 0 2px var(--ink)}
 .boardwrap{display:flex;justify-content:center}
-#grid{direction:ltr;width:min(100%,calc(100svh - 300px),440px);min-width:260px;aspect-ratio:1;display:grid;grid-template-columns:repeat(9,1fr);
+#grid{direction:ltr;width:min(100%,calc(100svh - 336px),440px);min-width:260px;aspect-ratio:1;display:grid;grid-template-columns:repeat(9,1fr);
   background:var(--board);border:2.5px solid var(--ink);box-sizing:border-box;touch-action:none;container-type:inline-size;border-radius:3px}
 .cell{position:relative;border-right:1px solid var(--line);border-bottom:1px solid var(--line);
   display:flex;align-items:center;justify-content:center;font-size:7cqw;font-weight:400;line-height:1;box-sizing:border-box;min-width:0}
@@ -126,8 +130,11 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--ring);outline-
   <div class="sheet">
     <img class="ic" src="../brand/games/sudoku.svg" alt="">
     <h2>سودوكو مرسام</h2>
+    <h3>تحدي اليوم <small id="dDate"></small></h3>
+    <div class="lv dy"><button data-t="40">سهل<small></small></button><button data-t="32">متوسط<small></small></button><button data-t="26">صعب<small></small></button></div>
+    <p id="dNote"></p>
+    <h3>لعب مفتوح <small>بدون نقاط</small></h3>
     <button class="big cont" id="cont" hidden>كمّل لغزك<small id="contS"></small></button>
-    <p>لغز جديد</p>
     <div class="lv"><button data-d="40">سهل<small>ينحل خطوة بخطوة</small></button><button data-d="32">متوسط<small>يبي له علامات</small></button><button data-d="26">صعب<small>أرقام قليلة وتفكير طويل</small></button></div>
     <details><summary>لغز بتاريخ معيّن</summary><label>اختر التاريخ، بعدها المستوى. نفس التاريخ يعطي نفس اللغز للكل.<input type="date" id="day"></label></details>
     <details><summary>كيف ألعب</summary><p>عبّ الخانات بأرقام من ١ إلى ٩، بدون ما يتكرر رقم في الصف أو العمود أو المربع. تقدر تكتب علامات صغيرة في الزاوية أو الوسط، وتلوّن الخانات، وتسحب إصبعك تحدد أكثر من خانة.</p></details>
@@ -201,13 +208,20 @@ async function gen(t,onTick){const L=LV[t];let best=null;
   return best||attempt(t)}
 
 /* ---------- state ---------- */
-function save(){try{localStorage.setItem('marsam',JSON.stringify(S))}catch(e){}}
+/* today's challenge: one puzzle a level, the same for everyone, by Riyadh's date. It is kept apart from open play */
+const PTS={40:20,32:30,26:50},LN={40:'سهل',32:'متوسط',26:'صعب'};
+const today=()=>new Date(Date.now()+108e5).toISOString().slice(0,10);
+function daily(d){let x=null;try{x=JSON.parse(localStorage.getItem('marsam-day'))}catch(e){}return x&&x.day===(d||today())?x:{day:d||today(),p:{}}}
+function save(){try{if(S.day){const x=daily(S.day);x.p[S.diff]=S;localStorage.setItem('marsam-day',JSON.stringify(x))}else localStorage.setItem('marsam',JSON.stringify(S))}catch(e){}}
+/* the points of a solved challenge; sent again later if there was no network or no account then */
+async function pay(g){if(!g||!g.day||!g.won||g.paid||!window.PIF||!PIF.signedIn)return;g.paid=true;
+  const r=await PIF.win(g.diff,true,g.day);if(!r||r.error)g.paid=false;const x=daily(g.day);if(x.p[g.diff]){x.p[g.diff].paid=g.paid;try{localStorage.setItem('marsam-day',JSON.stringify(x))}catch(e){}}}
 function load(){try{return JSON.parse(localStorage.getItem('marsam'))}catch(e){return null}}
 let busy=false;
 async function newGame(t,day){if(busy)return;busy=true;$('#start').hidden=true;say('جاري تجهيز اللغز...');
   rng=day?seeded(+day.replace(/-/g,'')*10+[40,32,26].indexOf(t)):Math.random;const{puz,sol}=await gen(t,k=>say('جاري تجهيز اللغز... '+k));rng=Math.random;busy=false;
-  S={cells:puz.map(v=>({v,g:!!v,c:[],m:[],k:0})),sol,sec:0,mode:S?S.mode:'v',h:S?S.h:215,diff:t,won:false};
-  sel.clear();undoStack=[];wrong.clear();say(day?'لغز يوم '+day:'اسحب إصبعك لتحديد أكثر من خانة');save();render()}
+  S={cells:puz.map(v=>({v,g:!!v,c:[],m:[],k:0})),sol,sec:0,mode:S?S.mode:'v',h:S?S.h:215,diff:t,won:false,day:day&&day===today()?day:undefined};
+  sel.clear();undoStack=[];wrong.clear();say(S.day?'تحدي اليوم، عليه '+PTS[t]+' نقطة':day?'لغز يوم '+day:'اسحب إصبعك لتحديد أكثر من خانة');save();render()}
 function say(t,win){const m=$('#msg');m.textContent=t;m.classList.toggle('win',!!win)}
 function snap(){undoStack.push(JSON.stringify(S.cells));if(undoStack.length>200)undoStack.shift()}
 
@@ -262,10 +276,10 @@ function erase(all){if(!sel.size)return;snap();wrong.clear();const cs=[...sel].m
   else ed.forEach(x=>x.v=0);
   after()}
 function after(){
-  if(S.cells.every((x,i)=>x.v===S.sol[i])){if(!S.won){S.won=true;say('أحسنت! حليتها في '+$('#timer').textContent,true)}}
+  if(S.cells.every((x,i)=>x.v===S.sol[i])){if(!S.won){S.won=true;pay(S);say('أحسنت! حليتها في '+$('#timer').textContent,true)}}
   else if(S.won){S.won=false}
   save();render()}
-function undo(){const p=undoStack.pop();if(!p){say('ما فيه شي تتراجع عنه');return}S.cells=JSON.parse(p);wrong.clear();S.won=false;after()}
+function undo(){const p=undoStack.pop();if(!p){say('ما فيه شي تتراجع عنه');return}S.cells=JSON.parse(p);wrong.clear();after()}
 function check(){wrong.clear();let empty=0;S.cells.forEach((x,i)=>{if(!x.v)empty++;else if(x.v!==S.sol[i])wrong.add(i)});
   if(wrong.size)say('فيه '+wrong.size+' خانة غلط، معلّمة بالأحمر');
   else if(empty)say('كل اللي كتبته صح، باقي '+empty+' خانة');
@@ -282,9 +296,17 @@ $('#modes').addEventListener('click',e=>{const b=e.target.closest('button');if(b
 $('#tones').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.h=b.dataset.h==='w'?'w':+b.dataset.h;save();render()}});
 $('#undo').onclick=()=>{undo();focusKb()};$('#erase').onclick=()=>{erase();focusKb()};$('#eraseall').onclick=()=>erase(true);$('#check').onclick=check;
 function focusKb(){}
-function openStart(){const st=$('#start');st.hidden=false;const go=!!(S&&S.cells&&!S.won);$('#cont').hidden=!go;if(go){const n=S.cells.filter(c=>c.v).length;$('#contS').textContent=`${{40:'سهل',32:'متوسط',26:'صعب'}[S.diff]||''} · ${Math.round(n/81*100)}% · ${Math.floor(S.sec/60)}:${String(S.sec%60).padStart(2,'0')}`}$('#day').value=''}
+function openStart(){const st=$('#start'),O=load(),D=daily();if(S)save();st.hidden=false;
+  $('#dDate').textContent=new Date().toLocaleDateString('ar-SA-u-ca-gregory-nu-latn',{weekday:'long',day:'numeric',month:'long',timeZone:'Asia/Riyadh'});
+  for(const b of st.querySelectorAll('[data-t]')){const g=D.p[b.dataset.t],n=g?g.cells.filter(c=>c.v).length:0;b.classList.toggle('ok',!!(g&&g.won));
+    b.lastElementChild.innerHTML=g&&g.won?'خلصته ✓ '+mmss(g.sec):(g?'كمّل '+Math.round(n/81*100)+'% · ':'')+'<b>'+PTS[b.dataset.t]+' نقطة</b>';if(g)pay(g)}
+  $('#dNote').textContent=window.PIF&&!PIF.signedIn?'سجّل دخولك من الموقع عشان تنحسب لك النقاط.':'';
+  const go=!!(O&&O.cells&&!O.won);$('#cont').hidden=!go;if(go){const S=O;const n=S.cells.filter(c=>c.v).length;$('#contS').textContent=`${{40:'سهل',32:'متوسط',26:'صعب'}[S.diff]||''} · ${Math.round(n/81*100)}% · ${Math.floor(S.sec/60)}:${String(S.sec%60).padStart(2,'0')}`}$('#day').value=''}
 $('#new').onclick=openStart;
-$('#cont').onclick=()=>{$('#start').hidden=true};
+const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function resume(g){S=Object.assign(g,S?{h:S.h}:{});sel.clear();undoStack=[];wrong.clear();$('#start').hidden=true;say(S.won?'حليتها في '+mmss(S.sec):S.day?'تحدي اليوم، عليه '+PTS[S.diff]+' نقطة':'اسحب إصبعك لتحديد أكثر من خانة',S.won);render()}
+$('#cont').onclick=()=>resume(load());
+$('#start').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;const g=daily().p[b.dataset.t];g?resume(g):newGame(+b.dataset.t,today())});
 $('#start').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b)newGame(+b.dataset.d,$('#day').value||null)});
 addEventListener('keydown',e=>{
   if(e.key>='1'&&e.key<='9')press(+e.key);
@@ -298,7 +320,7 @@ addEventListener('keydown',e=>{
 /* ---------- boot ---------- */
 S=load();
 if(!S||!S.cells||S.cells.length!==81)S=null;else render();openStart();
-tick=setInterval(()=>{if(S&&!S.won&&!document.hidden){S.sec++;showTime();if(S.sec%5===0)save()}},1000);
+tick=setInterval(()=>{if(S&&!S.won&&!document.hidden&&$('#start').hidden){S.sec++;showTime();if(S.sec%5===0)save()}},1000);
 </script>
 <a class="home" href="../">الرئيسية</a>
 

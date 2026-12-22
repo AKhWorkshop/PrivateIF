@@ -70,7 +70,7 @@
   function addCss() { if (document.getElementById("onl-css")) return; const s = document.createElement("style"); s.id = "onl-css"; s.textContent = css; document.head.appendChild(s); }
 
   function myName() {
-    try { const u = window.PIF && PIF.user; if (u) return u; } catch (e) {}
+    try { const u = window.PIF && PIF.name; if (u) return u; } catch (e) {}
     try { return localStorage.getItem(NAME_KEY) || ""; } catch (e) { return ""; }
   }
   function keepName(n) { try { localStorage.setItem(NAME_KEY, n); } catch (e) {} }

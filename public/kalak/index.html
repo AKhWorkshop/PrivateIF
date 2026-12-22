@@ -160,7 +160,7 @@ function reveal(){const opts=options(),gain={};G.p.forEach(p=>gain[p.name]=0);
   $('#n').onclick=()=>{G.r++;G.r<G.rounds?newRound():final()}}
 function board(gain){const ps=[...G.p].sort((a,b)=>b.score-a.score);
   return `<div class="board">${ps.map((p,i)=>`<div class="${i===0&&p.score>0?'first':''}"><span>${esc(p.name)}</span>${gain&&gain[p.name]?`<em>+${gain[p.name]}</em>`:''}<b>${p.score}</b></div>`).join('')}</div>`}
-function final(){const ps=[...G.p].sort((a,b)=>b.score-a.score),top=ps.filter(p=>p.score===ps[0].score);
+function final(){if(window.PIF)PIF.win('',false);const ps=[...G.p].sort((a,b)=>b.score-a.score),top=ps.filter(p=>p.score===ps[0].score);
   view(`<h1>${top.length>1?'تعادل بين '+top.map(p=>esc(p.name)).join(' و'):'الفايز '+esc(top[0].name)}</h1>${board()}
     <div style="display:flex;gap:8px"><button class="btn go" id="again">جولة جديدة</button><button class="btn" id="back">الإعدادات</button></div>`);
   $('#again').onclick=()=>{setup();$('#go').click()};$('#back').onclick=setup}
@@ -194,7 +194,7 @@ function kStart(net){NET=net;const HS={};
     else if(K.ph==='pick'){const w=live().filter(j=>K.picks[j]==null);v={...base(),ph:'pick',done:K.picks[i]!=null,waiting:w.map(j=>K.p[j].name),
       opts:opts().map((o,k)=>({t:o.t,k,mine:o.by===i})).filter(o=>!o.mine).map(o=>({t:o.t,k:o.k}))}}
     else if(K.ph==='reveal')v={...base(),...K.res,ph:'reveal',host:i===0,last:K.r+1>=K.rounds};
-    else v={ph:'final',board:boardOf(),host:i===0};
+    else v={ph:'final',board:boardOf(),host:i===0,won:p.score>0&&p.score===Math.max(...K.p.filter(x=>!x.out).map(x=>x.score))};
     net.show(net.players[i].id,v)})}
   function reveal(){const o=opts(),gain={};live().forEach(i=>gain[i]=0);
     for(const [who,k] of Object.entries(K.picks)){const x=o[k];if(!x)continue;if(x.by<0)gain[who]+=POINT_TRUTH;else if(gain[x.by]!=null)gain[x.by]+=POINT_FOOL}
@@ -216,8 +216,9 @@ function kStart(net){NET=net;const HS={};
   net.onDrop(id=>{const i=idx(id);if(i<0)return;K.p[i].out=true;if(live().length<2){net.all({end:'ما بقى لاعبين كفاية.'});return net.leave(),kEnd('ما بقى لاعبين كفاية.')}check()});
   round()}
 function kEnd(t){NET=null;G=null;view(`<h1>انتهت اللعبة</h1><p class="sub">${esc(t)}</p><button class="btn go" id="b">رجوع</button>`);$('#b').onclick=kMenu}
-function kDraw(v){if(!NET)return;
-  if(v.ph==='final'){G=null;const top=v.board.filter(p=>p.score===v.board[0].score);
+let PAID=false;
+function kDraw(v){if(!NET)return;if(v.ph!=='final')PAID=false;
+  if(v.ph==='final'){if(!PAID&&window.PIF){PAID=true;PIF.win('',!!v.won)}G=null;const top=v.board.filter(p=>p.score===v.board[0].score);
     view(`<h1>${top.length>1?'تعادل بين '+top.map(p=>esc(p.name)).join(' و'):'الفايز '+esc(top[0].name)}</h1>${kBoard(v.board)}
       ${v.host?'<button class="btn go" id="again">جولة جديدة بنفس اللاعبين</button>':'<p class="sub">ننتظر المضيف</p>'}<button class="btn ghost" id="out">اطلع</button>`);
     if(v.host)$('#again').onclick=()=>NET.toHost({again:1});$('#out').onclick=kQuit;return}
