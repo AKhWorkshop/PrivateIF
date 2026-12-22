@@ -25,10 +25,11 @@
 //  2.0: a name and a simple password (no e-mail)
 //    POST   /auth/register         {user, pass} → {id, token, user}
 //    POST   /auth/login            {user, pass} → {id, token, user, admin}
-//    POST   /auth/password         {old, pass}                               (auth)
+//    POST   /auth/password         {old, pass}; old is not needed after signing in with a temporary password (auth)
 //  the account called "admin" signs in with the secret ADMIN_PASS (npx wrangler secret put ADMIN_PASS)
 //    GET    /site                  the site's look and its list of games (public)
 //    PUT    /site                  {title, accent, bg, games:[{id,name,desc,path,online}]}   (admin)
+//    POST   /admin/temp            {user} → {user, pass, until}: a temporary password for a player who forgot theirs (admin)
 //    POST   /admin/commit          {message, files:[{path, b64 | text | del}]} → one commit on GitHub (admin)
 //    friends and stats (auth; accounts with a name only)
 //    GET  /friends                 {friends, incoming, outgoing}
@@ -45,6 +46,7 @@ const VERSION = "2.3.0";
 const ADMIN_ID = "aadmin0000000000";
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";   // no 0/O/1/I
 const LIMITS = {
+  tempPassMs: 24 * 3600_000,    // a temporary password works for a day
   messageBytes: 16 * 1024,      // biggest single message
   playerData: 1000,             // JSON chars of each player's own data
   stateBytes: 64 * 1024,        // whole shared room state
@@ -200,8 +202,11 @@ async function accountRoutes(req, env, url, route, sub, headers) {
       if (!(await C.userSet(u, { a: id, s: salt, h: await pbk(pw, salt) }, true))) throw fail(409, "name taken");
       return json({ ...(await newDevice(acc, id)), user: u }, headers, 201);
     }
-    if (!rec || rec.h !== (await pbk(pw, rec.s))) throw fail(401, "wrong name or password");
-    return json({ ...(await newDevice(accountStub(env, rec.a), rec.a)), user: u, admin: false }, headers);
+    // a temporary password is all digits: accept it typed on an Arabic keyboard too
+    const typed = rec && rec.tmp ? pw.trim().replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660) : pw;
+    if (!rec || rec.h !== (await pbk(typed, rec.s))) throw fail(401, "wrong name or password");
+    if (rec.tmp && rec.tmp < Date.now()) throw fail(401, "temporary password expired");
+    return json({ ...(await newDevice(accountStub(env, rec.a), rec.a)), user: u, admin: false, ...(rec.tmp ? { temp: true } : {}) }, headers);
   }
   if (route === "site" && M === "GET") return json(await codesStub(env).site(), headers);
   const me = await auth(req, env);
@@ -209,13 +214,26 @@ async function accountRoutes(req, env, url, route, sub, headers) {
   if (route === "auth" && sub === "password" && M === "POST") {
     if (isAdmin) throw fail(400, "the admin password is the ADMIN_PASS secret");
     const { old, pass } = await readJSON(req, 1000), name = (await me.acc.info()).name, C = codesStub(env), rec = await C.userGet(name);
-    if (!rec || rec.a !== me.id || rec.h !== (await pbk(String(old || ""), rec.s))) throw fail(401, "wrong password");
-    if (String(pass || "").length < 4) throw fail(400, "password: at least 4 characters");
-    const salt = rand36(16); await C.userSet(name, { a: me.id, s: salt, h: await pbk(String(pass), salt) }); return json({ ok: true }, headers);
+    // rec.tmp: making the temporary password signed every device out, so whoever is in now used it
+    if (!rec || rec.a !== me.id || (!rec.tmp && rec.h !== (await pbk(String(old || ""), rec.s)))) throw fail(401, "wrong password");
+    if (String(pass || "").length < 4 || String(pass).length > 100) throw fail(400, "password: at least 4 characters");
+    const salt = rand36(16); await C.userSet(name, { a: me.id, s: salt, h: await pbk(String(pass), salt) });
+    if (rec.tmp) await me.acc.reset(me.hash);
+    return json({ ok: true }, headers);
   }
   if (route === "site" && M === "PUT") {
     if (!isAdmin) throw fail(403, "admin only");
     const b = await readJSON(req, 64 * 1024); return json(await codesStub(env).setSite(b), headers);
+  }
+  if (route === "admin" && sub === "temp" && M === "POST") {
+    if (!isAdmin) throw fail(403, "admin only");
+    const u = String((await readJSON(req, 500)).user || "").trim().toLowerCase(), C = codesStub(env);
+    if (u === "admin") throw fail(400, "the admin password is the ADMIN_PASS secret");
+    const rec = await C.userGet(u); if (!rec) throw fail(404, "no such player");
+    const pass = Array.from(crypto.getRandomValues(new Uint32Array(8)), n => n % 10).join(""), salt = rand36(16), until = Date.now() + LIMITS.tempPassMs;
+    await C.userSet(u, { a: rec.a, s: salt, h: await pbk(pass, salt), tmp: until });
+    await accountStub(env, rec.a).reset("");
+    return json({ user: u, pass, until }, headers);
   }
   if (route === "admin" && sub === "commit" && M === "POST") {
     if (!isAdmin) throw fail(403, "admin only");

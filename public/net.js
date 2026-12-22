@@ -162,7 +162,11 @@
     }
     get user() { return this.cred.user || ""; }
     get admin() { return !!this.cred.admin; }
-    changePassword(old, pass) { return this._c("/auth/password", { method: "POST", body: { old, pass } }); }
+    async changePassword(old, pass) { const r = await this._c("/auth/password", { method: "POST", body: { old, pass } }); if (this.cred.temp) { delete this.cred.temp; store.set(keyFor(this.server), this.cred); } return r; }
+    /** signed in with a temporary password: a new one has to be chosen */
+    get temp() { return !!this.cred.temp; }
+    /** admin: a temporary password for a player who forgot theirs → {user, pass, until} */
+    tempPassword(user) { return this._c("/admin/temp", { method: "POST", body: { user } }); }
     setSite(site) { return this._c("/site", { method: "PUT", body: site }); }
     /** admin: one commit to the game's GitHub repo. files: [{path:"public/...", b64 | text | del:true}] */
     commit(files, message) { return this._c("/admin/commit", { method: "POST", body: { files, message } }); }

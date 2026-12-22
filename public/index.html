@@ -50,9 +50,9 @@ input[type=color]{padding:3px;height:44px}
 .ok{color:var(--ok)}
 .code{font-family:"Alexandria",sans-serif;font-weight:600;letter-spacing:6px;direction:ltr}
 /* sign in */
-#signBox{max-width:440px;margin:48px auto 0;padding:32px;display:flex;flex-direction:column;gap:16px}
-#signBox h1{font:700 30px/1.3 var(--disp)}#signBox input{background:var(--field);min-height:46px}
-#signBox button{min-height:48px}
+#signBox,#newBox{max-width:440px;margin:48px auto 0;padding:32px;display:flex;flex-direction:column;gap:16px}
+#signBox h1,#newBox h1{font:700 30px/1.3 var(--disp)}#signBox input,#newBox input{background:var(--field);min-height:46px}
+#signBox button,#newBox button{min-height:48px}
 .signMark{width:56px;height:56px;margin-bottom:8px}
 /* sections: tabs in the header on computers, a bar at the bottom on phones */
 #nav{display:flex;gap:4px;margin-inline-start:12px}
@@ -116,6 +116,7 @@ details{border-top:1px solid var(--line);padding-top:6px}details[open]{display:f
 .ge{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#1C1C1C;border-radius:12px;padding:10px}
 .ge input{min-height:38px;font-size:13px;background:var(--charcoal)}.ge label{display:flex;gap:6px;align-items:center;font-size:13px;color:#CFC5B0}.ge input[type=checkbox]{width:auto;min-height:0;accent-color:var(--gold)}
 .ge button{background:transparent;border:1px solid #333;color:var(--ivory);min-height:36px;font-size:13px}
+.tmpBox{border-top:1px solid #333;padding-top:14px;display:flex;flex-direction:column;gap:10px}#adminBox .tmpBox h3{font-size:16px;color:var(--ivory);margin:0}.tmpRow,.tmpOut{display:flex;gap:8px;align-items:center}.tmpRow input{flex:1;min-width:0}#adminBox .tmpBox button{background:var(--gold);color:var(--charcoal);white-space:nowrap}.tmpOut b{flex:1;font-size:26px;letter-spacing:.12em;text-align:center;background:#1C1C1C;border-radius:12px;padding:8px;user-select:all}
 .admBtns{display:flex;gap:8px}.admBtns #aAdd{background:transparent;border:1px dashed #5A554A;color:var(--ivory)}.admBtns #aSave{flex:1;background:var(--gold);color:var(--charcoal)}
 #adminBox .err{color:#FFB4A9}#adminBox .note{margin:0;font-size:12px;line-height:1.6;color:#CFC5B0}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0}
@@ -132,7 +133,7 @@ details{border-top:1px solid var(--line);padding-top:6px}details[open]{display:f
 @media (max-width:760px){
   .hwrap{padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;gap:10px;flex-wrap:nowrap}.mark{width:38px;height:38px}.brandBig{font-size:22px}#title{font-size:11px;margin-top:3px}
   main{padding:20px 16px calc(92px + env(safe-area-inset-bottom,0px))}
-  .card{padding:18px}#signBox{padding:22px;margin-top:16px}.secT{font-size:21px;margin-bottom:10px}.view>*+.secT{margin-top:24px}
+  .card{padding:18px}#signBox,#newBox{padding:22px;margin-top:16px}.secT{font-size:21px;margin-bottom:10px}.view>*+.secT{margin-top:24px}
   #whoName{display:none}
   #nav{position:fixed;inset:auto 0 0 0;z-index:20;margin:0;gap:0;background:var(--charcoal);border-top:1px solid #2A2A2A;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
   #nav a{flex:1;flex-direction:column;justify-content:center;gap:3px;min-height:52px;padding:0;font-size:12px}
@@ -170,6 +171,13 @@ details{border-top:1px solid var(--line);padding-top:6px}details[open]{display:f
   <button id="login" data-t="login"></button>
   <button class="out" id="reg" data-t="reg"></button>
   <p class="err" id="signErr" role="alert"></p>
+  <p class="note" data-t="forgot"></p>
+</section>
+<section class="card" id="newBox" hidden>
+  <div><h1 data-t="nwT"></h1><p class="mut" style="margin:4px 0 0" data-t="nwS"></p></div>
+  <label class="f"><span data-t="newPass"></span><input id="nw" type="password" maxlength="100" autocomplete="new-password"></label>
+  <button id="nwGo" data-t="nwGo"></button>
+  <p class="err" id="nwErr" role="alert"></p>
 </section>
 
 <div id="home" hidden>
@@ -221,6 +229,10 @@ details{border-top:1px solid var(--line);padding-top:6px}details[open]{display:f
         <div class="admBtns"><button id="aAdd" data-t="addGame"></button><button id="aSave" data-t="saveSite"></button></div>
         <p class="err" id="aErr"></p>
         <p class="note" data-t="admNote"></p>
+        <div class="tmpBox"><h3 data-t="tpT"></h3><p class="note" data-t="tpS"></p>
+          <div class="tmpRow"><input id="tpU" maxlength="20" autocomplete="off" autocapitalize="none" dir="auto"><button id="tpGo" data-t="tpGo"></button></div>
+          <div class="tmpOut" id="tpOut" hidden><b id="tpPass" dir="ltr"></b><button id="tpCopy"></button></div>
+          <p class="err" id="tpErr" role="alert"></p></div>
       </section></div></div>
   </div>
 </div>
@@ -243,6 +255,10 @@ const TX={
   mkTitle:['جلسة جديدة','New session'],game:['اللعبة','Game'],mkRoom:['افتح جلسة','Open a session'],joinTitle:['عندك رقم صفقة؟','Got a deal code?'],code:['رقم الصفقة','Deal code'],join:['ادخل','Join'],pubRooms:['غرف مفتوحة تنتظر لاعبين','Open rooms waiting for players'],noPub:['ما فيه غرف مفتوحة الحين. افتح غرفة من أي لعبة فوق.','No open rooms right now. Open one from a game above.'],
   room:['جلسة','Session'],copy:['انسخ الرقم','Copy code'],copied:['انسخ ✓','Copied ✓'],openGame:['افتح اللعبة','Open the game'],leave:['اطلع','Leave'],players:['الشركاء','Partners'],chat:['الدردشة','Chat'],msg:['اكتب رسالة','Write a message'],send:['أرسل','Send'],
   acc:['حسابي','My account'],oldPass:['الباسورد الحالي','Current password'],newPass:['الباسورد الجديد','New password'],chg:['غيّر الباسورد','Change password'],chgOk:['تم تغيير الباسورد ✓','Password changed ✓'],
+  forgot:['نسيت الباسورد؟ كلّم الأدمن يعطيك باسورد مؤقت.','Forgot your password? Ask the admin for a temporary one.'],
+  nwT:['اختر باسورد جديد','Choose a new password'],nwS:['دخلت بباسورد مؤقت. حط باسورد جديد تتذكره.','You used a temporary password. Set a new one you will remember.'],nwGo:['احفظ وادخل','Save and continue'],
+  tpT:['نسى الباسورد','Forgotten password'],tpS:['اكتب اسم اللاعب ويطلع لك باسورد مؤقت ترسله له. يشتغل ٢٤ ساعة، والباسورد القديم يوقف ويطلع من كل أجهزته.','Type the player’s name to get a temporary password to send them. It works for 24 hours. The old password stops working and they are signed out everywhere.'],
+  tpGo:['باسورد مؤقت','Temporary password'],tpAsk:['تعطي هذا اللاعب باسورد مؤقت؟ القديم بيوقف: ','Give this player a temporary password? The old one will stop working: '],tpMsg:['باسوردك المؤقت في الصندوق: ','Your temporary PrivateIF password: '],tpCopy:['انسخ الرسالة','Copy message'],
   admT:['مجلس الإدارة','The board'],admin:['أدمن','Admin'],siteName:['اسم الموقع','Site name'],siteNameEn:['اسم الموقع بالإنقليزي','Site name in English'],cAcc:['الأساسي','Main'],cBg:['الخلفية','Background'],cCard:['البطاقات','Cards'],
   gamesL:['الألعاب','Games'],addGame:['+ لعبة','+ Game'],saveSite:['احفظ الموقع','Save the site'],saved:['تم الحفظ ✓','Saved ✓'],
   admNote:['التعديلات تنحفظ على GitHub والموقع يتحدث خلال دقيقة أو دقيقتين.','Changes are saved on GitHub and the site updates in a minute or two.'],
@@ -265,7 +281,7 @@ const TX={
   kNoKal:['العب كُليَمة وأنت داخل حسابك وتطلع إحصائياتك هنا.','Play Kalima while signed in and your stats show here.'],
   mw:['ألوان','Colours'],mc:['أرقام','Numbers'],mp:['مضلّع','Shapes'],mx:['كلمات متقاطعة','Crossword'],xm:['مصغّرة','mini'],xb:['كبيرة','big'],xe:['سهل','easy'],xh:['صعب','hard'],letters:['حروف','letters'],kd:['يومي','daily'],ko:['حر','free play']};
 const T=k=>(TX[k]||[k,k])[LANG==='ar'?0:1];
-const ERR={'no such player':['ما فيه لاعب بهالاسم','No player with that name'],'that is you':['هذا أنت 🙂','That is you'],'too many friends':['وصلت حد الأصدقاء','Friend limit reached'],'no request':['الطلب انلغى','The request is gone'],'name taken':['الاسم مأخوذ','That name is taken'],'wrong name or password':['الاسم أو الباسورد غلط','Wrong name or password'],'password: at least 4 characters':['الباسورد 4 حروف على الأقل','The password needs at least 4 characters'],'name: 3-20 letters or numbers':['الاسم من 3 إلى 20 حرف أو رقم','The name is 3 to 20 letters or numbers'],'too many tries, wait an hour':['محاولات كثيرة، انتظر ساعة','Too many tries, wait an hour'],'wrong password':['الباسورد الحالي غلط','The current password is wrong'],'admin only':['للأدمن بس','Admin only'],'room is full':['الجلسة مليانة','The session is full'],'room not found':['ما فيه جلسة بهذا الرقم','No session with that code'],'room is locked':['الجلسة مقفولة','The session is locked'],'could not connect':['ما قدرت أتصل','Could not connect'],'not signed in':['سجّل دخولك أول','Sign in first'],'the admin password is the ADMIN_PASS secret':['باسورد الأدمن هو ADMIN_PASS في Cloudflare','The admin password is the ADMIN_PASS secret in Cloudflare'],'wrong or expired code':['الرمز غلط أو انتهى','Wrong or expired code'],'too big':['كبير زيادة','Too big'],'bad room code':['رقم الصفقة غلط','Bad deal code'],'not found':['مو موجود','Not found'],'origin not allowed':['هذا الموقع ممنوع','This site is not allowed'],'GITHUB_TOKEN / GITHUB_REPO secrets are not set':['ناقص GITHUB_TOKEN أو GITHUB_REPO في Cloudflare','GITHUB_TOKEN / GITHUB_REPO are not set in Cloudflare']};
+const ERR={'temporary password expired':['الباسورد المؤقت انتهى، اطلب واحد جديد من الأدمن','The temporary password has expired, ask the admin for a new one'],'the admin password is the ADMIN_PASS secret':['باسورد الأدمن يتغيّر من Cloudflare','The admin password is changed in Cloudflare'],'no such player':['ما فيه لاعب بهالاسم','No player with that name'],'that is you':['هذا أنت 🙂','That is you'],'too many friends':['وصلت حد الأصدقاء','Friend limit reached'],'no request':['الطلب انلغى','The request is gone'],'name taken':['الاسم مأخوذ','That name is taken'],'wrong name or password':['الاسم أو الباسورد غلط','Wrong name or password'],'password: at least 4 characters':['الباسورد 4 حروف على الأقل','The password needs at least 4 characters'],'name: 3-20 letters or numbers':['الاسم من 3 إلى 20 حرف أو رقم','The name is 3 to 20 letters or numbers'],'too many tries, wait an hour':['محاولات كثيرة، انتظر ساعة','Too many tries, wait an hour'],'wrong password':['الباسورد الحالي غلط','The current password is wrong'],'admin only':['للأدمن بس','Admin only'],'room is full':['الجلسة مليانة','The session is full'],'room not found':['ما فيه جلسة بهذا الرقم','No session with that code'],'room is locked':['الجلسة مقفولة','The session is locked'],'could not connect':['ما قدرت أتصل','Could not connect'],'not signed in':['سجّل دخولك أول','Sign in first'],'the admin password is the ADMIN_PASS secret':['باسورد الأدمن هو ADMIN_PASS في Cloudflare','The admin password is the ADMIN_PASS secret in Cloudflare'],'wrong or expired code':['الرمز غلط أو انتهى','Wrong or expired code'],'too big':['كبير زيادة','Too big'],'bad room code':['رقم الصفقة غلط','Bad deal code'],'not found':['مو موجود','Not found'],'origin not allowed':['هذا الموقع ممنوع','This site is not allowed'],'GITHUB_TOKEN / GITHUB_REPO secrets are not set':['ناقص GITHUB_TOKEN أو GITHUB_REPO في Cloudflare','GITHUB_TOKEN / GITHUB_REPO are not set in Cloudflare']};
 const msgOf=e=>{const m=ERR[e.message];return m?m[LANG==='ar'?0:1]:e.message};
 /* a game's name / description in the chosen language. With no English written yet, a known game uses its own English name */
 const KNOWN_EN={},AR_EN={'ألعابي':'My games','صندوق الاستثمارات الخاصة':'Private Investment Fund'};
@@ -318,12 +334,17 @@ async function boot(){
   acc=GameNet.signedIn(S);
   if(acc){try{const i=await acc.info();acc.cred.admin=!!i.admin}catch(e){if(e.status===401){GameNet.signOut(S);acc=null}}}
   show()}
-function show(){const inn=!!acc;$('signBox').hidden=inn;$('home').hidden=!inn;$('who').hidden=!inn;$('nav').hidden=!inn;if(!inn)return;view();$('accAv').textContent=initial(acc.user);$('accName').textContent=acc.user;$('admCol').hidden=!acc.admin;
+function show(){const tmp=!!acc&&acc.temp,inn=!!acc&&!tmp;$('newBox').hidden=!tmp;$('signBox').hidden=!!acc;$('home').hidden=!inn;$('who').hidden=!inn;$('nav').hidden=!inn;if(!inn)return;view();$('accAv').textContent=initial(acc.user);$('accName').textContent=acc.user;$('admCol').hidden=!acc.admin;
   $('whoName').textContent=acc.user;$('whoAv').textContent=initial(acc.user);$('adminBox').hidden=!acc.admin;if(acc.admin)adminFill();listRooms();loadFriends();ST={tab:ST.tab,me:null,fr:null,pub:null,kf:ST.kf};loadStats()}
 async function sign(kind){$('signErr').textContent='';const u=$('u').value.trim(),p=$('p').value;if(!u||!p){$('signErr').textContent=T('need');return}
   try{acc=await GameNet[kind](S,u,p);if(kind==='login'){const i=await acc.info();acc.cred.admin=!!i.admin}$('p').value='';show()}catch(e){$('signErr').textContent=msgOf(e)}}
 $('login').onclick=()=>sign('login');$('reg').onclick=()=>sign('register');$('p').onkeydown=e=>{if(e.key==='Enter')sign('login')};
 $('out').onclick=()=>{GameNet.signOut(S);acc=null;location.hash='';show()};
+$('nwGo').onclick=async()=>{$('nwErr').textContent='';try{await acc.changePassword('',$('nw').value);$('nw').value='';show()}catch(e){if(e.status===401){GameNet.signOut(S);acc=null;show()}else $('nwErr').textContent=msgOf(e)}};
+$('nw').onkeydown=e=>{if(e.key==='Enter')$('nwGo').click()};
+$('tpGo').onclick=async()=>{const u=$('tpU').value.trim();$('tpErr').textContent='';$('tpOut').hidden=true;if(!u||!confirm(T('tpAsk')+u))return;$('tpGo').disabled=true;
+  try{const r=await acc.tempPassword(u);$('tpPass').textContent=r.pass;$('tpCopy').textContent=T('tpCopy');$('tpOut').hidden=false}catch(e){$('tpErr').textContent=msgOf(e)}$('tpGo').disabled=false};
+$('tpCopy').onclick=async()=>{try{await navigator.clipboard.writeText(T('tpMsg')+$('tpPass').textContent+'\n'+location.origin);$('tpCopy').textContent=T('copied')}catch(e){}};
 $('chg').onclick=async()=>{$('accErr').textContent='';$('accErr').classList.remove('ok');try{await acc.changePassword($('op').value,$('np').value);$('op').value=$('np').value='';$('accErr').textContent=T('chgOk');$('accErr').classList.add('ok')}catch(e){$('accErr').textContent=msgOf(e)}};
 // rooms: online play happens inside each game; this card lists the rooms that are open now and links straight into them
 const ONLINE_IDS=['baloot','mafia','kalak'];
