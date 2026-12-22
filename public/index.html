@@ -126,6 +126,7 @@ input[type=color]{padding:3px;height:44px}
 .auL{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:8px}
 .auL button,.stTb .pB{background:none;color:var(--ink);border:0;font:inherit;text-align:start;min-height:0;padding:0;cursor:pointer}
 .auL button{display:flex;align-items:center;gap:12px;border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:10px 12px;min-width:0}.auL button:hover{border-color:var(--gold)}
+.auL small .xp,#plr .plH small .xp{display:inline;font:inherit;font-weight:700;color:var(--ink)}
 .auR{display:flex;align-items:center;gap:8px;min-width:0}.auR .lv{flex:none}.pN small{display:block;color:var(--mute);font-size:12px;font-weight:400}
 .auL .av{width:48px;height:48px;flex:none;font-size:18px}.auL button>div{flex:1;min-width:0}.auL b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.auL small{display:block;color:var(--mute);font-size:12.5px;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #plr{border:0;border-radius:22px;padding:20px;width:min(640px,calc(100vw - 24px));max-height:calc(100dvh - 32px);background:var(--surface);color:var(--ink);margin:auto;box-sizing:border-box}#plr::backdrop{background:rgb(0 0 0/.6)}
@@ -302,6 +303,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 <script src="net.js"></script>
 <dialog id="gift" aria-live="polite"></dialog>
 <dialog id="plr"></dialog>
+<script src="kalima/yesterday.js"></script>
 <script>
 const S=location.origin,$=id=>document.getElementById(id);let acc=null,site=null,room=null;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -335,7 +337,7 @@ const TX={
   forgot:['نسيت الباسورد؟ كلّم الأدمن يعطيك باسورد مؤقت.','Forgot your password? Ask the admin for a temporary one.'],
   nwT:['اختر باسورد جديد','Choose a new password'],nwS:['دخلت بباسورد مؤقت. حط باسورد جديد تتذكره.','You used a temporary password. Set a new one you will remember.'],nwGo:['احفظ وادخل','Save and continue'],
   tpT:['نسى الباسورد؟','Forgot the password?'],tpS:['يطلع لك باسورد مؤقت ترسله له. يشتغل ٢٤ ساعة، والباسورد القديم يوقف ويطلع من كل أجهزته.','You get a temporary password to send them. It works for 24 hours. The old password stops working and they are signed out everywhere.'],
-  auT:['الحسابات','Accounts'],auS:['كل المسجلين. اضغط على حساب تشوف إحصائياته أو تعطيه باسورد مؤقت.','Everyone registered. Open an account to see its stats or give it a temporary password.'],auQ:['ابحث باليوزر أو الاسم أو الـID','Search by username, name or ID'],auNo:['ما فيه حساب بهالبحث.','No account matches.'],auHid:['مخفي','Hidden'],auNev:['ما دخل للحين','Not seen yet'],auSeen:['آخر دخول ','Last seen '],
+  auT:['الحسابات','Accounts'],auS:['كل المسجلين. اضغط على حساب تشوف إحصائياته أو تعطيه باسورد مؤقت.','Everyone registered. Open an account to see its stats or give it a temporary password.'],auQ:['ابحث باليوزر أو الاسم أو الـID','Search by username, name or ID'],auNo:['ما فيه حساب بهالبحث.','No account matches.'],auHid:['مخفي','Hidden'],yT:['وصلتك نقاط أمس!','Yesterday’s points are here!'],yS:['لأنك حليت كلمة اليوم أمس في كليمة.','Because you solved yesterday’s word of the day in Kalima.'],yOk:['حلو','Nice'],auTod:['اليوم ','today '],auNev:['ما دخل للحين','Not seen yet'],auSeen:['آخر دخول ','Last seen '],
   tpGo:['باسورد مؤقت','Temporary password'],tpAsk:['تعطي هذا اللاعب باسورد مؤقت؟ القديم بيوقف: ','Give this player a temporary password? The old one will stop working: '],tpMsg:['باسوردك المؤقت في الصندوق: ','Your temporary PrivateIF password: '],tpCopy:['انسخ الرسالة','Copy message'],
   admT:['مجلس الإدارة','The board'],admin:['أدمن','Admin'],siteName:['اسم الموقع','Site name'],siteNameEn:['اسم الموقع بالإنقليزي','Site name in English'],cAcc:['الأساسي','Main'],cBg:['الخلفية','Background'],cCard:['البطاقات','Cards'],
   gamesL:['الألعاب','Games'],addGame:['+ لعبة','+ Game'],saveSite:['احفظ الموقع','Save the site'],saved:['تم الحفظ ✓','Saved ✓'],
@@ -431,10 +433,12 @@ const avH=o=>avX(okAv(o),okFr(o),okBg(o),initial(nameOf(o)));
 const faceH=o=>o.u?avH(o):avX('','f1','bb','؟');
 const lvH=o=>o.lvl==null?'':`<span class="lv t-${tierOf(o.lvl)}">${T('lvN')}${String(o.lvl)}</span>`;
 const pN=o=>`<span class="pN">${avH(o)}<span>${esc(nameOf(o))}</span></span>`;
-async function loadMe(){try{PF=await acc.profile()}catch(e){return}if(acc)drawMe()}
+async function loadMe(){try{PF=await acc.profile()}catch(e){return}if(acc)drawMe();
+  const r=acc&&window.pifYesterday&&await pifYesterday(acc.user,b=>acc._c('/stats/win',{method:'POST',body:b}));if(!r||!r.gain||!acc)return;try{PF=await acc.profile()}catch(e){return}drawMe();
+  const D=$('gift');if(D.open)return;D.innerHTML=`<h2>${T('yT')}</h2><p style="font:700 34px/1.5 var(--disp);color:var(--gold);margin:0">+${nPts(r.gain)}</p><p>${T('yS')}</p><div class="bt"><button>${T('yOk')}</button></div>`;D.querySelector('button').onclick=()=>D.close();D.showModal()}
 function meTab(t){MT=t;for(const b of document.querySelectorAll('[data-mt]'))b.setAttribute('aria-selected',b.dataset.mt===t);for(const p of document.querySelectorAll('[data-mp]'))p.hidden=p.dataset.mp!==t;if(t==='users')loadUsers()}
 for(const b of document.querySelectorAll('[data-mt]'))b.onclick=()=>meTab(b.dataset.mt);
-function drawMe(){const p=PF||{user:acc.user,nick:acc.cred.nick||'',av:''},L=p.lvl||0;
+function drawMe(){const p=PF||{user:acc.user,nick:acc.cred.nick||'',av:''},L=p.lvl||1;
   $('who').innerHTML=avH(p)+`<span id="whoName">${esc(nameOf(p))}</span>`+lvH(p);
   $('meTop').innerHTML=avH(p)+`<div><div class="meN"><b dir="auto">${esc(nameOf(p))}</b>${lvH(p)}</div><small><bdi dir="ltr">@${esc(p.user)}${p.no?' · ID '+p.no:''}</bdi></small></div>`+(PF?`<div><div class="bar"><i style="width:${p.need?p.into/p.need*100:100}%"></i></div><small>${p.need?`${String(p.into)} / ${String(p.need)} · ${T('lvLeft')}${String(p.need-p.into)}${T('lvTo')}${String(L+1)}`:T('lvMax')}</small></div>`:'<div></div>');
   if(AU)drawUsers();if(!PF)return;
@@ -442,7 +446,7 @@ function drawMe(){const p=PF||{user:acc.user,nick:acc.cred.nick||'',av:''},L=p.l
   drawRoom();
   const how=LANG==='ar'?[['كلمة اليوم، ألوان: عادي / صعب','30 / 50'],['كلمة اليوم، أرقام','40'],['كلمة اليوم، مضلّع: عادي / صعب','20 / 30'],['متقاطعة اليوم المصغّرة: سهل / صعب','10 / 20'],['متقاطعة اليوم الكبيرة: سهل / صعب','25 / 40'],['سلّم اليوم: بالعدد الأدنى / أكثر / أكثر بالنص','40 / 30 / 10'],['سودوكو اليوم: سهل / متوسط / صعب','20 / 30 / 50'],['كذبة القعدة: فزت / كمّلتها (3 جلسات باليوم)','20 / 10']]
     :[['Word of the day, colours: normal / hard','30 / 50'],['Word of the day, numbers','40'],['Word of the day, shapes: normal / hard','20 / 30'],['Mini crossword of the day: easy / hard','10 / 20'],['Big crossword of the day: easy / hard','25 / 40'],['Ladder of the day: fewest steps / more / half as many again','40 / 30 / 10'],['Sudoku of the day: easy / medium / hard','20 / 30 / 50'],['Kalak: win / finished (3 games a day)','20 / 10']];
-  $('lvBox').innerHTML=`<h2>${T('lvHow')}</h2><p class="mut">${T('lvDay')}<b>${String(p.today)}</b></p><div class="tw"><table class="lvT">${how.map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table></div><p class="note">${T('lvCap')}</p><h2>${T('lvTiers')}</h2><div class="tw"><table class="lvT"><tr><th>${T('lvT1')}</th><th>${T('lvT2')}</th><th>${T('lvT3')}</th></tr>${[['b','1 - 20','100 - 300'],['s','21 - 35','320 - 600'],['g','36 - 50','640 - 1200']].map(([t,a,b])=>`<tr><td><span class="lv t-${t}">${T('av'+t)}</span></td><td>${String(a)}</td><td>${String(b)}</td></tr>`).join('')}</table></div><h2>${T('lvFr')}</h2><p class="note">${T('lvFrS')}</p><div class="frG">${Object.entries(p.plan||{}).map(([l,g])=>`<div class="${L<+l?'off':''}">${g[0]==='f'?avX('',g,okBg(p),''):g[0]==='b'?avX('',okFr(p),g,''):`<span class="q t-${g}">؟</span>`}${T('lvN')}${l}</div>`).join('')}</div>`}
+  $('lvBox').innerHTML=`<h2>${T('lvHow')}</h2><p class="mut">${T('lvDay')}<b>${String(p.today)}</b></p><div class="tw"><table class="lvT">${how.map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table></div><p class="note">${T('lvCap')}</p><h2>${T('lvTiers')}</h2><div class="tw"><table class="lvT"><tr><th>${T('lvT1')}</th><th>${T('lvT2')}</th><th>${T('lvT3')}</th></tr>${[['b','1 - 20','100 - 300'],['s','21 - 35','320 - 600'],['g','36 - 50','640 - 1160']].map(([t,a,b])=>`<tr><td><span class="lv t-${t}">${T('av'+t)}</span></td><td>${String(a)}</td><td>${String(b)}</td></tr>`).join('')}</table></div><h2>${T('lvFr')}</h2><p class="note">${T('lvFrS')}</p><div class="frG">${Object.entries(p.plan||{}).map(([l,g])=>`<div class="${L<+l?'off':''}">${g[0]==='f'?avX('',g,okBg(p),''):g[0]==='b'?avX('',okFr(p),g,''):`<span class="q t-${g}">؟</span>`}${T('lvN')}${l}</div>`).join('')}</div>`}
 /* ---- the avatar room: what you wear, the gifts waiting to be opened, and everything you own ---- */
 const GBOX='<svg class="gbox" viewBox="0 0 64 64" aria-hidden="true"><path d="M10 30h44v24a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4z" fill="#C9A227"/><path d="M27 30h10v28H27z" fill="#A33A2A"/><g class="lid"><rect x="6" y="19" width="52" height="12" rx="3" fill="#E3BC3F"/><path d="M27 19h10v12H27z" fill="#C4503D"/><path d="M32 19C20 20 15 13 19 9s11 1 13 10c2-9 9-14 13-10s-1 11-13 10z" fill="none" stroke="#C4503D" stroke-width="4" stroke-linejoin="round"/></g></svg>';
 function drawRoom(){const p=PF,n=p.gifts.length,own=new Set(p.own),av=okAv(p),fr=okFr(p),bg=okBg(p),ch=initial(nameOf(p));
@@ -473,14 +477,14 @@ $('nwGo').onclick=async()=>{$('nwErr').textContent='';try{await acc.changePasswo
 $('nw').onkeydown=e=>{if(e.key==='Enter')$('nwGo').click()};
 // admin: every account; opening one shows its stats and gives a temporary password
 async function loadUsers(){$('auErr').textContent='';try{AU=(await acc.users()).users;drawUsers()}catch(e){$('auErr').textContent=msgOf(e)}}
-const digits=s=>s.replace(/[٠-٩]/g,d=>d.charCodeAt(0)-0x660),dayOf=t=>new Date(t).toLocaleDateString(LANG==='ar'?'ar-SA-u-ca-gregory-nu-latn':'en-GB',{day:'numeric',month:'short',year:'numeric'});
+const nPts=n=>n+' '+(LANG==='ar'?(n>=3&&n<=10?'نقاط':'نقطة'):n===1?'point':'points'),digits=s=>s.replace(/[٠-٩]/g,d=>d.charCodeAt(0)-0x660),dayOf=t=>new Date(t).toLocaleDateString(LANG==='ar'?'ar-SA-u-ca-gregory-nu-latn':'en-GB',{day:'numeric',month:'short',year:'numeric'});
 function drawUsers(){const q=digits($('auQ').value.trim().toLowerCase()).replace(/^@/,''),L=AU.filter(r=>!q||r.u.includes(q)||r.nick.toLowerCase().includes(q)||String(r.no).startsWith(q));$('auN').textContent=`(${AU.length})`;
-  $('auL').innerHTML=L.map(r=>`<button data-no="${r.no}">${avH(r)}<div><div class="auR"><b dir="auto">${esc(nameOf(r))}</b>${lvH(r)}</div><small><bdi dir="ltr">@${esc(r.u)} · ID ${r.no}</bdi></small><small>${fmtH(r.secs)} · ${r.at?T('auSeen')+dayOf(r.at):T('auNev')}${r.priv==='anon'?' · '+T('auHid'):''}</small></div></button>`).join('')||`<p class="mut">${T('auNo')}</p>`}
+  $('auL').innerHTML=L.map(r=>`<button data-no="${r.no}">${avH(r)}<div><div class="auR"><b dir="auto">${esc(nameOf(r))}</b>${lvH(r)}</div><small><bdi dir="ltr">@${esc(r.u)} · ID ${r.no}</bdi></small><small><b class="xp">${nPts(r.xp)}</b> · ${fmtH(r.secs)}${r.priv==='anon'?' · '+T('auHid'):''}</small><small>${r.at?T('auSeen')+dayOf(r.at):T('auNev')}</small></div></button>`).join('')||`<p class="mut">${T('auNo')}</p>`}
 $('auQ').oninput=()=>{if(AU)drawUsers()};
 $('auL').onclick=e=>{const b=e.target.closest('[data-no]');if(b)openPlayer(+b.dataset.no)};
 async function openPlayer(no){const D=$('plr');let r;try{r=await acc.player(no)}catch(e){alert(msgOf(e));return}
   const adm=acc.admin&&r.u!=='admin';
-  D.innerHTML=`<div class="plH">${faceH(r)}<div><b dir="auto">${r.u?esc(nameOf(r)):T('anon')}</b> ${lvH(r)}<small><bdi dir="ltr">${r.u?'@'+esc(r.u)+' · ':''}ID ${r.no}</bdi></small>${r.at?`<small>${T('auSeen')+dayOf(r.at)}</small>`:''}</div></div>`
+  D.innerHTML=`<div class="plH">${faceH(r)}<div><b dir="auto">${r.u?esc(nameOf(r)):T('anon')}</b> ${lvH(r)}<small><bdi dir="ltr">${r.u?'@'+esc(r.u)+' · ':''}ID ${r.no}</bdi></small>${r.xp!=null?`<small><b class="xp">${nPts(r.xp)}</b> · ${T('auTod')}${r.today}</small>`:''}${r.at?`<small>${T('auSeen')+dayOf(r.at)}${r.priv==='anon'?' · '+T('auHid'):''}</small>`:''}</div></div>`
     +(adm?`<div class="adm"><b>${T('tpT')}</b><p class="note">${T('tpS')}</p><button data-tmp>${T('tpGo')}</button><div class="tmpOut" hidden><b dir="ltr"></b><button class="out" data-cp>${T('tpCopy')}</button></div><p class="err" role="alert"></p></div>`:'')
     +sumH(r,'sEmpty')+(r.kal.length?`<h3>${T('tKal')}</h3><div class="tw"><table class="stTb"><tr><th></th><th>${T('kWon')} / ${T('kPlayed')}</th><th>${T('kPct')}</th><th>${T('kStreak')}</th></tr>${[...r.kal].sort((a,b)=>b.played-a.played).map(k=>`<tr><td>${kLabel(kKey(k))}</td><td>${k.won} / ${k.played}</td><td>${pct(k.won,k.played)}</td><td>${k.mx}</td></tr>`).join('')}</table></div>`:'')+`<button class="out cl">${T('close')}</button>`;
   D.querySelector('.cl').onclick=()=>D.close();
@@ -561,7 +565,7 @@ function drawStats(){for(const b of document.querySelectorAll('#stBox [data-tab]
     h=`<div class="tiles">${tile(P.players,'sPlayers')}${tile(fmtH(P.secs),'sTime')}${tile(P.sessions,'sSess')}</div>`;
     if(!P.games.length)h+=`<p class="mut">${T('sEmpty')}</p>`;
     else{h+=`<h3>${T('sByGame')}</h3>`+gRows(P.games,Math.max(1,...P.games.map(r=>r.secs)));
-      const nm=r=>`<button class="pB" data-no="${r.no}"><span class="pN">${faceH(r)}<span>${r.u?esc(nameOf(r)):T('anon')}${r.me?T('you'):''}<small>${lvH(r)} <bdi dir="ltr">ID ${r.no}</bdi></small></span></span></button>`;
+      const nm=r=>`<button class="pB" data-no="${r.no}"><span class="pN">${faceH(r)}<span>${r.u?esc(nameOf(r)):T('anon')}${r.me?T('you'):''}<small>${lvH(r)} <bdi dir="ltr">ID ${r.no}</bdi></small>${r.xp!=null?`<small>${nPts(r.xp)}${r.priv==='anon'?' · '+T('auHid'):''}</small>`:''}</span></span></button>`;
       h+=`<h3>${T('sAll')}</h3><div class="tw"><table class="stTb"><tr><th></th><th>${T('sPl')}</th><th>${T('sTime')}</th></tr>`+P.top.map((r,i)=>`<tr class="${r.me?'me':''}"><td>${i+1}</td><td>${nm(r)}</td><td>${fmtH(r.secs)}</td></tr>`).join('')+`</table></div>`;
       if(P.kalTop.length)h+=`<h3>${T('sKalTop')}</h3><div class="tw"><table class="stTb"><tr><th></th><th>${T('sPl')}</th><th>${T('kWon')}</th><th>${T('kPct')}</th><th>${T('kAvg')}</th></tr>`+P.kalTop.map((r,i)=>`<tr class="${r.me?'me':''}"><td>${i+1}</td><td>${nm(r)}</td><td>${r.won} / ${r.played}</td><td>${pct(r.won,r.played)}</td><td>${avg(r.gsum,r.won)}</td></tr>`).join('')+`</table></div>`}}
   else{const F=ST.fr,P=ST.pub;if(!F||!P){el.innerHTML='…';return}

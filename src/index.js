@@ -50,10 +50,10 @@ import { DurableObject } from "cloudflare:workers";
 const VERSION = "2.4.0";
 const ADMIN_ID = "aadmin0000000000";
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";   // no 0/O/1/I
-// ---- levels. lvl 1 costs 100, then +10 each up to 19, 20 costs 300; silver 21-35 adds 20 each, gold 36-50 adds 40 each
+// ---- levels. Everybody starts at level 1. Finishing level 1 takes 100 points, then +10 each up to 19, 20 costs 300; silver 21-35 adds 20 each, gold 36-50 adds 40 each
 const LVL_MAX = 50;
 const lvlCost = l => l <= 19 ? 90 + 10 * l : l === 20 ? 300 : l <= 35 ? 300 + 20 * (l - 20) : 600 + 40 * (l - 35);
-function levelOf(xp) { let l = 0, r = xp || 0; while (l < LVL_MAX && r >= lvlCost(l + 1)) { l++; r -= lvlCost(l); } return { lvl: l, into: l >= LVL_MAX ? 0 : r, need: l >= LVL_MAX ? 0 : lvlCost(l + 1) }; }
+function levelOf(xp) { let l = 1, r = xp || 0; while (l < LVL_MAX && r >= lvlCost(l)) r -= lvlCost(l++); return { lvl: l, into: l >= LVL_MAX ? 0 : r, need: l >= LVL_MAX ? 0 : lvlCost(l) }; }
 // what a player wears: an avatar (b1-b6 for everyone, s1-s4 silver, g1-g4 gold), a frame (f1-f10) and a background (bb, bs, bg).
 // Everything past the start comes as a gift at a level, and only counts once the player opens it in the avatar room.
 // "s" / "g" = a picture of that tier picked at random from the ones the player does not have yet
@@ -305,6 +305,7 @@ async function accountRoutes(req, env, url, route, sub, headers) {
         if (b.g === "sudoku" && b.won && Object.hasOwn(SUDOKU_XP, String(b.k))) return out(await X.sudoku(me.id, u, String(b.k), String(b.d || "")));
         if (b.g === "kalak") return out(await X.kalak(me.id, u, !!b.won));
         if (b.g === "kalima" && b.k === "lad" && b.par >= 3 && b.par <= 30 && b.n >= 1 && b.n <= 500) return out(await X.ladder(me.id, u, b.n | 0, b.par | 0, String(b.d || "")));
+        if (b.g === "kalima" && b.k === "back") return out(await X.back(me.id, u, b.best || {}));
         throw fail(400, "no points for this");
       }
       if (sub === "play" && M === "POST") {
@@ -324,7 +325,7 @@ async function accountRoutes(req, env, url, route, sub, headers) {
       if (M === "GET" && sub === "me") return out(await X.me(me.id, u));
       if (M === "GET" && sub === "friends") return out(await X.friendStats(me.id));
       if (M === "GET" && sub === "player") return out(await X.player(me.id, +url.searchParams.get("id"), isAdmin));
-      if (M === "GET" && sub === "public") return out(await X.pub(me.id));
+      if (M === "GET" && sub === "public") return out(await X.pub(me.id, isAdmin));
     }
     if (route === "friends") {
       if (!sub && M === "GET") return out(await X.friends(me.id, u));
@@ -442,6 +443,7 @@ export class Social extends DurableObject {
       CREATE TABLE IF NOT EXISTS play(a TEXT, g TEXT, secs INTEGER DEFAULT 0, n INTEGER DEFAULT 0, last INTEGER, PRIMARY KEY(a, g));
       CREATE TABLE IF NOT EXISTS kal(a TEXT, m TEXT, l INTEGER, k TEXT, played INTEGER, won INTEGER, gsum INTEGER, ssum INTEGER, sn INTEGER, best INTEGER, dist TEXT, cur INTEGER, mx INTEGER, PRIMARY KEY(a, m, l, k));
       CREATE TABLE IF NOT EXISTS xpd(a TEXT, day INTEGER, k TEXT, n INTEGER, PRIMARY KEY(a, day, k));`);
+    ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS paid(a TEXT, k TEXT, PRIMARY KEY(a, k))");
     ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS gifts(a TEXT, lvl INTEGER, item TEXT, at INTEGER, PRIMARY KEY(a, lvl))");
     const have = new Set(this.q("PRAGMA table_info(users)").map(c => c.name));
     for (const [c, t] of [["nick", "TEXT DEFAULT ''"], ["av", "TEXT DEFAULT ''"], ["xp", "INTEGER DEFAULT 0"], ["fr", "TEXT DEFAULT ''"], ["bg", "TEXT DEFAULT ''"], ["no", "INTEGER"]]) if (!have.has(c)) ctx.storage.sql.exec(`ALTER TABLE users ADD COLUMN ${c} ${t}`);
@@ -490,6 +492,19 @@ export class Social extends DurableObject {
     const x = Date.parse(d + "T00:00:00Z") / 864e5, t = riyadhDay(), day = x === t - 1 ? x : t;
     if (this.day(a, "lad", day)) return this.give(a, 0);
     return this.give(a, this.once(a, "lad", ladXp(n, par), day));
+  }
+  // the words of 22 December 2026, the day before points started: once per kind, only for who has a daily win of that kind (public/kalima/yesterday.js)
+  back(a, u, best) {
+    this.touch(a, u);
+    if (Date.now() > Date.parse("2027-01-06T00:00:00+03:00")) return { error: "too late", status: 400 };
+    let pts = 0, wait = false;
+    for (const m of ["w", "c", "p"]) {
+      if (best[m] !== 1 && best[m] !== 2) continue;
+      if (!this.q("SELECT 1 FROM kal WHERE a = ? AND m = ? AND k = 'd' AND won > 0 LIMIT 1", a, m).length) { wait = true; continue; }
+      if (this.q("SELECT 1 FROM paid WHERE a = ? AND k = ?", a, "back-" + m).length) continue;
+      this.q("INSERT INTO paid VALUES(?, ?)", a, "back-" + m); pts += best[m] === 2 ? WORD_XP[m].hard : WORD_XP[m].easy;
+    }
+    return wait && !pts ? { error: "no such win", status: 409 } : this.give(a, pts);
   }
   // --- gifts
   own(a) { return [...START, ...this.q("SELECT item FROM gifts WHERE a = ? ORDER BY lvl", a).map(r => r.item)]; }
@@ -579,7 +594,7 @@ export class Social extends DurableObject {
   async player(me, no, all) {
     await this.sync(); const r = this.q("SELECT * FROM users WHERE no = ?", no || 0)[0];
     if (!r) return { error: "no such player", status: 404 };
-    return { ...this.face(r, me, all), ...(all ? { priv: r.priv, xp: r.xp || 0, at: r.at } : {}), ...this.statsOf(r.a) };
+    return { ...this.face(r, me, all), ...(all ? { priv: r.priv, xp: r.xp || 0, today: this.day(r.a, "all"), at: r.at } : {}), ...this.statsOf(r.a) };
   }
   // the admin's list: every registered account, also the ones that never played
   async all(list) {
@@ -587,11 +602,11 @@ export class Social extends DurableObject {
     await this.sync();
     return { users: this.q(`SELECT u.*, COALESCE(p.secs, 0) secs, COALESCE(k.won, 0) won, COALESCE(k.played, 0) played FROM users u
       LEFT JOIN (SELECT a, SUM(secs) secs FROM play GROUP BY a) p ON p.a = u.a LEFT JOIN (SELECT a, SUM(won) won, SUM(played) played FROM kal GROUP BY a) k ON k.a = u.a ORDER BY u.at DESC, u.u`)
-      .map(r => ({ ...this.face(r, "", true), priv: r.priv, at: r.at, secs: r.secs, won: r.won, played: r.played })) };
+      .map(r => ({ ...this.face(r, "", true), priv: r.priv, xp: r.xp || 0, today: this.day(r.a, "all"), at: r.at, secs: r.secs, won: r.won, played: r.played })) };
   }
-  async pub(me) {
+  async pub(me, all) {
     await this.sync();
-    const P = "JOIN users u ON u.a = x.a", name = r => this.face(r, me);
+    const P = "JOIN users u ON u.a = x.a", name = r => ({ ...this.face(r, me, all), ...(all ? { priv: r.priv, xp: r.xp || 0 } : {}) });   // the admin sees who the hidden ones are
     const tot = this.q(`SELECT COUNT(DISTINCT x.a) players, COALESCE(SUM(x.secs), 0) secs, COALESCE(SUM(x.n), 0) n FROM play x ${P}`)[0];
     return {
       players: tot.players, secs: tot.secs, sessions: tot.n,
