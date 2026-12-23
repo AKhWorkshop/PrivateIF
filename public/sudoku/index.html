@@ -134,10 +134,10 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--ring);outline-
     <div class="lv dy"><button data-t="40">سهل<small></small></button><button data-t="32">متوسط<small></small></button><button data-t="26">صعب<small></small></button></div>
     <p id="dNote"></p>
     <h3>لعب مفتوح <small>بدون نقاط</small></h3>
-    <button class="big cont" id="cont" hidden>كمّل لغزك<small id="contS"></small></button>
-    <div class="lv"><button data-d="40">سهل<small>ينحل خطوة بخطوة</small></button><button data-d="32">متوسط<small>يبي له علامات</small></button><button data-d="26">صعب<small>أرقام قليلة وتفكير طويل</small></button></div>
-    <details><summary>لغز بتاريخ معيّن</summary><label>اختر التاريخ، بعدها المستوى. نفس التاريخ يعطي نفس اللغز للكل.<input type="date" id="day"></label></details>
-    <details><summary>كيف ألعب</summary><p>عبّ الخانات بأرقام من ١ إلى ٩، بدون ما يتكرر رقم في الصف أو العمود أو المربع. تقدر تكتب علامات صغيرة في الزاوية أو الوسط، وتلوّن الخانات، وتسحب إصبعك تحدد أكثر من خانة.</p></details>
+    <button class="big cont" id="cont" hidden>تابع لغزك<small id="contS"></small></button>
+    <div class="lv"><button data-d="40">سهل<small>يُحل خطوة بخطوة</small></button><button data-d="32">متوسط<small>يحتاج إلى علامات</small></button><button data-d="26">صعب<small>أرقام قليلة وتفكير طويل</small></button></div>
+    <details><summary>لغز بتاريخ معيّن</summary><label>اختر التاريخ ثم المستوى. التاريخ نفسه يعطي اللغز نفسه للجميع.<input type="date" id="day"></label></details>
+    <details><summary>كيف ألعب</summary><p>املأ الخانات بأرقام من ١ إلى ٩، دون أن يتكرر رقم في الصف أو العمود أو المربع. يمكنك كتابة علامات صغيرة في الزاوية أو الوسط، وتلوين الخانات، وسحب إصبعك لتحديد أكثر من خانة.</p></details>
   </div>
 </div>
 <div class="app" dir="rtl" lang="ar">
@@ -218,10 +218,10 @@ async function pay(g){if(!g||!g.day||!g.won||g.paid||!window.PIF||!PIF.signedIn)
   const r=await PIF.win(g.diff,true,g.day);if(!r||r.error)g.paid=false;const x=daily(g.day);if(x.p[g.diff]){x.p[g.diff].paid=g.paid;try{localStorage.setItem('marsam-day',JSON.stringify(x))}catch(e){}}}
 function load(){try{return JSON.parse(localStorage.getItem('marsam'))}catch(e){return null}}
 let busy=false;
-async function newGame(t,day){if(busy)return;busy=true;$('#start').hidden=true;say('جاري تجهيز اللغز...');
-  rng=day?seeded(+day.replace(/-/g,'')*10+[40,32,26].indexOf(t)):Math.random;const{puz,sol}=await gen(t,k=>say('جاري تجهيز اللغز... '+k));rng=Math.random;busy=false;
+async function newGame(t,day){if(busy)return;busy=true;$('#start').hidden=true;say('جارٍ تجهيز اللغز...');
+  rng=day?seeded(+day.replace(/-/g,'')*10+[40,32,26].indexOf(t)):Math.random;const{puz,sol}=await gen(t,k=>say('جارٍ تجهيز اللغز... '+k));rng=Math.random;busy=false;
   S={cells:puz.map(v=>({v,g:!!v,c:[],m:[],k:0})),sol,sec:0,mode:S?S.mode:'v',h:S?S.h:215,diff:t,won:false,day:day&&day===today()?day:undefined};
-  sel.clear();undoStack=[];wrong.clear();say(S.day?'تحدي اليوم، عليه '+PTS[t]+' نقطة':day?'لغز يوم '+day:'اسحب إصبعك لتحديد أكثر من خانة');save();render()}
+  sel.clear();undoStack=[];wrong.clear();say(S.day?'تحدي اليوم، وله '+PTS[t]+' نقطة':day?'لغز يوم '+day:'اسحب إصبعك لتحديد أكثر من خانة');save();render()}
 function say(t,win){const m=$('#msg');m.textContent=t;m.classList.toggle('win',!!win)}
 function snap(){undoStack.push(JSON.stringify(S.cells));if(undoStack.length>200)undoStack.shift()}
 
@@ -276,13 +276,13 @@ function erase(all){if(!sel.size)return;snap();wrong.clear();const cs=[...sel].m
   else ed.forEach(x=>x.v=0);
   after()}
 function after(){
-  if(S.cells.every((x,i)=>x.v===S.sol[i])){if(!S.won){S.won=true;pay(S);say('أحسنت! حليتها في '+$('#timer').textContent,true)}}
+  if(S.cells.every((x,i)=>x.v===S.sol[i])){if(!S.won){S.won=true;pay(S);say('أحسنت! حللته في '+$('#timer').textContent,true)}}
   else if(S.won){S.won=false}
   save();render()}
-function undo(){const p=undoStack.pop();if(!p){say('ما فيه شي تتراجع عنه');return}S.cells=JSON.parse(p);wrong.clear();after()}
+function undo(){const p=undoStack.pop();if(!p){say('لا يوجد ما تتراجع عنه');return}S.cells=JSON.parse(p);wrong.clear();after()}
 function check(){wrong.clear();let empty=0;S.cells.forEach((x,i)=>{if(!x.v)empty++;else if(x.v!==S.sol[i])wrong.add(i)});
-  if(wrong.size)say('فيه '+wrong.size+' خانة غلط، معلّمة بالأحمر');
-  else if(empty)say('كل اللي كتبته صح، باقي '+empty+' خانة');
+  if(wrong.size)say('عدد الأخطاء: '+wrong.size+'، وهي معلّمة بالأحمر');
+  else if(empty)say('كل ما كتبته صحيح، والخانات المتبقية: '+empty);
   render()}
 
 /* ---------- input ---------- */
@@ -299,12 +299,12 @@ function focusKb(){}
 function openStart(){const st=$('#start'),O=load(),D=daily();if(S)save();st.hidden=false;
   $('#dDate').textContent=new Date().toLocaleDateString('ar-SA-u-ca-gregory-nu-latn',{weekday:'long',day:'numeric',month:'long',timeZone:'Asia/Riyadh'});
   for(const b of st.querySelectorAll('[data-t]')){const g=D.p[b.dataset.t],n=g?g.cells.filter(c=>c.v).length:0;b.classList.toggle('ok',!!(g&&g.won));
-    b.lastElementChild.innerHTML=g&&g.won?'خلصته ✓ '+mmss(g.sec):(g?'كمّل '+Math.round(n/81*100)+'% · ':'')+'<b>'+PTS[b.dataset.t]+' نقطة</b>';if(g)pay(g)}
-  $('#dNote').textContent=window.PIF&&!PIF.signedIn?'سجّل دخولك من الموقع عشان تنحسب لك النقاط.':'';
+    b.lastElementChild.innerHTML=g&&g.won?'أكملته ✓ '+mmss(g.sec):(g?'تابع '+Math.round(n/81*100)+'% · ':'')+'<b>'+PTS[b.dataset.t]+' نقطة</b>';if(g)pay(g)}
+  $('#dNote').textContent=window.PIF&&!PIF.signedIn?'سجّل دخولك من الموقع كي تُحسب لك النقاط.':'';
   const go=!!(O&&O.cells&&!O.won);$('#cont').hidden=!go;if(go){const S=O;const n=S.cells.filter(c=>c.v).length;$('#contS').textContent=`${{40:'سهل',32:'متوسط',26:'صعب'}[S.diff]||''} · ${Math.round(n/81*100)}% · ${Math.floor(S.sec/60)}:${String(S.sec%60).padStart(2,'0')}`}$('#day').value=''}
 $('#new').onclick=openStart;
 const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
-function resume(g){S=Object.assign(g,S?{h:S.h}:{});sel.clear();undoStack=[];wrong.clear();$('#start').hidden=true;say(S.won?'حليتها في '+mmss(S.sec):S.day?'تحدي اليوم، عليه '+PTS[S.diff]+' نقطة':'اسحب إصبعك لتحديد أكثر من خانة',S.won);render()}
+function resume(g){S=Object.assign(g,S?{h:S.h}:{});sel.clear();undoStack=[];wrong.clear();$('#start').hidden=true;say(S.won?'حللته في '+mmss(S.sec):S.day?'تحدي اليوم، وله '+PTS[S.diff]+' نقطة':'اسحب إصبعك لتحديد أكثر من خانة',S.won);render()}
 $('#cont').onclick=()=>resume(load());
 $('#start').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;const g=daily().p[b.dataset.t];g?resume(g):newGame(+b.dataset.t,today())});
 $('#start').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b)newGame(+b.dataset.d,$('#day').value||null)});

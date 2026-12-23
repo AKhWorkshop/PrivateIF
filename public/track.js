@@ -15,7 +15,7 @@
     if (!r || !(r.gain >= 5 || r.up) || !document.body) return;
     const el = document.createElement("div"); el.setAttribute("role", "status"); el.dir = "rtl"; el.lang = "ar";
     el.style.cssText = "position:fixed;top:calc(env(safe-area-inset-top,0px) + 40px);left:50%;transform:translate(-50%,-16px);z-index:70;background:" + (r.up ? "#C9A227" : "#141414") + ";color:" + (r.up ? "#141414" : "#EFE6D2") + ";border:1px solid #C9A227;border-radius:999px;padding:8px 18px;font:700 15px/1.4 inherit;font-family:inherit;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s;box-shadow:0 6px 20px rgb(0 0 0/.35)";
-    el.textContent = (r.up ? "وصلت لفل " + r.lvl + (r.gifts ? " ولك هدية! " : "! ") : "") + "+" + r.gain + (r.gain <= 10 ? " نقاط" : " نقطة") + (r.up || !r.need ? "" : " · لفل " + r.lvl);
+    el.textContent = (r.up ? "وصلت إلى المستوى " + r.lvl + (r.gifts ? " ولك هدية! " : "! ") : "") + "+" + r.gain + (r.gain % 100 >= 3 && r.gain % 100 <= 10 ? " نقاط" : " نقطة") + (r.up || !r.need ? "" : " · المستوى " + r.lvl);
     document.body.appendChild(el); requestAnimationFrame(() => requestAnimationFrame(() => { el.style.opacity = 1; el.style.transform = "translate(-50%,0)"; }));
     setTimeout(() => { el.style.opacity = 0; setTimeout(() => el.remove(), 300); }, r.up ? 4500 : 2800);
   };

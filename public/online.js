@@ -89,28 +89,28 @@
     const back = () => { if (room) room.leave(); room = null; dropLink(); close(); opts.back && opts.back(); };
 
     function first() {
-      el.innerHTML = `<div class="in"><h1>${esc(opts.title)}</h1><p class="s" style="margin-top:-8px">عبر الشبكة</p><p class="s">${opts.note ? esc(opts.note) : "كل واحد يلعب من جواله. افتح غرفة وأرسل الرابط لربعك، أو ادخل بكود."}</p>
+      el.innerHTML = `<div class="in"><h1>${esc(opts.title)}</h1><p class="s" style="margin-top:-8px">عبر الشبكة</p><p class="s">${opts.note ? esc(opts.note) : "كل لاعب يلعب من جواله. افتح غرفة وأرسل الرابط إلى أصدقائك، أو ادخل برمز."}</p>
         <label>اسمك</label><input id="nm" maxlength="14" placeholder="اسمك" value="${esc(myName())}" autocomplete="off">
         <button class="b go" id="mk">افتح غرفة</button>
-        <div class="row"><input class="code" id="cd" maxlength="6" placeholder="الكود" autocomplete="off" value="${esc(codeIn || "")}"><button class="b" id="jn">ادخل</button></div>
+        <div class="row"><input class="code" id="cd" maxlength="6" placeholder="الرمز" autocomplete="off" value="${esc(codeIn || "")}"><button class="b" id="jn">ادخل</button></div>
         <p class="err" id="err"></p><button class="b gh" id="bk">رجوع</button></div>`;
       const name = () => { const n = $("#nm").value.trim(); if (!n) { $("#err").textContent = "اكتب اسمك."; $("#nm").focus(); return null; } keepName(n); return n; };
       $("#mk").onclick = () => { const n = name(); if (n) connect(n, null); };
-      $("#jn").onclick = () => { const n = name(), c = $("#cd").value.trim().toUpperCase(); if (!n) return; if (c.length < 4) { $("#err").textContent = "اكتب كود الغرفة."; return; } connect(n, c); };
+      $("#jn").onclick = () => { const n = name(), c = $("#cd").value.trim().toUpperCase(); if (!n) return; if (c.length < 4) { $("#err").textContent = "اكتب رمز الغرفة."; return; } connect(n, c); };
       $("#cd").onkeydown = e => { if (e.key === "Enter") $("#jn").click(); };
       $("#bk").onclick = back;
       if (codeIn && myName()) connect(myName(), codeIn);
     }
 
     async function connect(name, code) {
-      const err = $("#err"); if (err) err.textContent = "يتصل…";
+      const err = $("#err"); if (err) err.textContent = "جارٍ الاتصال…";
       el.querySelectorAll(".b").forEach(b => b.disabled = true);
       try {
         room = await GameNet.join({ server: SERVER, game: opts.game, code: code || undefined, name, max: opts.max, public: true, label: opts.title });
       } catch (e) {
         room = null; el.querySelectorAll(".b").forEach(b => b.disabled = false);
         const m = String(e && e.message || "");
-        if ($("#err")) $("#err").textContent = /full/i.test(m) ? "الغرفة مليانة." : /exist|not found|no such|closed/i.test(m) || code ? "ما لقينا غرفة بهالكود." : "ما قدرنا نتصل. جرّب مرة ثانية.";
+        if ($("#err")) $("#err").textContent = /full/i.test(m) ? "الغرفة ممتلئة." : /exist|not found|no such|closed/i.test(m) || code ? "لم نجد غرفة بهذا الرمز." : "تعذّر الاتصال. حاول مرة أخرى.";
         return;
       }
       if (room.state.started) { // the game is already on: wait for the host to send us our screen
@@ -125,15 +125,15 @@
         if (started || !room) return;
         const ps = [...room.players.values()], n = ps.length, host = room.isHost;
         el.innerHTML = `<div class="in"><h1>${esc(opts.title)}</h1><p class="s" style="margin-top:-8px">عبر الشبكة</p>
-          <div class="box"><p class="s">كود الغرفة</p><div class="big">${esc(room.code)}</div><button class="b" id="sh">أرسل الرابط لربعك</button></div>
-          <div class="ps">${ps.map(p => `<div><span class="dot"></span>${esc(p.name)}${p.id === room.id ? " (أنت)" : ""}<small>${p.id === room.host ? "المضيف" : ""}</small>${host && p.id !== room.id ? `<button class="x" data-k="${esc(p.id)}" aria-label="طلّعه">×</button>` : ""}</div>`).join("")}</div>
-          <p class="s">${n < opts.min ? `ننتظر ${opts.min - n} ${opts.min - n === 1 ? "لاعب" : "لاعبين"} على الأقل` : host ? (opts.ready ? esc(opts.ready(n)) : "جاهزين؟") : "ننتظر المضيف يبدأ"}</p>
+          <div class="box"><p class="s">رمز الغرفة</p><div class="big">${esc(room.code)}</div><button class="b" id="sh">أرسل الرابط إلى أصدقائك</button></div>
+          <div class="ps">${ps.map(p => `<div><span class="dot"></span>${esc(p.name)}${p.id === room.id ? " (أنت)" : ""}<small>${p.id === room.host ? "المضيف" : ""}</small>${host && p.id !== room.id ? `<button class="x" data-k="${esc(p.id)}" aria-label="إخراج اللاعب">×</button>` : ""}</div>`).join("")}</div>
+          <p class="s">${n < opts.min ? `ننتظر ${opts.min - n === 1 ? "لاعبًا واحدًا" : opts.min - n === 2 ? "لاعبين اثنين" : (opts.min - n) + " لاعبين"} على الأقل` : host ? (opts.ready ? esc(opts.ready(n)) : "هل أنتم جاهزون؟") : "ننتظر أن يبدأ المضيف"}</p>
           ${host ? `<button class="b go" id="go" ${n < opts.min ? "disabled" : ""}>ابدأ</button>` : ""}
-          <p class="err" id="err"></p><button class="b gh" id="bk">اطلع من الغرفة</button></div>`;
+          <p class="err" id="err"></p><button class="b gh" id="bk">اخرج من الغرفة</button></div>`;
         $("#sh").onclick = async () => {
           const url = linkOf(room.code), text = `تعال نلعب ${opts.title}: ${url}`;
           try { if (navigator.share) { await navigator.share({ title: opts.title, text, url }); return; } } catch (e) { return; }
-          try { await navigator.clipboard.writeText(url); $("#sh").textContent = "انسخ الرابط ✓"; } catch (e) { prompt("انسخ الرابط", url); }
+          try { await navigator.clipboard.writeText(url); $("#sh").textContent = "نُسخ الرابط ✓"; } catch (e) { prompt("انسخ الرابط", url); }
         };
         el.querySelectorAll("[data-k]").forEach(b => b.onclick = () => room.kick(b.dataset.k));
         $("#bk").onclick = back;
@@ -164,9 +164,9 @@
     let ended = false;
     const bar = document.createElement("div"), txt = document.createElement("span"); bar.className = "onl-bar"; bar.appendChild(txt);
     bar.style.setProperty("--onl-acc", opts.accent || "var(--ink)"); bar.style.setProperty("--onl-on", opts.onAccent || "var(--bg)");
-    if (opts.leave) { const lb = document.createElement("button"); lb.type = "button"; lb.textContent = "اطلع"; lb.onclick = () => opts.leave(); bar.appendChild(lb); }
+    if (opts.leave) { const lb = document.createElement("button"); lb.type = "button"; lb.textContent = "اخرج"; lb.onclick = () => opts.leave(); bar.appendChild(lb); }
     const row = document.querySelector(".pifbar>div"); if (row) row.insertBefore(bar, row.querySelector(".pifth")); else document.body.appendChild(bar);
-    const status = () => { txt.textContent = (room.status === "online" ? "عبر الشبكة · " : "يحاول يرجع… · ") + room.code; bar.classList.toggle("bad", room.status !== "online"); };
+    const status = () => { txt.textContent = (room.status === "online" ? "عبر الشبكة · " : "نعيد الاتصال… · ") + room.code; bar.classList.toggle("bad", room.status !== "online"); };
     status(); room.on("status", s => { status(); if (s === "closed") end("انقطع الاتصال باللعبة."); });
     const end = t => { if (ended) return; ended = true; bar.remove(); H.end.forEach(f => f(t)); };
     room.on("msg", (d, from) => {
@@ -183,7 +183,7 @@
     });
     room.on("join", (p, back) => { if (isHost && last.has(p.id)) { clearTimeout(gone.get(p.id)); room.send({ k: "v", v: last.get(p.id) }, p.id); } });
     room.on("leave", id => {
-      if (id === hostId && !isHost) { setTimeout(() => { if (!room.players.has(hostId)) end("المضيف طلع من اللعبة."); }, 31000); return; }
+      if (id === hostId && !isHost) { setTimeout(() => { if (!room.players.has(hostId)) end("خرج المضيف من اللعبة."); }, 31000); return; }
       if (isHost && list.some(x => x.id === id)) gone.set(id, setTimeout(() => { if (!room.players.has(id)) H.drop.forEach(f => f(id)); }, 31000));
     });
     // the connection came back with a new id (the server restarted): keep the seat
@@ -201,7 +201,7 @@
       const mine = list.find(x => x.id === room.id), old = !mine && list.find(x => x.name === (room.players.get(room.id) || {}).name && !room.players.has(x.id));
       if (mine) setTimeout(() => room.send({ k: "hi" }, hostId), 300);
       else if (old) { const o = old.id; old.id = room.id; setTimeout(() => room.send({ k: "swap", old: o }, hostId), 300); }
-      else setTimeout(() => end("اللعبة بدأت قبل ما تدخل. انتظر الجولة الجاية."), 50);
+      else setTimeout(() => end("بدأت اللعبة قبل دخولك. انتظر الجولة القادمة."), 50);
     }
     const net = {
       me: room.id, isHost, players: list, code: room.code, room,
@@ -227,7 +227,7 @@
     const o = m.net || {}; el.style.setProperty("--onl-acc", o.accent || "var(--ink)"); el.style.setProperty("--onl-on", o.onAccent || "var(--bg)");
     const icon = document.querySelector('link[rel="icon"]');
     el.innerHTML = `<div class="in"><div class="logo">${icon ? `<img src="${esc(icon.href)}" alt="">` : ""}<h1>${esc(m.title || o.title || "")}</h1>${m.sub ? `<p class="s">${esc(m.sub)}</p>` : ""}</div>
-      <button class="b go opt" id="mNet">العب عبر الشبكة<small>كل واحد يلعب من جواله</small></button>
+      <button class="b go opt" id="mNet">العب عبر الشبكة<small>كل لاعب يلعب من جواله</small></button>
       <button class="b opt" id="mLoc">${esc(m.local || "العب")}${m.localSub ? `<small>${esc(m.localSub)}</small>` : ""}</button>
       ${m.how || m.onSettings ? `<div class="row">${m.how ? `<button class="b" id="mHow">كيف ألعب</button>` : ""}${m.onSettings ? `<button class="b" id="mSet">الإعدادات</button>` : ""}</div>` : ""}</div>`;
     document.body.appendChild(el);

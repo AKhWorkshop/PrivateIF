@@ -67,7 +67,7 @@ canvas{display:block;width:100%;height:100%}
     <div class="spotLbl" id="spotLbl"></div>
     <div class="powerBox" id="powerBox" hidden><i id="power"></i></div>
     <div class="toast" id="toast"></div>
-    <div class="hint" id="hint">اسحب لفوق باتجاه السلة وفلت</div>
+    <div class="hint" id="hint">اسحب إلى الأعلى نحو السلة ثم أفلت</div>
     <div class="over" id="over"></div>
   </div>
   <div class="bar">
@@ -267,15 +267,15 @@ let camNow = camFor(spot);
 const MODES = { clock: { name: 'تحدي الوقت', time: 60 }, threes: { name: 'ثلاثيات', shots: 10, kind: 3 }, free: { name: 'تمرين حر', kind: 2 } };
 function showMenu() {
   state = 'menu'; const o = $('#over'); o.hidden = false;
-  o.innerHTML = `<h1>رمية السلة</h1><p>اسحب إصبعك لفوق باتجاه السلة وفلت. طول السحبة قوة الرمية، وميلانها يمين ويسار.</p>
+  o.innerHTML = `<h1>رمية السلة</h1><p>اسحب إصبعك إلى الأعلى نحو السلة ثم أفلت. طول السحبة يحدد قوة الرمية، وميلها يحدد الاتجاه يمينًا أو يسارًا.</p>
   <div class="modes">${Object.entries(MODES).map(([k, m]) => `<button class="btn${k === 'clock' ? ' go' : ''}" data-m="${k}">${m.name}<small>${best[k] != null ? 'أفضل: ' + best[k] : k === 'clock' ? '60 ثانية' : k === 'threes' ? '10 رميات' : 'بدون وقت'}</small></button>`).join('')}</div>
-  <p style="font-size:13px">ثلاث متتالية في التحدي تولّعك وتضاعف النقاط · الرمية النظيفة بدون ما تلمس الحديدة +1</p>`;
+  <p style="font-size:13px">ثلاث رميات متتالية في التحدي تشعل حماسك وتضاعف النقاط · الرمية النظيفة دون لمس الحلقة +1</p>`;
   o.querySelectorAll('[data-m]').forEach(b => b.onclick = () => start(b.dataset.m));
 }
 function start(m) {
   mode = m; state = 'play'; score = made = shots = streak = 0; balls.forEach(b => scene.remove(b.mesh)); balls = []; hot = false; $('#over').hidden = true;
   const M = MODES[m]; timeLeft = M.time || 0;
-  $('#tlabel').textContent = M.time ? 'الوقت' : M.shots ? 'باقي' : 'المكان (اضغط)';
+  $('#tlabel').textContent = M.time ? 'الوقت' : M.shots ? 'المتبقي' : 'المكان (اضغط)';
   spot = { d: M.kind === 3 ? THREE_PT + .6 : 4.2, a: 0, pts: M.kind === 3 ? 3 : 2 }; walk = null; camNow = camFor(spot);
   $('#hint').hidden = false; hud();
 }
@@ -283,8 +283,8 @@ function finish() {
   state = 'done'; const val = mode === 'threes' ? made : score;
   const rec = best[mode] == null || val > best[mode]; if (rec) { best[mode] = val; saveBest(); }
   const o = $('#over'); o.hidden = false;
-  o.innerHTML = `<h1>${rec && val > 0 ? 'رقم جديد!' : 'انتهى'}</h1><div class="num">${val}</div><p>${mode === 'threes' ? 'ثلاثيات من 10' : 'نقطة'} · دخلت ${made} من ${shots}${shots ? ' (' + Math.round(made / shots * 100) + '%)' : ''}</p>
-  <div class="modes" style="grid-template-columns:1fr 1fr"><button class="btn go" id="again">مرة ثانية</button><button class="btn" id="back">القائمة</button></div>`;
+  o.innerHTML = `<h1>${rec && val > 0 ? 'رقم جديد!' : 'انتهى'}</h1><div class="num">${val}</div><p>${mode === 'threes' ? 'ثلاثيات من 10' : val % 100 >= 3 && val % 100 <= 10 ? 'نقاط' : 'نقطة'} · دخلت ${made} من ${shots}${shots ? ' (' + Math.round(made / shots * 100) + '%)' : ''}</p>
+  <div class="modes" style="grid-template-columns:1fr 1fr"><button class="btn go" id="again">مرة أخرى</button><button class="btn" id="back">القائمة</button></div>`;
   $('#again').onclick = () => start(mode); $('#back').onclick = showMenu;
 }
 $('#menu').onclick = showMenu;
@@ -344,10 +344,10 @@ function step(b, dt) {
 function scored(b) {
   made++; streak++; net = 1; const swish = !b.touched; let p = b.pts; if (hot) p *= 2; if (swish) p += 1; score += p;
   const wasHot = hot; if (mode === 'clock' && streak >= 3) hot = true;
-  toast((swish ? 'نظيفة! ' : '') + '+' + p + (hot && !wasHot ? ' · ولعت' : ''), hot ? 'var(--hot)' : b.pts === 3 ? 'var(--orange)' : 'var(--good)'); hud();
+  toast((swish ? 'نظيفة! ' : '') + '+' + p + (hot && !wasHot ? ' · اشتعلت!' : ''), hot ? 'var(--hot)' : b.pts === 3 ? 'var(--orange)' : 'var(--good)'); hud();
 }
 function resolve(b) {
-  if (!b.scored) { streak = 0; if (hot) toast('برد', 'var(--muted)'); hot = false; }
+  if (!b.scored) { streak = 0; if (hot) toast('انطفأت', 'var(--muted)'); hot = false; }
   hud(); if (state !== 'play') return;
   if (mode === 'clock' && timeLeft > 0) newSpot(0); else if (mode === 'threes' && shots < MODES.threes.shots) newSpot(3);
   if (MODES[mode].shots && shots >= MODES[mode].shots && balls.every(x => x.done)) setTimeout(() => state === 'play' && finish(), 600);
