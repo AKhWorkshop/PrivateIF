@@ -12,20 +12,20 @@
 
   const OPTS = {
     game: 'baloot', title: 'بلوت المجلس', min: 2, max: 4, accent: 'var(--gold)', onAccent: 'var(--bg)',
-    note: 'العب مع ربعك كل واحد من جواله. اللي يدخل ثاني يصير شريكك، والكراسي الفاضية يلعبها الكمبيوتر.',
-    ready: n => n === 4 ? 'الطاولة كاملة' : `${n} لاعبين · الكمبيوتر يكمّل ${4 - n}`,
+    note: 'العب مع أصدقائك، كل لاعب من جواله. ثاني من يدخل يصبح شريكك، والكراسي الفارغة يلعبها الكمبيوتر.',
+    ready: n => n === 4 ? 'الطاولة كاملة' : `${n === 2 ? 'لاعبان' : n + ' لاعبين'} · الكمبيوتر يكمّل ${4 - n}`,
     start, back: () => showMenu(), leave: () => leaveAsk(),
   };
   // the first screen: over the network, against the computer, or settings
   const MENU = {
     title: 'بلوت المجلس', sub: 'بلوت سعودي، أنت وشريكك ضد اثنين.', net: OPTS,
     local: 'العب مع الكمبيوتر', localSub: 'شريكك وخصومك يلعبهم الكمبيوتر',
-    how: ['أنت واللي قدامك فريق، ضد اللي على يمينك ويسارك. أول فريق يوصل ١٥٢ يفوز.',
-      'بعد التوزيع تنكشف ورقة، وكل واحد بدوره يشتري صن أو حكم، أو يقول بس.',
-      'العب من نفس نوع أول ورقة نزلت. في الحكم، إذا ما عندك منه تقطع بورقة حكم.',
-      'أكبر ورقة تاخذ الأكلة، وصاحبها يبدأ الأكلة اللي بعدها.',
+    how: ['أنت والجالس أمامك فريق، ضد من على يمينك ويسارك. أول فريق يصل إلى ١٥٢ يفوز.',
+      'بعد التوزيع تُكشف ورقة، وكل لاعب في دوره يشتري صن أو حكم، أو يقول بس.',
+      'العب من نفس نوع أول ورقة نزلت. في الحكم، إذا لم يكن لديك منه فاقطع بورقة حكم.',
+      'أكبر ورقة تأخذ الأكلة، وصاحبها يبدأ الأكلة التي بعدها.',
       'المشاريع (سرا، خمسين، مية، أربعمية) والبلوت تزيد نقاطك.',
-      'إذا فريق المشتري ما جاب أكثر من الخصم، تروح النقاط كلها للخصم.'],
+      'إذا لم يجمع فريق المشتري أكثر من الخصم، تذهب النقاط كلها إلى الخصم.'],
     onSettings(done) {
       $('#gear').click();
       const ob = new MutationObserver(() => { if ($('#set').hidden) { ob.disconnect(); done(); } });
@@ -34,7 +34,7 @@
   };
   const showMenu = () => PIFOnline.menu(MENU);
 
-  function leaveAsk() { if (confirm('تطلع من اللعب عبر الشبكة؟')) stop('طلعت من اللعبة.'); }
+  function leaveAsk() { if (confirm('هل تريد الخروج من اللعب عبر الشبكة؟')) stop('خرجت من اللعبة.'); }
   function stop(text) {
     if (!NET) return; const n = NET; NET = null; n.leave();
     ONL.on = false; ONL.client = false; ONL.seat = [null, null, null, null]; askNow = null;
@@ -42,7 +42,7 @@
     try { const g = JSON.parse(localStorage.getItem('baloot')); G = g && g.score ? g : { score: [0, 0], dealer: rnd4() }; } catch (e) { G = { score: [0, 0], dealer: rnd4() }; }
     R = null; pending = null; curLegal = null; $('#modal').hidden = true; $('#hand').innerHTML = ''; $('#pub').innerHTML = ''; clearSlots(); hideReveal();
     [...aborts].forEach(f => f(ABORT)); aborts.clear();
-    if (text) setTimeout(() => modal(`<h2>انتهى اللعب عبر الشبكة</h2><p>${esc(text)}</p><button class="btn go wide">تمام</button>`));
+    if (text) setTimeout(() => modal(`<h2>انتهى اللعب عبر الشبكة</h2><p>${esc(text)}</p><button class="btn go wide">حسنًا</button>`));
   }
 
   function start(net) {
@@ -62,7 +62,7 @@
       R = null; G = { score: [0, 0], dealer: 0 }; NAMES = byView(names, mySeat);
       [...aborts].forEach(f => f(ABORT)); aborts.clear();   // stop the local table: the host runs it
       $('#hand').innerHTML = ''; $('#pub').innerHTML = ''; clearSlots(); hideReveal(); $('#modal').hidden = true;
-      panel('<span class="hint">ننتظر المضيف يوزّع</span>'); render();
+      panel('<span class="hint">ننتظر أن يوزّع المضيف</span>'); render();
       net.onEvent(onEvent); net.onView(onView);
     }
   }
@@ -98,7 +98,7 @@
   function onDrop(id) {
     const p = ONL.seat.indexOf(id); if (p < 0) return;
     ONL.seat[p] = null; for (const w of waits.values()) if (w.p === p) w.res(null);
-    say(p, 'طلع، الكمبيوتر يكمّل');
+    say(p, 'خرج، والكمبيوتر يكمّل');
   }
   // the host's own drawing goes out to the others too
   const tell = v => { if (NET && ONL.on && !ONL.client) ONL.seat.forEach((id, s) => { if (id) NET.room.send({ k: 'e', v: { ...v, s } }, id); }); };
@@ -157,12 +157,12 @@
       case 'sum': {
         const x = v.sum, t = a => team(a, s);
         const sm = { ...x, cp: t(x.cp), pj: t(x.pj), bal: t(x.bal), total: t(x.total), best: x.best ? { p: rot(x.best.p, s), x: x.best.x } : null };
-        $('#sheet').innerHTML = summary(sm); $('#modal').hidden = false; $('#sheet .btn').textContent = 'تمام';
+        $('#sheet').innerHTML = summary(sm); $('#modal').hidden = false; $('#sheet .btn').textContent = 'حسنًا';
         $('#sheet .btn').onclick = () => { $('#modal').hidden = true; }; return;
       }
       case 'final': {
         const [a, b] = team(v.score, s);
-        $('#sheet').innerHTML = `<h2>${a > b ? 'مبروك، فزتوا!' : 'فازوا عليكم هالمرة'}</h2><p>النتيجة النهائية: لنا ${a} · لهم ${b}</p><button class="btn go wide">تمام</button>`;
+        $('#sheet').innerHTML = `<h2>${a > b ? 'مبروك، فزتم!' : 'فازوا عليكم هذه المرة'}</h2><p>النتيجة النهائية: لنا ${a} · لهم ${b}</p><button class="btn go wide">حسنًا</button>`;
         $('#modal').hidden = false; $('#sheet .btn').onclick = () => { $('#modal').hidden = true; }; return;
       }
       case 'faceup': {
@@ -187,10 +187,10 @@
           const x = await ask(o, 'سمّ الحكم'); ans = x === 'sun' ? { t: 'sun' } : { t: 'hokum', suit: x };
         }
       } else if (a.kind === 'confirm') {
-        ans = { v: await ask([{ label: 'أكّد الحكم', v: 'hokum', go: 1 }, ...(a.canSun ? [{ label: 'اقلبه صن', v: 'sun' }] : [])], 'حكم ' + SU[a.suit] + ': تأكّده ولا تقلبه صن؟') };
+        ans = { v: await ask([{ label: 'أكّد الحكم', v: 'hokum', go: 1 }, ...(a.canSun ? [{ label: 'اقلبه صن', v: 'sun' }] : [])], 'حكم ' + SU[a.suit] + ': هل تؤكّده أم تقلبه صن؟') };
       } else if (a.kind === 'dbl') {
-        const yes = await ask([{ label: DBW[a.lvl], v: 1, go: 1 }, { label: 'بس', v: 0 }], a.lvl === 2 ? `تدبّل على ${a.name}؟` : `${DBW[a.mult]} عليكم. ت${a.lvl === 3 ? 'ثرّي' : a.lvl === 4 ? 'فوّر' : 'قهوي'}؟`);
-        let lock = false; if (yes && a.lockable) lock = await ask([{ label: 'مفتوح', v: false, go: 1 }, { label: 'مقفل', v: true }], 'مفتوح ولا مقفل؟');
+        const yes = await ask([{ label: DBW[a.lvl], v: 1, go: 1 }, { label: 'بس', v: 0 }], a.lvl === 2 ? `هل تدبّل على ${a.name}؟` : `${DBW[a.mult]} عليكم. هل ت${a.lvl === 3 ? 'ثرّي' : a.lvl === 4 ? 'فوّر' : 'قهوي'}؟`);
+        let lock = false; if (yes && a.lockable) lock = await ask([{ label: 'مفتوح', v: false, go: 1 }, { label: 'مقفل', v: true }], 'مفتوح أم مقفل؟');
         ans = { yes: !!yes, lock };
       } else if (a.kind === 'play') {
         curLegal = a.legal; render();

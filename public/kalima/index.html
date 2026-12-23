@@ -224,19 +224,21 @@ button{font:inherit;color:inherit}
 .xclue{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 12px;font-size:16px;line-height:1.4;height:64px;display:grid;grid-template-columns:auto 1fr;align-content:center;column-gap:8px;cursor:pointer}
 .xclue span{grid-column:1/3;grid-row:2;font-weight:700;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
 .xclue.two span{-webkit-line-clamp:2;font-size:13.5px;line-height:1.3}
-.xclue b{color:var(--green);font-size:12.5px;white-space:nowrap}.xclue small{color:var(--muted);font-size:12px;justify-self:end}
+.xclue b{color:var(--xcur);font-size:12.5px;white-space:nowrap}.xclue small{color:var(--muted);font-size:12px;justify-self:end}
 .xbody{flex:1;min-height:0;display:flex;gap:20px;justify-content:center}
 .xmid{flex:1;min-width:0;min-height:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .xgrid{display:grid;direction:rtl;gap:3px}
-.xc{width:var(--xs);height:var(--xs);border-radius:calc(var(--xs)*.14);background:var(--xcell,#EEF3EF);color:#141414;position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;touch-action:manipulation}
-[data-th="pif"] .xc{--xcell:#EFE6D2}
+.xc{width:var(--xs);height:var(--xs);border-radius:calc(var(--xs)*.14);background:var(--xcell);color:#141414;position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;touch-action:manipulation}
+#xw{--xcell:#F1F5F2;--xon:#B9E0C6;--xcur:#4FB878;--xok:#8CD0A3}
+[data-th="pif"] #xw{--xcell:#F3ECDC;--xon:#E9D08A;--xcur:#D0A51F;--xok:#DDBB55}
 .xc b{font-size:calc(var(--xs)*.56);font-weight:800;line-height:1}
-.xc.blk{background:transparent;cursor:default}.xgrid.mini .xc.blk{background:rgb(0 0 0/.35)}
-.xc .xn{position:absolute;top:2px;right:4px;font-size:max(9px,calc(var(--xs)*.24));font-weight:700;color:#5E574B;line-height:1.1}
-.xc.on{background:color-mix(in srgb,var(--green) 42%,var(--xcell))}
-.xc.cur{background:var(--green);box-shadow:0 0 0 2px var(--ink)}
-.xc.bad b{color:#B3261E;text-decoration:line-through}.xc.rev b{color:#6b6252}
-.xc.ok{background:var(--green)}
+.xc.blk{background:transparent;cursor:default}.xgrid.mini .xc.blk{background:rgb(0 0 0/.4)}
+.xc .xn{position:absolute;top:2px;right:4px;font-size:max(9px,calc(var(--xs)*.24));font-weight:700;color:#4A443A;line-height:1.1}
+.xc.on{background:var(--xon)}
+.xc.ok{background:var(--xok)}.xc.ok.on{background:var(--xcur)}
+.xc.bad{background:#F5B9B2}.xc.bad b{color:#8E1B14;text-decoration:line-through;text-decoration-thickness:2px}
+.xc.rev::after{content:"";position:absolute;left:3px;bottom:3px;border:calc(var(--xs)*.1) solid transparent;border-left-color:#5B4A9C;border-bottom-color:#5B4A9C;border-radius:0 0 0 3px}
+.xc.cur{background:var(--xcur);box-shadow:0 0 0 2px var(--ink)}.xc.cur.bad{background:#F5B9B2}.xc.cur .xn{color:#141414}
 .xgrid.won .xc:not(.blk){animation:xwon .5s ease-out backwards;animation-delay:calc(var(--n)*22ms)}
 @keyframes xwon{40%{transform:translateY(-8px) scale(1.06)}}
 .xlists{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
@@ -282,13 +284,13 @@ button{font:inherit;color:inherit}
 <div class="lad" id="xw" hidden><div class="app">
   <div class="bar"><button class="ico" id="xMenu">قائمة اللعبة</button><div class="xinfo" id="xInfo"></div><button class="ico" id="xHelp" aria-label="الشرح">؟</button></div>
   <div class="xbody"><div class="xmid" id="xMid"><div class="xgrid" id="xGrid"></div></div><div class="xlists side" id="xLists"></div></div>
-  <div class="acts"><button id="xCheck">تحقق</button><button id="xRevL">اكشف حرف</button><button id="xRevW">اكشف الكلمة</button><button id="xAll">التلميحات</button><button id="xNew">جديدة</button></div>
-  <div class="xbar"><button id="xPrevW" aria-label="الكلمة اللي قبل"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><div class="xclue" id="xClue" role="button" aria-live="polite"></div><button id="xNextW" aria-label="الكلمة اللي بعد"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
+  <div class="acts"><button id="xCheck">تحقق</button><button id="xRevL">اكشف حرفًا</button><button id="xRevW">اكشف الكلمة</button><button id="xAll">التلميحات</button><button id="xNew">جديدة</button></div>
+  <div class="xbar"><button id="xPrevW" aria-label="الكلمة السابقة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><div class="xclue" id="xClue" role="button" aria-live="polite"></div><button id="xNextW" aria-label="الكلمة التالية"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
   <div class="kb" id="xKb"></div>
 </div></div>
 <div class="lad" id="lad" hidden><div class="app">
   <div class="bar"><button class="ico" id="lMenu">قائمة اللعبة</button><div class="sp"></div><button class="ico" id="lHelp" aria-label="الشرح">؟</button></div>
-  <div class="goal"><small>وصّلها إلى</small><div class="wr" id="lGoal"></div></div>
+  <div class="goal"><small>الكلمة الهدف</small><div class="wr" id="lGoal"></div></div>
   <div class="chain" id="lChain"></div>
   <div class="lmeta" id="lMeta"></div>
   <div class="acts"><button id="lUndo">تراجع</button><button id="lHint">تلميح</button><button id="lReset">من البداية</button><button id="lNew">كلمة جديدة</button></div>
@@ -334,10 +336,10 @@ const TH_NEW=!('th' in (ls.get('kalima-set',{})||{}));
 let S=Object.assign({game:'k',lt:'f',ll:3,mode:'w',len:5,kind:'d',tries:{w:6,c:8},kbd:'game',autoRed:true,th:'pif',hard:false,kMode:'w',kLen:5,pLen:5},ls.get('kalima-set',{}));S.tries.p=S.tries.p||6;
 if(S.game==='p'&&S.mode!=='p'){S.mode='p';S.len=S.pLen}if(S.game!=='p'&&S.mode==='p'){S.mode=S.kMode||'w';S.len=S.kLen||5}
 if(S.kbdv!==2){S.kbd='game';S.kbdv=2}
-const thCards=()=>`<div class="ths"><button class="cardm" data-th="pif" aria-pressed="${S.th==='pif'}"><b>الصندوق</b><span class="sw"><i style="background:#C9A227"></i><i style="background:#EFE6D2"></i><i style="background:#141414;box-shadow:inset 0 0 0 1px #555"></i></span><small>ذهبي صح، عاجي مكانه غلط، فحمي مو موجود</small></button><button class="cardm" data-th="classic" aria-pressed="${S.th==='classic'}"><b>كلاسيكي</b><span class="sw"><i style="background:#3f9f63"></i><i style="background:#c9a227"></i><i style="background:#3a3f3e"></i></span><small>أخضر صح، أصفر مكانه غلط، رمادي مو موجود</small></button></div>`;
+const thCards=()=>`<div class="ths"><button class="cardm" data-th="pif" aria-pressed="${S.th==='pif'}"><b>الصندوق</b><span class="sw"><i style="background:#C9A227"></i><i style="background:#EFE6D2"></i><i style="background:#141414;box-shadow:inset 0 0 0 1px #555"></i></span><small>ذهبي: صحيح، عاجي: في غير مكانه، فحمي: غير موجود</small></button><button class="cardm" data-th="classic" aria-pressed="${S.th==='classic'}"><b>كلاسيكي</b><span class="sw"><i style="background:#3f9f63"></i><i style="background:#c9a227"></i><i style="background:#3a3f3e"></i></span><small>أخضر: صحيح، أصفر: في غير مكانه، رمادي: غير موجود</small></button></div>`;
 function applyTh(){document.documentElement.dataset.th=S.th==='classic'?'classic':'pif'}applyTh();
 /* the first visit starts with choosing the colours; later they change in the settings */
-function askTh(){openModal(`<h2>اختر ألوان اللعبة</h2><p>تقدر تغيّرها بعدين من الإعدادات.</p>${thCards()}`);
+function askTh(){openModal(`<h2>اختر ألوان اللعبة</h2><p>يمكنك تغييرها لاحقًا من الإعدادات.</p>${thCards()}`);
   $('#sheet').querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{S.th=b.dataset.th;ls.set('kalima-set',S);applyTh();closeModal()})}
 if(TH_NEW)setTimeout(askTh,400);
 let G=null,cur='',busy=false;
@@ -348,7 +350,9 @@ function dayNum(s){return Math.round((Date.UTC(...s.split('-').map((x,i)=>i===1?
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function dailyWord(mode,len,date){const list=ansList(mode,len).slice(),r=rng(len*7919+(mode==='c'?104729:mode==='p'?7741:0)+20260101);
   for(let i=list.length-1;i>0;i--){const j=r()*(i+1)|0;[list[i],list[j]]=[list[j],list[i]]}
-  const n=dayNum(date);return list[((n%list.length)+list.length)%list.length]}
+  const n=dayNum(date),L=list.length;let i=((n%L)+L)%L;if(date>='2026-12-24')while(NOANS.has(list[i]))i=(i+(L>>1)+1)%L;return list[i]}
+/* names and slang left in the answers list: still fine as guesses, never the word to find */
+const NOANS=new Set('محمد غسان هشام يعقوب علاوي مارون كلثوم نعمان هاشم قباني ماري هند ليلى حيدر زيد عباس ادم مصر عراق دمشق كويت تونس اردن لبنان بيروت بغداد ليبيا صومال عمان بصرة فلسطين امريكا برازيل برتغال انقرة اسيا نجف سودان عرفات تاس عباية غندور الله اللهم جيبوتي'.split(' '));
 
 /* ---------- مضلّع: every position has a shape; the same shape is the same letter, different shapes different letters.
    Words are picked with at least one repeated letter, and every guess must fit the shapes. ---------- */
@@ -360,9 +364,9 @@ const SHAPES=[['#e8b93a','<polygon points="12,3 22,21 2,21"/>'],['#4fb3ff','<cir
   ['#62d394','<polygon points="12,1.5 22.5,12 12,22.5 1.5,12"/>'],['#c08bff','<polygon points="12,2 22,9.5 18,21.5 6,21.5 2,9.5"/>'],['#ff9f43','<polygon points="6.5,2.5 17.5,2.5 23,12 17.5,21.5 6.5,21.5 1,12"/>']];
 const shapeSvg=i=>`<svg viewBox="0 0 24 24" fill="${SHAPES[i][0]}">${SHAPES[i][1]}</svg>`;
 /* hard mode: greens stay where they are, yellows must be used */
-function hardMsg(w){for(const r of G.rows){for(let i=0;i<w.length;i++)if(r.r[i]==='g'&&w[i]!==r.w[i])return`الحرف «${r.w[i]}» لازم يبقى في الخانة ${AR(i+1)}`;
+function hardMsg(w){for(const r of G.rows){for(let i=0;i<w.length;i++)if(r.r[i]==='g'&&w[i]!==r.w[i])return`الحرف «${r.w[i]}» يجب أن يبقى في الخانة ${AR(i+1)}`;
     const need={};[...r.w].forEach((c,i)=>{if(r.r[i]!=='x')need[c]=(need[c]||0)+1});
-    for(const c in need)if([...w].filter(x=>x===c).length<need[c])return`لازم الكلمة يكون فيها «${c}»`}return null}
+    for(const c in need)if([...w].filter(x=>x===c).length<need[c])return`يجب أن تحتوي الكلمة على «${c}»`}return null}
 
 /* ---------- scoring ---------- */
 function score(guess,ans){const g=[...guess],a=[...ans],res=Array(g.length).fill('x'),left={};
@@ -382,16 +386,16 @@ function load(){const k=key();let g=ls.get(k,null);
   if(!g.tries||!g.rows.length){g.tries=triesFor(S.mode);g.hard=S.mode!=='c'&&S.hard}G=g;cur='';autoRed();render()}
 /* tries for a mode; settings synced from another device may not know a newer mode yet */
 function triesFor(m){return(S.tries&&S.tries[m])||(m==='c'?8:6)}
-function pick(){const a=ansList(S.mode,S.len);return a[Math.random()*a.length|0]}
+function pick(){const a=ansList(S.mode,S.len).filter(w=>!NOANS.has(w));return a[Math.random()*a.length|0]}
 function save(){ls.set(key(),G)}
 function newOpen(){G={ans:pick(),rows:[],notes:{},done:false,won:false,tries:triesFor(S.mode),hard:S.mode!=='c'&&S.hard};cur='';save();render()}
 
 /* the site's points for today's words (colours, numbers, shapes) and crosswords. The server decides, this only explains */
-const PTM={w:{e:30,h:50,tries:6},c:{e:40,h:40,tries:8},p:{e:20,h:30,tries:6}},PTX={me:10,mh:20,be:25,bh:40},ptP=()=>PTM[S.mode]||PTM.w;
-function ptGot(){const PT=ptP();return Math.max(0,...hist().filter(e=>e.m===S.mode&&e.k==='d'&&e.d===today()&&e.won&&e.T<=PT.tries).map(e=>e.h?PT.h:PT.e))}
-function ptNote(tries,hard,short){const PT=ptP(),n=(hard?PT.h:PT.e)-ptGot();
-  if(n<=0)return`<span class="pt off">${short?'أخذت النقاط ✓':'أخذت نقاط كلمة اليوم ✓'}</span>`;if(short)return`<span class="pt${tries>PT.tries?' off':''}">${tries>PT.tries?'بدون نقاط':AR(n)+' نقطة'}</span>`;
-  return tries>PT.tries?`<span class="pt off">بدون نقاط: محاولاتك ${AR(tries)}، والنقاط على ${AR(PT.tries)} أو أقل</span>`:`<span class="pt">${PN(n)} إذا حليتها${window.PIF&&!PIF.signedIn?'، بس سجّل دخولك أول':''}</span>`}
+const PTM={w:{e:30,h:50},c:{e:40,h:40},p:{e:20,h:30}},PTX={me:10,mh:20,be:25,bh:40},ptP=()=>PTM[S.mode]||PTM.w;
+function ptGot(){const PT=ptP();return Math.max(0,...hist().filter(e=>e.m===S.mode&&e.k==='d'&&e.d===today()&&e.won).map(e=>e.h?PT.h:PT.e))}
+function ptNote(hard,short){const PT=ptP(),n=(hard?PT.h:PT.e)-ptGot();
+  if(n<=0)return`<span class="pt off">${short?'حصلت على النقاط ✓':'حصلت على نقاط كلمة اليوم ✓'}</span>`;if(short)return`<span class="pt">${PN(n)}</span>`;
+  return `<span class="pt">${PN(n)} عند حلها${window.PIF&&!PIF.signedIn?'، بعد تسجيل الدخول':''}</span>`}
 const ptOn=()=>S.kind==='d',PTO='<span class="pt off">اللعب المفتوح بدون نقاط</span>';
 
 /* ---------- render ---------- */
@@ -411,7 +415,7 @@ function render(){
       if(done&&done.fresh)c.querySelectorAll('span').forEach((s,i)=>{s.classList.add('anim');s.style.animationDelay=i*.15+'s'});row.appendChild(c)}
     b.appendChild(row)}
   G.rows.forEach(x=>delete x.fresh);
-  const hd=G.hard?' · <b style="color:var(--red)">صعب</b>':'';$('#info').innerHTML=S.kind==='d'?`كلمة يوم <b>${today()}</b> · ${NAME[S.mode]} · ${AR(L)} حروف${hd}${ptOn()&&!G.done?' '+ptNote(G.tries,G.hard,1):''}`:`لعب مفتوح · ${NAME[S.mode]} · ${AR(L)} حروف${hd} <span class="sp"></span><button class="ico" id="nw" style="padding:3px 10px;font-size:13px">كلمة جديدة</button>`;
+  const hd=G.hard?' · <b style="color:var(--red)">صعب</b>':'';$('#info').innerHTML=S.kind==='d'?`كلمة يوم <b>${today()}</b> · ${NAME[S.mode]} · ${AR(L)} حروف${hd}${ptOn()&&!G.done?' '+ptNote(G.hard,1):''}`:`لعب مفتوح · ${NAME[S.mode]} · ${AR(L)} حروف${hd} <span class="sp"></span><button class="ico" id="nw" style="padding:3px 10px;font-size:13px">كلمة جديدة</button>`;
   const nw=$('#nw');if(nw)nw.onclick=newOpen;
   drawTools();drawKb()}
 function valid(w){return GUESS[w.length]&&(GUESS[w.length].has(w)||W.answers[w.length].includes(w))}
@@ -420,7 +424,7 @@ function keyState(){const st={};const rank={x:1,r:1,y:2,g:3};
   else{G.rows.forEach((r,ri)=>[...r.w].forEach((c,i)=>{const n=G.notes[ri+'-'+i];if(!n)return;const v={1:'g',2:'y',3:'r'}[n];if(!st[c]||rank[v]>rank[st[c]])st[c]=v}))}
   return st}
 function drawKb(){const st=keyState(),kb=$('#kb');kb.innerHTML='';const ph=S.kbd==='phone';kb.classList.toggle('mini',ph);
-  $('#tap').textContent=ph&&!G.done&&document.activeElement!==$('#ti')?'اضغط على الشبكة عشان يطلع كيبورد الجوال':'';
+  $('#tap').textContent=ph&&!G.done&&document.activeElement!==$('#ti')?'اضغط على الشبكة لتظهر لوحة مفاتيح الهاتف':'';
   ROWS.forEach((r,ri)=>{const row=document.createElement('div');row.className='kr'+(ri===3?' r4':'');
     r.forEach(k=>{const b=document.createElement('button');const cls={SP:'sp0',BACK:'back',BAR:'bar',FN:'fn',ENTER:'ent'}[k];
       b.className='k'+(cls?' '+cls:'')+(st[k]?' '+st[k]:'');b.dataset.k=k;
@@ -441,12 +445,12 @@ function type(k){if(G.done||busy)return;if(!G.t0&&LETTERS.has(k))G.t0=Date.now()
 function toast(t,ms=1400){const el=$('#toast');el.textContent=t;el.style.opacity=1;clearTimeout(el._t);el._t=setTimeout(()=>el.style.opacity=0,ms)}
 function shake(){const row=$('#board').children[G.rows.length];if(row){row.classList.remove('shake');void row.offsetWidth;row.classList.add('shake')}}
 function submit(){if(cur.length<S.len){toast('الحروف ناقصة');return shake()}
-  if(!valid(cur)){toast('مو موجودة في المعجم');return shake()}
+  if(!valid(cur)){toast('الكلمة غير موجودة في المعجم');return shake()}
   if(G.hard){const m=hardMsg(cur);if(m){toast(m,2200);return shake()}}
   const r=score(cur,G.ans);G.rows.push({w:cur,r,fresh:true});const won=r.every(x=>x==='g');cur='';autoRed();ti.value='';if(won||G.rows.length>=G.tries)ti.blur();
   if(won||G.rows.length>=G.tries){G.done=true;G.won=won;addHist(won);if(S.mode==='c')G.rows.forEach(x=>x.fresh=true)}
   save();busy=true;render();const wait=S.mode!=='c'||G.done?S.len*180+350:600;
-  setTimeout(()=>{busy=false;if(G.done){if(won)toast(['عبقري!','رهيب!','ممتاز!','حلو!','زين','على الحافة!'][Math.min(5,G.rows.length-1)],1200);setTimeout(result,won?1000:400)}},wait)}
+  setTimeout(()=>{busy=false;if(G.done){if(won)toast(['عبقري!','مذهل!','ممتاز!','رائع!','جيد!','في اللحظة الأخيرة!'][Math.min(5,G.rows.length-1)],1200);setTimeout(result,won?1000:400)}},wait)}
 const ti=$('#ti');
 function focusTi(){if(S.kbd!=='phone'||G.done||!$('#modal').hidden||!$('#menu').hidden)return;ti.value=cur;ti.focus({preventScroll:true});scrollTo(0,0)}
 ti.addEventListener('input',()=>{if(G.done||busy){ti.value=cur;return}if(!G.t0)G.t0=Date.now();
@@ -461,9 +465,9 @@ $('#board').addEventListener('click',e=>{const t=e.target.closest('.tile.n');if(
 let tool=null,clearArm=0;
 function drawTools(){const el=$('#tools');el.hidden=S.mode!=='c'||G.done;if(el.hidden)return;
   const T=[[1,'<span class="sw" style="background:var(--green)"></span>',CW().g],[2,'<span class="sw" style="background:var(--yellow)"></span>',CW().y],[3,'<span class="sw" style="background:var(--red)"></span>',CW().r],[0,'ممحاة','ممحاة']];
-  el.innerHTML=T.map(([v,h,l])=>`<button data-t="${v}" aria-label="${l}" aria-pressed="${tool===v}">${h}</button>`).join('')+'<span class="sep"></span><button id="clrAll">'+(Date.now()-clearArm<2500?'متأكد؟':'مسح الكل')+'</button>'}
+  el.innerHTML=T.map(([v,h,l])=>`<button data-t="${v}" aria-label="${l}" aria-pressed="${tool===v}">${h}</button>`).join('')+'<span class="sep"></span><button id="clrAll">'+(Date.now()-clearArm<2500?'تأكيد المسح؟':'مسح الكل')+'</button>'}
 $('#tools').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.id==='clrAll'){if(Date.now()-clearArm<2500){G.notes={};clearArm=0;save();render();toast('انمسحت العلامات')}else{clearArm=Date.now();drawTools();setTimeout(()=>drawTools(),2600)}return}
+  if(b.id==='clrAll'){if(Date.now()-clearArm<2500){G.notes={};clearArm=0;save();render();toast('مُسحت العلامات')}else{clearArm=Date.now();drawTools();setTimeout(()=>drawTools(),2600)}return}
   const v=+b.dataset.t;tool=tool===v?null:v;drawTools()});
 addEventListener('keydown',e=>{if((e.target===ti&&S.kbd==='phone')||!$('#lad').hidden||!$('#xw').hidden||!$('#modal').hidden||!$('#menu').hidden||!$('#stp').hidden||e.metaKey||e.ctrlKey||e.altKey||!G)return;
   if(e.key==='Enter'){e.preventDefault();type('ENTER')}else if(e.key==='Backspace'){e.preventDefault();type('BACK')}else{const c=norm(e.key);if(LETTERS.has(c)){e.preventDefault();type(c)}else if(e.key===' ')e.preventDefault()}});
@@ -501,15 +505,15 @@ function shareText(){const head=`خمّنها ${today()} · ${NAME[S.mode]} ${AR
   const lines=G.rows.map(r=>S.mode!=='c'?[...r.r].map(v=>({g:'🟩',y:'🟨',x:'⬛'}[v])).join(''):(()=>{const k=counts(r.r);return `🟩${AR(k.g)} 🟨${AR(k.y)} 🟥${AR(k.x)}`})());
   return head+'\n'+lines.join('\n')}
 function result(){const daily=S.kind==='d',c=calc(hist().filter(e=>e.m===S.mode&&e.l===S.len&&e.k===S.kind)),s={p:c.p,w:c.w,cur:daily?c.dc:c.oc,max:daily?c.db:c.ob,dist:c.dist};
-  let html=`<h2>${G.won?'حليتها!':'المرة الجاية'}</h2><p>الكلمة كانت</p><div class="word">${G.ans}</div>`;
+  let html=`<h2>${G.won?'أحسنت!':'حظًا أوفر'}</h2><p>الكلمة هي</p><div class="word">${G.ans}</div>`;
   if(daily){const mx=Math.max(1,...Object.values(s.dist));
     html+=`<div class="stats"><div><b>${AR(s.p)}</b><small>لعبت</small></div><div><b>${AR(s.p?Math.round(s.w/s.p*100):0)}٪</b><small>فوز</small></div><div><b>${AR(s.cur)}</b><small>سلسلة</small></div><div><b>${AR(s.max)}</b><small>أطول</small></div></div>
     <div class="dist">${Array.from({length:G.tries},(_,i)=>i+1).map(n=>`<div><i>${AR(n)}</i><span class="${G.won&&G.rows.length===n?'me':''}" style="width:${Math.max(6,(s.dist[n]||0)/mx*100)}%">${AR(s.dist[n]||0)}</span></div>`).join('')}</div>
-    <div class="rows2"><button class="btn go" id="share">انسخ النتيجة</button><button class="btn" id="cls">تم</button></div><p>كلمة جديدة بكرة. تقدر تجرب طول ثاني أو طريقة ثانية من القائمة.</p>`}
+    <div class="rows2"><button class="btn go" id="share">انسخ النتيجة</button><button class="btn" id="cls">تم</button></div><p>كلمة جديدة غدًا. يمكنك تجربة طول آخر أو طريقة أخرى من القائمة.</p>`}
   else html+=`<div class="stats"><div><b>${AR(s.p)}</b><small>لعبت</small></div><div><b>${AR(s.p?Math.round(s.w/s.p*100):0)}٪</b><small>فوز</small></div><div><b>${AR(s.cur)}</b><small>فوز متتالي</small></div><div><b>${AR(s.max)}</b><small>أطول</small></div></div><div class="rows2"><button class="btn go" id="again">كلمة جديدة</button><button class="btn" id="cls">تم</button></div>`;
   html+=`<button class="btn" id="toStats" style="background:transparent;border:1px solid var(--line)">كل الإحصائيات</button>`;
   openModal(html);
-  const sh=$('#share');if(sh)sh.onclick=async()=>{const t=shareText();try{await navigator.clipboard.writeText(t);toast('انتسخت')}catch(e){toast('ما قدرت أنسخ');}};
+  const sh=$('#share');if(sh)sh.onclick=async()=>{const t=shareText();try{await navigator.clipboard.writeText(t);toast('نُسخت النتيجة')}catch(e){toast('تعذّر النسخ');}};
   const ag=$('#again');if(ag)ag.onclick=()=>{closeModal();newOpen()};$('#cls').onclick=closeModal;$('#toStats').onclick=()=>{closeModal();showStats(true)}}
 /* colour names for the chosen look: the site's (gold, ivory, charcoal) or the classic one */
 const CW=()=>S.th==='pif'?{g:'ذهبي',y:'عاجي',r:'أحمر',G:'الذهبي',Y:'العاجي',X:'الأحمر'}:{g:'أخضر',y:'أصفر',r:'أحمر',G:'الأخضر',Y:'الأصفر',X:'الأحمر'};
@@ -519,66 +523,65 @@ $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()})
 
 /* ---------- settings & help ---------- */
 $('#gear').onclick=()=>{const ch=(m)=>[4,5,6,7,8,9,10,12].map(n=>`<button data-m="${m}" data-n="${n}" aria-pressed="${triesFor(m)===n}">${AR(n)}</button>`).join('');
-  openModal(`<h2>الإعدادات</h2><div class="opt"><label>الألوان</label><div class="chips"><button data-th="pif" aria-pressed="${S.th==='pif'}">الصندوق: ذهبي، عاجي، فحمي</button><button data-th="classic" aria-pressed="${S.th==='classic'}">كلاسيكي: أخضر، أصفر، رمادي</button></div></div><div class="opt"><label>عدد المحاولات في ألوان</label><div class="chips">${ch('w')}</div><p class="ptm" id="ptS"></p></div>
-    <div class="opt"><label>عدد المحاولات في أرقام</label><div class="chips">${ch('c')}</div><p class="ptm" id="ptSc"></p></div>
-    <div class="opt"><label>الكتابة من</label><div class="chips"><button data-kbd="phone" aria-pressed="${S.kbd==='phone'}">كيبورد الجوال</button><button data-kbd="game" aria-pressed="${S.kbd==='game'}">كيبورد اللعبة (ملوّن)</button></div></div>
-    <div class="opt"><label>طريقة الأرقام: إذا طلعت كلمة كل حروفها مو موجودة، تتعلّم حروفها بـ${CW().X} في كل المحاولات</label><div class="chips"><button data-ar="1" aria-pressed="${S.autoRed!==false}">تلقائي</button><button data-ar="0" aria-pressed="${S.autoRed===false}">يدوي</button></div></div>
-    <p>المحاولات تتغير من الكلمة الجاية. الكلمة اللي بدأتها تكمل بعدد محاولاتها.</p><button class="btn" id="cls">تم</button>`);
-  const ptS=()=>{for(const[id,m]of[['#ptS','w'],['#ptSc','c']])$(id).innerHTML=triesFor(m)>PTM[m].tries?`<span class="pt off">أكثر من ${AR(PTM[m].tries)} محاولات يعني كلمة اليوم بدون نقاط</span>`:`<span class="pt">كلمة اليوم عليها نقاط</span>`};ptS();
+  openModal(`<h2>الإعدادات</h2><div class="opt"><label>الألوان</label><div class="chips"><button data-th="pif" aria-pressed="${S.th==='pif'}">الصندوق: ذهبي، عاجي، فحمي</button><button data-th="classic" aria-pressed="${S.th==='classic'}">كلاسيكي: أخضر، أصفر، رمادي</button></div></div><div class="opt"><label>عدد المحاولات في ألوان</label><div class="chips">${ch('w')}</div></div>
+    <div class="opt"><label>عدد المحاولات في أرقام</label><div class="chips">${ch('c')}</div></div>
+    <div class="opt"><label>الكتابة من</label><div class="chips"><button data-kbd="phone" aria-pressed="${S.kbd==='phone'}">لوحة مفاتيح الهاتف</button><button data-kbd="game" aria-pressed="${S.kbd==='game'}">لوحة اللعبة (ملوّنة)</button></div></div>
+    <div class="opt"><label>طريقة الأرقام: إذا كانت حروف الكلمة كلها غير موجودة، تُعلَّم حروفها بـ${CW().X} في كل المحاولات</label><div class="chips"><button data-ar="1" aria-pressed="${S.autoRed!==false}">تلقائي</button><button data-ar="0" aria-pressed="${S.autoRed===false}">يدوي</button></div></div>
+    <p>يُطبَّق عدد المحاولات بدءًا من الكلمة التالية. الكلمة التي بدأتها تبقى على عددها.</p><button class="btn" id="cls">تم</button>`);
   $('#sheet').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{S.tries[b.dataset.m]=+b.dataset.n;ls.set('kalima-set',S);
-    $('#sheet').querySelectorAll(`[data-m="${b.dataset.m}"]`).forEach(x=>x.setAttribute('aria-pressed',x===b));ptS();
+    $('#sheet').querySelectorAll(`[data-m="${b.dataset.m}"]`).forEach(x=>x.setAttribute('aria-pressed',x===b));
     if(G&&!G.rows.length&&!G.done){G.tries=S.tries[S.mode];save();render()}});
   $('#sheet').querySelectorAll('[data-ar]').forEach(b=>b.onclick=()=>{S.autoRed=b.dataset.ar==='1';ls.set('kalima-set',S);$('#sheet').querySelectorAll('[data-ar]').forEach(x=>x.setAttribute('aria-pressed',x===b));if(G){autoRed();save();render()}});
   $('#sheet').querySelectorAll('[data-kbd]').forEach(b=>b.onclick=()=>{S.kbd=b.dataset.kbd;ls.set('kalima-set',S);$('#sheet').querySelectorAll('[data-kbd]').forEach(x=>x.setAttribute('aria-pressed',x===b));if(G)render()});
   $('#sheet').querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{S.th=b.dataset.th;ls.set('kalima-set',S);applyTh();$('#sheet').querySelectorAll('[data-th]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
   $('#cls').onclick=closeModal};
-$('#help').onclick=()=>{openModal(S.mode==='p'?`<h2>مضلّع</h2><p>فوق كل خانة شكل. الشكل اللي يتكرر يعني الحرف نفسه يتكرر في الكلمة، والأشكال المختلفة حروف مختلفة.</p>
+$('#help').onclick=()=>{openModal(S.mode==='p'?`<h2>مضلّع</h2><p>فوق كل خانة شكل. تكرار الشكل يعني تكرار الحرف نفسه في الكلمة، والأشكال المختلفة حروف مختلفة.</p>
   <div class="demo" style="justify-content:center;display:flex;gap:4px">${[0,1,2,1,3].map(v=>`<i style="width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;background:var(--key);border-radius:6px;padding:5px">${shapeSvg(v)}</i>`).join('')}</div>
-  <p>مثلًا هنا الخانة الثانية والرابعة نفس الحرف. الأشكال للمساعدة بس، وتقدر تكتب أي كلمة. بعد كل محاولة يتلوّن كل حرف مثل خمّنها:</p>
-  <div class="legend"><div><span class="sw" style="background:var(--green)"></span>الحرف صح وفي مكانه</div><div><span class="sw" style="background:var(--yellow)"></span>الحرف موجود بس في مكان ثاني</div><div><span class="sw" style="background:var(--gray)"></span>الحرف مو موجود</div></div>
-  <button class="btn" id="cls">يلا</button>`:S.mode==='w'?`<h2>طريقة الألوان</h2><p>خمّن الكلمة. بعد كل محاولة يتلوّن كل حرف:</p>
-  <div class="legend"><div><span class="sw" style="background:var(--green)"></span>الحرف صح وفي مكانه</div><div><span class="sw" style="background:var(--yellow)"></span>الحرف موجود بس في مكان ثاني</div><div><span class="sw" style="background:var(--gray)"></span>الحرف مو موجود</div></div>
-  <p>أ إ آ تنكتب ا، وؤ ئ تنكتب ء. ى وة وه كل وحدة حرف لحالها.</p><button class="btn" id="cls">يلا</button>`
-  :`<h2>طريقة الأرقام</h2><p>نفس الفكرة، بس ما تعرف أي حرف هو اللي صح. بعد كل محاولة يطلع لك ثلاث أرقام:</p>
-  <div class="legend"><div><span class="sw" style="background:var(--green)"></span>كم حرف صح وفي مكانه</div><div><span class="sw" style="background:var(--yellow)"></span>كم حرف موجود بس في مكان ثاني</div><div><span class="sw" style="background:var(--red)"></span>كم حرف مو موجود</div></div>
-  <p>علّم الحروف لنفسك: اختار لون من الشريط اللي فوق الكيبورد واضغط على الحرف في محاولاتك، أو اضغط على الحرف بدون ما تختار وتتبدل ألوانه. الممحاة تشيل العلامة، و«مسح الكل» يشيل كل علاماتك. الكيبورد يتلوّن حسب علاماتك.</p><button class="btn" id="cls">يلا</button>`);$('#cls').onclick=closeModal};
+  <p>هنا مثلًا الخانتان الثانية والرابعة لهما الحرف نفسه. الأشكال للمساعدة فقط، ويمكنك كتابة أي كلمة. بعد كل محاولة يتلوّن كل حرف كما في خمّنها:</p>
+  <div class="legend"><div><span class="sw" style="background:var(--green)"></span>الحرف صحيح وفي مكانه</div><div><span class="sw" style="background:var(--yellow)"></span>الحرف موجود لكن في مكان آخر</div><div><span class="sw" style="background:var(--gray)"></span>الحرف غير موجود</div></div>
+  <button class="btn" id="cls">ابدأ</button>`:S.mode==='w'?`<h2>طريقة الألوان</h2><p>خمّن الكلمة. بعد كل محاولة يتلوّن كل حرف:</p>
+  <div class="legend"><div><span class="sw" style="background:var(--green)"></span>الحرف صحيح وفي مكانه</div><div><span class="sw" style="background:var(--yellow)"></span>الحرف موجود لكن في مكان آخر</div><div><span class="sw" style="background:var(--gray)"></span>الحرف غير موجود</div></div>
+  <p>تُكتب أ إ آ هكذا: ا، وتُكتب ؤ ئ هكذا: ء. أما ى وة وه فكل منها حرف مستقل.</p><button class="btn" id="cls">ابدأ</button>`
+  :`<h2>طريقة الأرقام</h2><p>الفكرة نفسها، لكنك لا تعرف أي الحروف هو الصحيح. بعد كل محاولة تظهر لك ثلاثة أرقام:</p>
+  <div class="legend"><div><span class="sw" style="background:var(--green)"></span>عدد الحروف الصحيحة في مكانها</div><div><span class="sw" style="background:var(--yellow)"></span>عدد الحروف الموجودة في مكان آخر</div><div><span class="sw" style="background:var(--red)"></span>عدد الحروف غير الموجودة</div></div>
+  <p>يمكنك تعليم الحروف: اختر لونًا من الشريط الذي فوق لوحة المفاتيح ثم اضغط على الحرف في محاولاتك، أو اضغط على الحرف مباشرة لتتبدل ألوانه. الممحاة تزيل العلامة، و«مسح الكل» يزيل كل علاماتك. وتتلوّن لوحة المفاتيح حسب علاماتك.</p><button class="btn" id="cls">ابدأ</button>`);$('#cls').onclick=closeModal};
 
 /* ---------- controls ---------- */
 function dailyDone(mode,len){const g=ls.get(`kalima-d-${mode}-${len}-${today()}`,null);return g&&g.done?(g.won?'✓':'✗'):''}
 function streakTag(m,l){const c=calc(hist().filter(e=>e.m===m&&e.l===l&&e.k===S.kind)),n=S.kind==='d'?c.dc:c.oc;
   return n>=2?`<span class="streak${n>10?' hot':''}">سلسلة ${AR(n)}${n>10?' 🔥':''}</span>`:''}
 const sq=(x,y,c)=>`<rect x="${x}" y="${y}" width="8" height="8" rx="2" fill="${c}"/>`,GT=[
-  ['k','خمّنها',sq(1,6,'var(--green)')+sq(11,6,'var(--key)')+sq(21,6,'var(--yellow)')+sq(1,16,'var(--green)')+sq(11,16,'var(--green)')+sq(21,16,'var(--green)'),'خمّن الكلمة قبل ما تخلص محاولاتك.'],
-  ['x','متقاطعة',sq(1,1,'var(--green)')+sq(11,1,'var(--yellow)')+sq(11,11,'var(--yellow)')+sq(21,11,'var(--yellow)')+sq(1,11,'var(--yellow)')+sq(11,21,'var(--yellow)')+sq(21,21,'var(--green)'),'حل الشبكة من التلميحات، أفقي وعمودي.'],
-  ['s','السلّم','<path d="M8 2v26M22 2v26" stroke="var(--yellow)" stroke-width="3" stroke-linecap="round"/><path d="M8 8h14M8 15h14M8 22h14" stroke="var(--green)" stroke-width="3"/>','غيّر حرف واحد كل مرة لين توصل للكلمة الهدف.'],
-  ['p','مضلّع','<path d="M15 2l12 9-5 15H8L3 11z" fill="none" stroke="var(--green)" stroke-width="3" stroke-linejoin="round"/><circle cx="15" cy="16" r="4" fill="var(--yellow)"/>','كل حرف له شكل. نفس الشكل نفس الحرف.']];
+  ['k','خمّنها',sq(1,6,'var(--green)')+sq(11,6,'var(--key)')+sq(21,6,'var(--yellow)')+sq(1,16,'var(--green)')+sq(11,16,'var(--green)')+sq(21,16,'var(--green)'),'خمّن الكلمة قبل أن تنتهي محاولاتك.'],
+  ['x','متقاطعة',sq(1,1,'var(--green)')+sq(11,1,'var(--yellow)')+sq(11,11,'var(--yellow)')+sq(21,11,'var(--yellow)')+sq(1,11,'var(--yellow)')+sq(11,21,'var(--yellow)')+sq(21,21,'var(--green)'),'حل الشبكة من التلميحات، أفقيًا وعموديًا.'],
+  ['s','السلّم','<path d="M8 2v26M22 2v26" stroke="var(--yellow)" stroke-width="3" stroke-linecap="round"/><path d="M8 8h14M8 15h14M8 22h14" stroke="var(--green)" stroke-width="3"/>','غيّر حرفًا واحدًا كل مرة حتى تصل إلى الكلمة الهدف.'],
+  ['p','مضلّع','<path d="M15 2l12 9-5 15H8L3 11z" fill="none" stroke="var(--green)" stroke-width="3" stroke-linejoin="round"/><circle cx="15" cy="16" r="4" fill="var(--yellow)"/>','لكل حرف شكل، والشكل المتكرر حرف متكرر.']];
 function showMenu(){ti.blur();$('#lad').hidden=true;const m=$('#menu');m.hidden=false;
   const demoW='<i style="background:var(--gray)">ق</i><i style="background:var(--yellow)">ل</i><i style="background:var(--green)">م</i>';
   const demoC='<i style="background:var(--key)">ق</i><i style="background:var(--key)">ل</i><i style="background:var(--key)">م</i><i style="background:var(--green)">١</i><i style="background:var(--yellow)">١</i><i style="background:var(--red)">١</i>';
   const lk=S.lk||'d',ldn=ls.get(`kalima-lad-d-${today()}`,null),ladOpts=`<div class="mlabel">نوع اللعب</div>
-   <div class="kinds"><button data-lk="d" aria-pressed="${lk==='d'}"><b>تحدي اليوم${ldn&&ldn.done?' <span class="done-mark">✓</span>':''}</b><small>خمسة حروف وصعب، واحد للكل كل يوم</small></button><button data-lk="o" aria-pressed="${lk==='o'}"><b>لعب مفتوح</b><small>سلالم بلا حدود، وتختار الطول</small></button></div>
-   ${lk==='d'?`<div class="cardm" style="cursor:default;margin-top:12px"><b>كيف تنحسب النقاط</b><small>وصلت بالعدد الأدنى: ٤٠ نقطة<br>خطوات أكثر: ٣٠ نقطة<br>أكثر من الأدنى بالنص أو فوق: ١٠ نقاط</small></div>`:`<div class="mlabel">الهدف</div>
+   <div class="kinds"><button data-lk="d" aria-pressed="${lk==='d'}"><b>تحدي اليوم${ldn&&ldn.done?' <span class="done-mark">✓</span>':''}</b><small>خمسة حروف، سلّم واحد للجميع كل يوم</small></button><button data-lk="o" aria-pressed="${lk==='o'}"><b>لعب مفتوح</b><small>سلالم بلا حدود، وأنت تختار الطول</small></button></div>
+   ${lk==='d'?`<div class="cardm" style="cursor:default;margin-top:12px"><b>كيف تُحسب النقاط</b><small>الوصول بالعدد الأدنى: ٤٠ نقطة<br>بخطوات أكثر: ٣٠ نقطة<br>بزيادة النصف أو أكثر على الأدنى: ١٠ نقاط</small></div>`:`<div class="mlabel">الهدف</div>
    <div class="cards">
-     <button class="cardm" data-lt="f" aria-pressed="${S.lt==='f'}"><b>هدف ثابت</b><small>توصل دايمًا إلى «${LFIX[S.ll]}»، والبداية كل مرة كلمة عشوائية.</small></button>
-     <button class="cardm" data-lt="r" aria-pressed="${S.lt==='r'}"><b>عشوائي</b><small>البداية والهدف كلمتين عشوائيتين كل مرة.</small></button>
+     <button class="cardm" data-lt="f" aria-pressed="${S.lt==='f'}"><b>هدف ثابت</b><small>الهدف دائمًا «${LFIX[S.ll]}»، والبداية كلمة عشوائية كل مرة.</small></button>
+     <button class="cardm" data-lt="r" aria-pressed="${S.lt==='r'}"><b>عشوائي</b><small>البداية والهدف كلمتان عشوائيتان كل مرة.</small></button>
    </div>
    <div class="mlabel">عدد الحروف</div>
    <div class="lens">${[3,4,5,6].map(n=>`<button data-ll="${n}" aria-pressed="${S.ll===n}" ${n>5?'disabled':''}><b>${AR(n)}</b><small>${['ثلاثية','رباعية','خماسية','سداسية'][n-3]}</small>${n>5?'<span class="soon">قريبًا</span>':''}</button>`).join('')}</div><div class="ptm"><span class="pt off">اللعب المفتوح بدون نقاط</span></div>`}`;
-  const hardOpts=`<div class="mlabel">الصعوبة</div><div class="hardb kinds"><button data-hard="0" aria-pressed="${!S.hard}"><b>عادي</b><small>جرّب أي كلمة</small></button><button data-hard="1" aria-pressed="${!!S.hard}"><b>صعب</b><small>الحرف ${CW().G} يبقى بمكانه، و${CW().Y} لازم تستخدمه</small></button></div>`;
+  const hardOpts=`<div class="mlabel">الصعوبة</div><div class="hardb kinds"><button data-hard="0" aria-pressed="${!S.hard}"><b>عادي</b><small>جرّب أي كلمة</small></button><button data-hard="1" aria-pressed="${!!S.hard}"><b>صعب</b><small>الحرف ${CW().G} يبقى في مكانه، و${CW().Y} يجب استخدامه</small></button></div>`;
   const kindOpts=`<div class="mlabel">نوع اللعب</div>
-   <div class="kinds"><button data-kind="d" aria-pressed="${S.kind==='d'}"><b>كلمة اليوم</b><small>كلمة وحدة للكل كل يوم</small></button><button data-kind="o" aria-pressed="${S.kind==='o'}"><b>لعب مفتوح</b><small>كلمات بلا حدود</small></button></div>`;
+   <div class="kinds"><button data-kind="d" aria-pressed="${S.kind==='d'}"><b>كلمة اليوم</b><small>كلمة واحدة للجميع كل يوم</small></button><button data-kind="o" aria-pressed="${S.kind==='o'}"><b>لعب مفتوح</b><small>كلمات بلا حدود</small></button></div>`;
   const demoP=[0,1,2,1,3].map(v=>`<i style="background:var(--key);display:inline-flex;align-items:center;justify-content:center;padding:4px">${shapeSvg(v)}</i>`).join('');
   const xz=S.xs||'m',xl=S.xl||'e',xk=S.xk||'d',dn=(a,b)=>window.xwDailyDone&&xk==='d'&&xwDailyDone(a,b)?' <span class="done-mark">✓</span>':'';
   const xOpts=`<div class="mlabel">الحجم</div>
-   <div class="kinds"><button data-xs="m" aria-pressed="${xz==='m'}"><b>مصغّرة</b><small>٥×٥، تخلص بدقيقة أو دقيقتين</small></button><button data-xs="b" aria-pressed="${xz==='b'}"><b>كبيرة</b><small>١٣ كلمة أو أكثر على مهلك</small></button></div>
+   <div class="kinds"><button data-xs="m" aria-pressed="${xz==='m'}"><b>مصغّرة</b><small>٥×٥، تُحل في دقيقة أو دقيقتين</small></button><button data-xs="b" aria-pressed="${xz==='b'}"><b>كبيرة</b><small>١٣ كلمة أو أكثر، بلا استعجال</small></button></div>
    <div class="mlabel">المستوى</div>
    <div class="kinds"><button data-xl="e" aria-pressed="${xl==='e'}"><b>سهل${dn(xz,'e')}</b><small>تلميحات مباشرة</small></button><button data-xl="h" aria-pressed="${xl==='h'}"><b>صعب${dn(xz,'h')}</b><small>ألغاز وثقافة عامة</small></button></div>
    <div class="mlabel">نوع اللعب</div>
-   <div class="kinds"><button data-xk="d" aria-pressed="${xk==='d'}"><b>شبكة اليوم</b><small>شبكة وحدة للكل كل يوم</small></button><button data-xk="o" aria-pressed="${xk==='o'}"><b>لعب مفتوح</b><small>شبكة جديدة كل مرة</small></button></div><div class="ptm">${xk==='d'?(dn(xz,xl)?'<span class="pt off">خلصتها اليوم ✓</span>':`<span class="pt">${PN(PTX[xz+xl])} إذا حليتها بدون ما تكشف حروف</span>`):PTO}</div>`;
-  const polyOpts=`<div class="cardm" style="cursor:default"><div class="demo">${demoP}</div><small>فوق كل خانة شكل. الشكل المتكرر يعني الحرف نفسه يتكرر. الأشكال تساعدك بس، واكتب أي كلمة تبيها. والألوان مثل خمّنها.</small></div>
+   <div class="kinds"><button data-xk="d" aria-pressed="${xk==='d'}"><b>شبكة اليوم</b><small>شبكة واحدة للجميع كل يوم</small></button><button data-xk="o" aria-pressed="${xk==='o'}"><b>لعب مفتوح</b><small>شبكة جديدة كل مرة</small></button></div><div class="ptm">${xk==='d'?(dn(xz,xl)?'<span class="pt off">أنهيتها اليوم ✓</span>':`<span class="pt">${PN(PTX[xz+xl])} عند حلها دون كشف حروف</span>`):PTO}</div>`;
+  const polyOpts=`<div class="cardm" style="cursor:default"><div class="demo">${demoP}</div><small>فوق كل خانة شكل. الشكل المتكرر يعني الحرف نفسه يتكرر. الأشكال للمساعدة فقط، ويمكنك كتابة أي كلمة. والألوان كما في خمّنها.</small></div>
    <div class="mlabel">عدد الحروف</div>
    <div class="lens" style="grid-template-columns:1fr 1fr">${[5,6].map(n=>`<button data-plen="${n}" aria-pressed="${S.len===n}"><b>${AR(n)}</b><small>${n===5?'خماسية':'سداسية'}${S.kind==='d'&&dailyDone('p',n)?' <span class="done-mark">'+dailyDone('p',n)+'</span>':''}</small>${streakTag('p',n)}</button>`).join('')}</div>
-   ${kindOpts}${hardOpts}<div class="ptm">${ptOn()?ptNote(triesFor('p'),S.hard):PTO}</div>`;
+   ${kindOpts}${hardOpts}<div class="ptm">${ptOn()?ptNote(S.hard):PTO}</div>`;
   m.innerHTML=`<div class="in">
    <div class="mtop"><h1>كُليَمة</h1><button class="ico" id="mGear">الإعدادات</button></div>
    <div class="gtabs">${GT.map(([k,n,ic])=>`<button data-game="${k}" aria-pressed="${S.game===k}"><svg viewBox="0 0 30 30" aria-hidden="true">${ic}</svg>${n}</button>`).join('')}</div>
@@ -586,13 +589,13 @@ function showMenu(){ti.blur();$('#lad').hidden=true;const m=$('#menu');m.hidden=
    ${S.game==='x'?xOpts:S.game==='s'?ladOpts:S.game==='p'?polyOpts:`
    <div class="mlabel">الطريقة</div>
    <div class="cards">
-     <button class="cardm" data-mode="w" aria-pressed="${S.mode==='w'}"><b>ألوان</b><div class="demo">${demoW}</div><small>كل حرف يتلوّن: في مكانه، موجود بمكان ثاني، أو مو موجود.</small></button>
-     <button class="cardm" data-mode="c" aria-pressed="${S.mode==='c'}"><b>أرقام</b><div class="demo">${demoC}</div><small>ما تعرف أي حرف. تجيك أعداد بس وتستنتج بنفسك.</small></button>
+     <button class="cardm" data-mode="w" aria-pressed="${S.mode==='w'}"><b>ألوان</b><div class="demo">${demoW}</div><small>كل حرف يتلوّن: في مكانه، أو في مكان آخر، أو غير موجود.</small></button>
+     <button class="cardm" data-mode="c" aria-pressed="${S.mode==='c'}"><b>أرقام</b><div class="demo">${demoC}</div><small>تظهر لك أعداد فقط، وتستنتج الحروف بنفسك.</small></button>
    </div>
    <div class="mlabel">عدد الحروف</div>
    <div class="lens">${[3,4,5,6].map(n=>`<button data-len="${n}" aria-pressed="${S.len===n}"><b>${AR(n)}</b><small>${['ثلاثية','رباعية','خماسية','سداسية'][n-3]}${S.kind==='d'&&dailyDone(S.mode,n)?' <span class="done-mark">'+dailyDone(S.mode,n)+'</span>':''}</small>${streakTag(S.mode,n)}</button>`).join('')}</div>
-   ${kindOpts}${S.mode==='w'?hardOpts:''}<div class="ptm">${ptOn()?ptNote(triesFor(S.mode),S.mode!=='c'&&S.hard):PTO}</div>`}
-  </div><div class="mstart"><div><button class="btn go" id="${S.game==='x'?'xStart':S.game==='s'?'ladStart':'startBtn'}">${S.game==='x'?(dn(xz,xl)?'شوف نتيجتك':'ابدأ'):(S.game==='s'?lk==='d'&&ldn&&ldn.done:S.kind==='d'&&dailyDone(S.mode,S.len))?'شوف نتيجتك':'ابدأ'}</button><button class="btn st" id="statsBtn">الإحصائيات</button></div></div>`;
+   ${kindOpts}${S.mode==='w'?hardOpts:''}<div class="ptm">${ptOn()?ptNote(S.mode!=='c'&&S.hard):PTO}</div>`}
+  </div><div class="mstart"><div><button class="btn go" id="${S.game==='x'?'xStart':S.game==='s'?'ladStart':'startBtn'}">${S.game==='x'?(dn(xz,xl)?'اعرض نتيجتك':'ابدأ'):(S.game==='s'?lk==='d'&&ldn&&ldn.done:S.kind==='d'&&dailyDone(S.mode,S.len))?'اعرض نتيجتك':'ابدأ'}</button><button class="btn st" id="statsBtn">الإحصائيات</button></div></div>`;
   m.onclick=e=>{const b=e.target.closest('button');if(!b)return;
     if(b.id==='mGear'){$('#gear').click();$('#cls').addEventListener('click',()=>{if(!$('#menu').hidden)showMenu()});return}
     if(b.dataset.game){const g=b.dataset.game;if(g==='p'&&S.mode!=='p'){S.kMode=S.mode;S.kLen=S.len;S.mode='p';S.len=S.pLen||5}
@@ -619,25 +622,25 @@ function drawStats(){const all=hist(),list=all.filter(e=>(F.m==='all'||e.m===F.m
   const by=(fn,keys,label)=>keys.map(k=>{const sub=list.filter(e=>fn(e)===k),cc=calc(sub);return `<div><b>${sub.length?AR(cc.pct)+'٪':'—'}</b><small>${label(k)} · ${AR(sub.length)}</small></div>`}).join('');
   const rows=[...list].reverse().slice(0,histN);
   $('#stp').innerHTML=`<div class="in">
-   <div class="st-head"><h1>الإحصائيات</h1><button class="ico" id="stBack">${statsBack?'رجوع للعبة':'الرئيسية'}</button></div>
+   <div class="st-head"><h1>الإحصائيات</h1><button class="ico" id="stBack">${statsBack?'العودة إلى اللعبة':'الرئيسية'}</button></div>
    <div class="fl"><div class="chips">${chip('m','all','كل الطرق')}${chip('m','w','ألوان')}${chip('m','c','أرقام')}${chip('m','p','مضلّع')}</div>
      <div class="chips">${chip('l','all','كل الأطوال')}${[3,4,5,6].map(n=>chip('l',n,AR(n)+' حروف')).join('')}</div>
      <div class="chips">${chip('k','all','الكل')}${chip('k','d','كلمة اليوم')}${chip('k','o','لعب مفتوح')}</div></div>
    ${list.length?`
-   <div class="tiles"><div class="tl"><b>${AR(c.p)}</b><small>كلمة لعبتها</small></div><div class="tl big"><b>${AR(c.w)}</b><small>كلمة جبتها</small></div>
+   <div class="tiles"><div class="tl"><b>${AR(c.p)}</b><small>كلمة لعبتها</small></div><div class="tl big"><b>${AR(c.w)}</b><small>كلمة عرفتها</small></div>
      <div class="tl"><b>${AR(c.pct)}٪</b><small>نسبة الفوز</small></div><div class="tl"><b>${c.w?AR1(c.avg):'—'}</b><small>متوسط المحاولات</small></div></div>
    <div class="streaks"><div class="sk"><h3>كلمة اليوم · أيام متتالية</h3><div class="nums"><b>${AR(c.dc)}</b><span>الحالي</span><i>${AR(c.db)}</i><span>الأطول</span></div></div>
      <div class="sk"><h3>اللعب المفتوح · فوز متتالي</h3><div class="nums"><b>${AR(c.oc)}</b><span>الحالي</span><i>${AR(c.ob)}</i><span>الأطول</span></div></div></div>
-   <div class="sec"><h2>جبتها من كم محاولة</h2><div class="bars">${Array.from({length:maxN},(_,i)=>i+1).filter(n=>n<=maxN).map(n=>`<div><i>${AR(n)}</i><span class="${c.dist[n]?'':'z'}" style="width:${Math.max(7,(c.dist[n]||0)/mx*100)}%">${AR(c.dist[n]||0)}</span></div>`).join('')}</div></div>
+   <div class="sec"><h2>عدد المحاولات عند الفوز</h2><div class="bars">${Array.from({length:maxN},(_,i)=>i+1).filter(n=>n<=maxN).map(n=>`<div><i>${AR(n)}</i><span class="${c.dist[n]?'':'z'}" style="width:${Math.max(7,(c.dist[n]||0)/mx*100)}%">${AR(c.dist[n]||0)}</span></div>`).join('')}</div></div>
    ${F.l==='all'?`<div class="sec"><h2>حسب الطول</h2><div class="grid4">${by(e=>e.l,[3,4,5,6],k=>['ثلاثية','رباعية','خماسية','سداسية'][k-3])}</div></div>`:''}
    ${F.m==='all'?`<div class="sec"><h2>حسب الطريقة</h2><div class="grid4" style="grid-template-columns:1fr 1fr 1fr">${by(e=>e.m,['w','c','p'],k=>NAME[k])}</div></div>`:''}
-   <div class="sec"><h2>أرقام ثانية</h2><div class="facts">
+   <div class="sec"><h2>أرقام أخرى</h2><div class="facts">
      <div><span>أسرع كلمة</span><b>${fmtT(c.best)}</b></div><div><span>متوسط الوقت</span><b>${fmtT(c.avgT)}</b></div>
-     <div><span>جبتها من أول محاولة</span><b>${AR(c.one)}</b></div><div><span>أيام لعبت فيها كلمة اليوم</span><b>${AR(c.days)}</b></div>
-     <div><span>أكثر كلمة تبدأ فيها</span><b>${c.fav?c.fav[0]+' ('+AR(c.fav[1])+')':'—'}</b></div></div></div>
+     <div><span>من أول محاولة</span><b>${AR(c.one)}</b></div><div><span>أيام لعبت فيها كلمة اليوم</span><b>${AR(c.days)}</b></div>
+     <div><span>أكثر كلمة تبدأ بها</span><b>${c.fav?c.fav[0]+' ('+AR(c.fav[1])+')':'—'}</b></div></div></div>
    <div class="sec"><h2>سجل الكلمات</h2><div class="hist">${rows.map(e=>`<div class="hi"><div class="res ${e.won?'ok':'no'}">${e.won?AR(e.n)+' من '+AR(e.T||e.n):'✗'}</div><div class="w">${e.w}</div><div class="meta">${NAME[e.m]} · ${e.k==='d'?'كلمة اليوم':'مفتوح'}<br>${e.d}${e.s?' · '+fmtT(e.s):''}</div></div>`).join('')}</div>
    ${list.length>histN?'<button class="btn" id="more" style="background:transparent;border:1px solid var(--line)">عرض المزيد</button>':''}</div>`
-   :'<div class="empty-st">ما فيه كلمات بهالتصفية للحين. العب وترجع لك الأرقام هنا.</div>'}
+   :'<div class="empty-st">لا توجد كلمات بهذه التصفية بعد. العب لتظهر أرقامك هنا.</div>'}
   </div>`}
 $('#stp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.f){F[b.dataset.f]=b.dataset.v;histN=40;drawStats();return}
@@ -662,7 +665,10 @@ function lprep(){const L=LG.L;lwords(L);LDA=bfs(LG.target,new Set([...COMMON[L],
 /* today's ladder: five letters, 7 to 9 steps, the same for everyone. Like every ladder here, the shortest way over well-known
    words is also the shortest over every word the game accepts, so nobody can go below the minimum */
 const PN=n=>`${AR(n)} ${n<=10?'نقاط':'نقطة'}`,L30=p=>Math.ceil(p*1.5)-1;
-function lDay(d){const L=5;lwords(L);const A=[...COMMON[L]].sort();let a=0;for(const c of d+'lad')a=Math.imul(a^c.charCodeAt(0),0x01000193)>>>0;
+function lDay(d){const L=5,i=(dayNum(d)-LAD_FROM)*10,p=i>=0?LAD_DAYS.substr(i,10):'';if(p.length===10)return{L,type:'d',day:d,target:p.slice(5),chain:[p.slice(0,5)],hints:0,done:false};
+  return lMake(d)}
+/* how a day's ladder is made; the coming days are ready in ladder-days.js, because the search is slow on a phone */
+function lMake(d){const L=5;lwords(L);const A=[...COMMON[L]].sort();let a=0;for(const c of d+'lad')a=Math.imul(a^c.charCodeAt(0),0x01000193)>>>0;
   const R=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
   for(let n=0;n<200;n++){const target=A[R()*A.length|0],da=bfs(target,COMMON[L]);if(da.size<400)continue;const df=bfs(target,ALLW[L]),ok=A.filter(w=>{const x=da.get(w);return x>=7&&x<=9&&df.get(w)===x}),start=ok[R()*ok.length|0];
     if(start&&ok.length>=5)return{L,type:'d',day:d,target,chain:[start],hints:0,done:false}}}
@@ -670,6 +676,7 @@ async function lPay(g){if(!g||g.type!=='d'||!g.done||g.paid||!window.PIF||!PIF.s
   if(!r||r.error)g.paid=false;ls.set(`kalima-lad-d-${g.day}`,g)}
 /* the start is chosen so the shortest path (3 to 7 steps) is made of common words and no accepted word makes it shorter */
 function lNew(){if(S.lk==='d'){LG=lDay(today());lcur='';lprep();lsave();lRender();return}const L=S.ll;lwords(L);const A=[...COMMON[L]];let tgt,start,n=0;
+  if(L===5&&S.lt==='r'){const i=(Math.random()*LAD_OPEN.length/10|0)*10;start=LAD_OPEN.substr(i,5);tgt=LAD_OPEN.substr(i+5,5)}else
   for(;;){tgt=S.lt==='f'?LFIX[L]:A[Math.random()*A.length|0];const da=bfs(tgt,new Set([...COMMON[L],tgt])),df=bfs(tgt,ALLW[L]);
     const ok=A.filter(a=>{const x=da.get(a);return x>=3&&x<=(L===3?6:7)&&df.get(a)===x});
     if(ok.length){start=ok[Math.random()*ok.length|0];break}if(++n>40){start=A[0];break}}
@@ -703,10 +710,10 @@ function lType(k){if(!LG||LG.done||lbusy)return;const L=LG.L;
 function lSubmit(){const L=LG.L,c=lLast(),w=lcur;
   if(w.length<L){toast('الحروف ناقصة');return lShake()}
   const diff=[...w].filter((x,i)=>x!==c[i]).length;
-  if(diff===0){toast('هذي نفس الكلمة');return lShake()}
-  if(diff>1){toast('لازم تغيّر حرف واحد بس');return lShake()}
-  if(!ALLW[L].has(w)){toast('مو موجودة في المعجم');return lShake()}
-  if(LG.chain.includes(w)){toast('مرّت عليك هذي');return lShake()}
+  if(diff===0){toast('هذه الكلمة نفسها');return lShake()}
+  if(diff>1){toast('غيّر حرفًا واحدًا فقط');return lShake()}
+  if(!ALLW[L].has(w)){toast('الكلمة غير موجودة في المعجم');return lShake()}
+  if(LG.chain.includes(w)){toast('استخدمت هذه الكلمة من قبل');return lShake()}
   LG.chain.push(w);lcur='';
   if(w===LG.target){LG.done=true;lsave();lRender();lbusy=true;setTimeout(()=>{lbusy=false;lFinish()},700);return}
   lsave();lRender()}
@@ -715,17 +722,17 @@ addEventListener('keydown',e=>{if($('#lad').hidden||!$('#menu').hidden||!$('#mod
   if(e.key==='Enter'){e.preventDefault();lType('ENTER')}else if(e.key==='Backspace'){e.preventDefault();lType('BACK')}else{const c=norm(e.key);if(LETTERS.has(c)){e.preventDefault();lType(c)}else if(e.key===' ')e.preventDefault()}});
 $('#lUndo').onclick=()=>{if(LG.chain.length>1){LG.chain.pop();lcur='';lsave();lRender()}};
 $('#lReset').onclick=()=>{LG.chain=[LG.chain[0]];lcur='';lsave();lRender()};
-let larm=0;$('#lNew').onclick=()=>{if(!LG.done&&LG.chain.length>1&&Date.now()-larm>2500){larm=Date.now();toast('اضغط مرة ثانية عشان تبدأ كلمة جديدة');return}lNew()};
+let larm=0;$('#lNew').onclick=()=>{if(!LG.done&&LG.chain.length>1&&Date.now()-larm>2500){larm=Date.now();toast('اضغط مرة أخرى لبدء كلمة جديدة');return}lNew()};
 /* next word on a shortest path from where you are now (prefers well-known words) */
 function lNext(c){const L=LG.L,D=LDA.get(c)===LDF.get(c)?LDA:LDF,d=D.get(c);if(d==null)return null;const o=nbs(c,ALLW[L]).filter(v=>D.get(v)===d-1);
   o.sort((a,b)=>(COMMON[L].has(b)||b===LG.target)-(COMMON[L].has(a)||a===LG.target));return o[0]||null}
-$('#lHint').onclick=()=>{const c=lLast(),w=lNext(c);if(!w){toast('ما فيه طريق من هنا، تراجع خطوة');return}
+$('#lHint').onclick=()=>{const c=lLast(),w=lNext(c);if(!w){toast('لا يوجد طريق من هنا، تراجع خطوة');return}
   const i=[...w].findIndex((x,j)=>x!==c[j]);LG.hints++;lsave();lRender();toast(`غيّر «${c[i]}» إلى «${w[i]}»`,2400)};
 $('#lMenu').onclick=showMenu;
-function lHelp(){openModal(`<h2>السلّم</h2><p>عندك كلمة بداية، ولازم توصلها للكلمة الهدف اللي فوق.</p>
-  <p>كل خطوة اكتب كلمة جديدة واضغط إدخال. الكلمة الجديدة لازم تختلف عن اللي قبلها بحرف واحد بس في نفس مكانه، ولازم تكون كلمة صحيحة.</p>
-  <p>الحرف اللي تحته خط ${CW().g} صار مثل حرف الهدف في مكانه. في النهاية يطلع لك أقل عدد خطوات ممكن، وتشوف إذا جبته.</p>
-  <p><b>تحدي اليوم</b> خمسة حروف وصعب، وبدون تلميحات. تقدر تتراجع قد ما تبي قبل ما توصل. النقاط: ٤٠ إذا وصلت بالعدد الأدنى، ٣٠ إذا زدت عليه، و١٠ إذا زدت بنصه أو أكثر. مثلًا إذا الأدنى ٨: ٨ خطوات ٤٠، ومن ٩ إلى ١١ لها ٣٠، و١٢ وفوق ١٠.</p><button class="btn" id="cls">يلا</button>`);$('#cls').onclick=closeModal}
+function lHelp(){openModal(`<h2>السلّم</h2><p>لديك كلمة بداية، والمطلوب تحويلها إلى الكلمة الهدف في الأعلى.</p>
+  <p>في كل خطوة اكتب كلمة جديدة واضغط إدخال. يجب أن تختلف عن سابقتها بحرف واحد فقط في المكان نفسه، وأن تكون كلمة صحيحة.</p>
+  <p>الحرف الذي تحته خط ${CW().g} يطابق حرف الهدف في مكانه. وفي النهاية يظهر لك أقل عدد ممكن من الخطوات.</p>
+  <p><b>تحدي اليوم</b> من خمسة حروف وبلا تلميحات، ويمكنك التراجع كما تشاء قبل الوصول. النقاط: ٤٠ للعدد الأدنى، و٣٠ إذا زدت عليه، و١٠ إذا زدت بمقدار نصفه أو أكثر. مثال: إذا كان الأدنى ٨، فلـ٨ خطوات ٤٠، ومن ٩ إلى ١١ لها ٣٠، ومن ١٢ فأكثر ١٠.</p><button class="btn" id="cls">ابدأ</button>`);$('#cls').onclick=closeModal}
 $('#lHelp').onclick=lHelp;
 function lFinish(){const st=ls.get('kalima-ladstats',{}),k=LG.L+LG.type,s=st[k]||(st[k]={p:0,perfect:0,cur:0});
   const n=LG.chain.length-1,par=LG.par,perfect=n<=par&&!LG.hints;
@@ -735,19 +742,19 @@ function lFinish(){const st=ls.get('kalima-ladstats',{}),k=LG.L+LG.type,s=st[k]|
 function lResult(){const s=ls.get('kalima-ladstats',{})[LG.L+LG.type]||{p:1,perfect:0,cur:0},n=LG.chain.length-1,par=LG.par,perfect=n<=par&&!LG.hints,dy=LG.type==='d';
   const best=[LG.chain[0]];while(best[best.length-1]!==LG.target){const x=lNext(best[best.length-1]);if(!x)break;best.push(x)}
   openModal(`<h2>${perfect?'حل مثالي!':'وصلت!'}</h2>${perfect?'<div class="badge">بأقل عدد خطوات</div>':''}
-    <p>وصلت بـ ${AR(n)} خطوات${LG.hints?` واستخدمت ${AR(LG.hints)} تلميح`:''}. أقل حل ممكن ${AR(par)} خطوات.</p>${dy?`<p class="ptm"><span class="pt">${PN(n<=par?40:n<=L30(par)?30:10)}</span></p>`:''}
+    <p>عدد خطواتك: ${AR(n)}${LG.hints?`، والتلميحات: ${AR(LG.hints)}`:''}. أقل عدد ممكن: ${AR(par)}.</p>${dy?`<p class="ptm"><span class="pt">${PN(n<=par?40:n<=L30(par)?30:10)}</span></p>`:''}
     <div class="opt"><label>حلّك</label><div class="chainres">${LG.chain.map(w=>`<span>${w}</span>`).join('')}</div></div>
     ${n>par?`<div class="opt"><label>أقصر طريق</label><div class="chainres">${best.map(w=>`<span>${w}</span>`).join('')}</div></div>`:''}
-    <div class="stats"><div><b>${AR(s.p)}</b><small>حليت</small></div><div><b>${AR(s.perfect)}</b><small>مثالي</small></div><div><b>${AR(s.cur)}</b><small>مثالي متتالي</small></div><div><b>${AR(s.p?Math.round(s.perfect/s.p*100):0)}٪</b><small>نسبة المثالي</small></div></div>
-    <div class="rows2"><button class="btn go" id="again">${dy?'لعب مفتوح':'كلمة جديدة'}</button><button class="btn" id="cls">تم</button></div>${dy?'<p>سلّم جديد بكرة.</p>':''}`);
+    <div class="stats"><div><b>${AR(s.p)}</b><small>أنهيت</small></div><div><b>${AR(s.perfect)}</b><small>مثالي</small></div><div><b>${AR(s.cur)}</b><small>مثالي متتالي</small></div><div><b>${AR(s.p?Math.round(s.perfect/s.p*100):0)}٪</b><small>نسبة المثالي</small></div></div>
+    <div class="rows2"><button class="btn go" id="again">${dy?'لعب مفتوح':'كلمة جديدة'}</button><button class="btn" id="cls">تم</button></div>${dy?'<p>سلّم جديد غدًا.</p>':''}`);
   $('#again').onclick=()=>{closeModal();if(dy){S.lk='o';ladOpen()}else lNew()};$('#cls').onclick=closeModal}
 
 /* ---------- boot ---------- */
-$('#board').innerHTML='<p style="color:var(--muted)">تحميل المعجم...</p>';
+$('#board').innerHTML='<p style="color:var(--muted)">جارٍ تحميل المعجم...</p>';
 fetch('words.json').then(r=>r.json()).then(j=>{W=j;for(const L of [3,4,5,6])GUESS[L]=new Set(j.guesses[L].split(' '));load();if(location.hash==='#lad')S.game='s';showMenu();goLink();cloudInit()})
-  .catch(()=>{$('#board').innerHTML='<p style="color:var(--muted);text-align:center">ما قدرت أحمّل المعجم. حدّث الصفحة.</p>'});
+  .catch(()=>{$('#board').innerHTML='<p style="color:var(--muted);text-align:center">تعذّر تحميل المعجم. حدّث الصفحة.</p>'});
 </script>
-<script src="ladder-words.js"></script>
+<script src="ladder-words.js"></script><script src="ladder-days.js"></script>
 <script src="yesterday.js"></script>
 <script src="crossword-words.js"></script>
 <script src="crossword-more.js"></script>

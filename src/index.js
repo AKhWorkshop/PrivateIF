@@ -60,11 +60,11 @@ function levelOf(xp) { let l = 1, r = xp || 0; while (l < LVL_MAX && r >= lvlCos
 const START = ["b1", "b2", "b3", "b4", "b5", "b6", "f1", "bb"], POOL = { s: ["s1", "s2", "s3", "s4"], g: ["g1", "g2", "g3", "g4"] };
 const GIFTS = { 6: "f2", 11: "f3", 16: "f4", 21: "f5", 22: "bs", 24: "s", 26: "f6", 28: "s", 31: "f7", 33: "s", 35: "s", 36: "f8", 37: "bg", 39: "g", 41: "f9", 43: "g", 46: "f10", 48: "g", 50: "g" };
 // points. Only three games give them:
-//   Kalima  : the daily puzzles only, each once a day. Words: solved with the game's own number of tries or fewer, any length.
+//   Kalima  : the daily puzzles only, each once a day. Words: any length and any number of tries.
 //             Crosswords: solved without showing letters. The ladder: by how close the steps are to the shortest way
 //   Sudoku  : today's puzzle of each level, once each
 //   Kalak   : a finished game, up to KALAK_DAY games a day
-const WORD_XP = { w: { easy: 30, hard: 50, tries: 6 }, p: { easy: 20, hard: 30, tries: 6 }, c: { easy: 40, hard: 40, tries: 8 } }, CROSS_XP = { 5: 10, 6: 20, 7: 25, 8: 40 };
+const WORD_XP = { w: { easy: 30, hard: 50 }, p: { easy: 20, hard: 30 }, c: { easy: 40, hard: 40 } }, CROSS_XP = { 5: 10, 6: 20, 7: 25, 8: 40 };
 const ladXp = (n, par) => n <= par ? 40 : n < par * 1.5 ? 30 : 10;
 const SUDOKU_XP = { 40: 20, 32: 30, 26: 50 }, KALAK_XP = [20, 10], KALAK_DAY = 3;
 const riyadhDay = () => Math.floor((Date.now() + 3 * 3600_000) / 864e5);
@@ -549,7 +549,7 @@ export class Social extends DurableObject {
         r.ssum + (timed ? s : 0), r.sn + (timed ? 1 : 0), timed ? (r.best == null ? s : Math.min(r.best, s)) : r.best, JSON.stringify(dist), cur, Math.max(r.mx, cur));
       n++;
       const x = WORD_XP[m];
-      if (!imp && won && k === "d") pts += m === "x" ? this.once(a, "x" + l, CROSS_XP[l] || 0) : e.T >= 1 && e.T <= x.tries ? this.once(a, "w" + m, e.h ? x.hard : x.easy) : 0;
+      if (!imp && won && k === "d") pts += m === "x" ? this.once(a, "x" + l, CROSS_XP[l] || 0) : x ? this.once(a, "w" + m, e.h ? x.hard : x.easy) : 0;
     }
     return { ok: true, added: n, ...(pts ? this.give(a, pts) : {}) };
   }

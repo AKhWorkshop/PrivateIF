@@ -111,8 +111,8 @@
     g.style.setProperty('--xs', size + 'px'); g.style.gridTemplateColumns = `repeat(${P.W},var(--xs))`; g.classList.toggle('mini', X.sz === 'm');
     const w = curWord(), on = new Set(w ? w.cells : []), bad = new Set(X.bad), rev = new Set(X.rev);
     g.innerHTML = P.sol.map((ch, i) => !ch ? '<div class="xc blk"></div>' :
-      `<div class="xc${on.has(i) ? ' on' : ''}${i === sel.i ? ' cur' : ''}${bad.has(i) ? ' bad' : ''}${rev.has(i) ? ' rev' : ''}${X.done ? ' ok' : ''}" data-i="${i}" style="--n:${i}" role="button" aria-label="${X.fill[i] || 'خانة فاضية'}">${P.num[i] ? `<span class="xn">${AR(P.num[i])}</span>` : ''}<b>${X.fill[i] || ''}</b></div>`).join('');
-    $('#xClue').innerHTML = w ? `<b>${AR(w.n)} ${w.d === 'a' ? 'أفقي' : 'عمودي'}</b><span>${escH(w.q)}</span><small>${AR(w.w.length)} حروف</small>` : '';
+      `<div class="xc${on.has(i) ? ' on' : ''}${i === sel.i ? ' cur' : ''}${bad.has(i) ? ' bad' : ''}${rev.has(i) ? ' rev' : ''}${X.done ? ' ok' : ''}" data-i="${i}" style="--n:${i}" role="button" aria-label="${X.fill[i] || 'خانة فارغة'}">${P.num[i] ? `<span class="xn">${AR(P.num[i])}</span>` : ''}<b>${X.fill[i] || ''}</b></div>`).join('');
+    $('#xClue').innerHTML = w ? `<b>${AR(w.n)} ${w.d === 'a' ? 'أفقي' : 'عمودي'}</b><span>${escH(w.q)}</span><small>${w.w.length === 2 ? 'حرفان' : AR(w.w.length) + ' حروف'}</small>` : '';
     const c = $('#xClue'), sp = c.querySelector('span'); c.classList.remove('two'); if (sp && sp.scrollHeight > sp.clientHeight + 2) c.classList.add('two');
     $('#xLists').innerHTML = lists(); info();
     const cur = $('#xLists .on'); if (cur && $('#xLists').clientHeight) { const L = $('#xLists'), t = cur.offsetTop - L.offsetTop; if (t < L.scrollTop || t + cur.offsetHeight > L.scrollTop + L.clientHeight) L.scrollTop = t - 40; }
@@ -167,7 +167,7 @@
     if (had && p < w.cells.length - 1) { sel.i = w.cells[p + 1]; draw(); }   // writing over a word: letter by letter
     else if (e != null) { sel.i = e; draw(); }
     else if (P.words.some(x => x.cells.some(i => !X.fill[i]))) nextWord(1, true);
-    else { draw(); if (!finished()) toast('الشبكة كاملة بس فيها حروف غلط'); return; }
+    else { draw(); if (!finished()) toast('اكتملت الشبكة، لكن فيها حروفًا خاطئة'); return; }
     finished();
   }
   function finished() {
@@ -184,16 +184,16 @@
   function result(beat) {
     const id = X.sz + X.lv, clean = !X.rev.length, best = ls.get('kalima-x-best', {})[id], st = (ls.get('kalima-x-streak', {})[id] || {}).n || 0;
     const other = X.lv === 'e' ? 'h' : 'e', next = X.k === 'o' ? ['شبكة جديدة', () => start('o', true, X.sz, X.lv)] : !xwDailyDone(X.sz, other) ? [other === 'h' ? 'جرّب الصعب' : 'جرّب السهل', () => start('d', false, X.sz, other)] : ['العب شبكة مفتوحة', () => start('o', true, X.sz, X.lv)];
-    openModal(`<h2>${clean ? 'حليتها كلها!' : 'خلصت الشبكة'}</h2><p style="text-align:center;margin:0">${NAME(X.sz, X.lv)}${beat ? ' · رقم قياسي جديد لك' : ''}</p>
+    openModal(`<h2>${clean ? 'أحسنت، حللتها كاملة!' : 'اكتملت الشبكة'}</h2><p style="text-align:center;margin:0">${NAME(X.sz, X.lv)}${beat ? ' · رقم قياسي جديد لك' : ''}</p>
       <div class="xtime">${fmt(X.secs)}</div>
       <div class="stats" style="grid-template-columns:repeat(3,1fr)"><div><b>${best ? fmt(best) : '—'}</b><small>أسرع وقت لك</small></div>${X.k === 'd' ? `<div><b>${AR(st)}</b><small>أيام متتالية</small></div>` : `<div><b>${AR(P.words.length)}</b><small>كلمة</small></div>`}<div><b>${AR(X.rev.length)}</b><small>حروف مكشوفة</small></div></div>
-      ${clean ? '' : '<p>كشفت حروف، فما تنحسب لك فوز.</p>'}
-      <button class="btn go" id="xNext">${next[0]}</button><div class="rows2"><button class="btn" id="xShare">شارك وقتك</button><button class="btn" id="cls">شوف الشبكة</button></div>`);
+      ${clean ? '' : '<p>كشفتَ بعض الحروف، لذلك لا تُحسب لك فوزًا.</p>'}
+      <button class="btn go" id="xNext">${next[0]}</button><div class="rows2"><button class="btn" id="xShare">شارك نتيجتك</button><button class="btn" id="cls">اعرض الشبكة</button></div>`);
     $('#cls').onclick = closeModal; $('#xNext').onclick = () => { closeModal(); next[1](); };
     $('#xShare').onclick = async () => {
-      const text = `كلمات متقاطعة ${NAME(X.sz, X.lv)}${X.k === 'd' ? ' · ' + today() : ''}\nخلصتها في ${fmt(X.secs)}${clean ? '' : ' مع كشف'}`, url = location.origin + location.pathname + '?go=' + (X.sz === 'm' ? 'mini' : 'big');
+      const text = `كلمات متقاطعة ${NAME(X.sz, X.lv)}${X.k === 'd' ? ' · ' + today() : ''}\nأنهيتها في ${fmt(X.secs)}${clean ? '' : ' مع كشف حروف'}`, url = location.origin + location.pathname + '?go=' + (X.sz === 'm' ? 'mini' : 'big');
       try { if (navigator.share) return await navigator.share({ text, url }); } catch (e) { return; }
-      try { await navigator.clipboard.writeText(text + '\n' + url); toast('انتسخت'); } catch (e) { toast('ما قدرت أنسخها'); }
+      try { await navigator.clipboard.writeText(text + '\n' + url); toast('نُسخت النتيجة'); } catch (e) { toast('تعذّر النسخ'); }
     };
   }
   function startClock() { stopClock(); if (X.done) return; tick = setInterval(() => { if (document.visibilityState === 'visible' && !$('#xw').hidden && $('#modal').hidden) { X.secs++; if (X.secs % 5 === 0) save(); info(); } }, 1000); }
@@ -205,11 +205,11 @@
   function clues() { openModal(`<h2>التلميحات</h2><div class="xlists in">${lists()}</div><button class="btn" id="cls">رجوع</button>`); $('#cls').onclick = closeModal; $('#sheet .xlists').onclick = e => { if (pickClue(e)) closeModal(); }; }
   function pickClue(e) { const b = e.target.closest('[data-w]'); if (!b) return false; const w = P.words[+b.dataset.w]; sel = { i: w.cells.find(i => !X.fill[i]) ?? w.cells[0], d: w.d }; draw(); return true; }
   function help() {
-    openModal(`<h2>كلمات متقاطعة</h2><p>اضغط على أي خانة، ويطلع لك تلميح كلمتها فوق الكيبورد. اكتب الكلمة، والحروف اللي تتقاطع تخدم الكلمتين.</p>
-      <p><b>أفقي</b> يُقرأ من اليمين لليسار، و<b>عمودي</b> من فوق لتحت. اضغط على نفس الخانة مرة ثانية عشان تبدّل الاتجاه، والأسهم تنقلك بين الكلمات.</p>
-      <p><b>المصغّرة</b> شبكة ٥×٥ تخلص بدقيقة أو دقيقتين. و<b>الصعب</b> تلميحاته ألغاز وثقافة عامة.</p>
-      <p>الهمزات على الألف ما تنكتب: «أسد» تنكتب «اسد».</p>
-      <p><b>تحقق</b> يعلّم الحروف الغلط، و<b>اكشف</b> يعطيك حرف أو كلمة. تحلها كلها بدون كشف وتنحسب لك فوز.</p><button class="btn" id="cls">يلا</button>`);
+    openModal(`<h2>كلمات متقاطعة</h2><p>اضغط على أي خانة ليظهر تلميح كلمتها فوق لوحة المفاتيح، ثم اكتب الكلمة. الحرف الواقع عند التقاطع مشترك بين كلمتين.</p>
+      <p><b>أفقي</b> يُقرأ من اليمين إلى اليسار، و<b>عمودي</b> من الأعلى إلى الأسفل. اضغط على الخانة نفسها مرة أخرى لتبديل الاتجاه، واستخدم الأسهم للتنقل بين الكلمات.</p>
+      <p><b>المصغّرة</b> شبكة ٥×٥ تُحل في دقيقة أو دقيقتين. وتلميحات المستوى <b>الصعب</b> ألغاز وثقافة عامة.</p>
+      <p>تُكتب الألف بلا همزة: «أسد» تُكتب «اسد».</p>
+      <p><b>تحقق</b> يحدد الحروف الخاطئة، و<b>اكشف</b> يُظهر حرفًا أو كلمة. تُحسب لك فوزًا إذا حللتها كاملة دون كشف.</p><button class="btn" id="cls">ابدأ</button>`);
     $('#cls').onclick = closeModal;
   }
 
@@ -224,11 +224,11 @@
   $('#xClue').onclick = () => { const ds = wordsAt(sel.i).map(x => x.d); if (ds.length > 1) { sel.d = sel.d === 'a' ? 'd' : 'a'; draw(); } };
   $('#xNextW').onclick = () => nextWord(1); $('#xPrevW').onclick = () => nextWord(-1); $('#xAll').onclick = clues;
   $('#xKb').addEventListener('click', e => { const b = e.target.closest('.k'); if (b && b.dataset.k !== 'SP') typeX(b.dataset.k); });
-  $('#xCheck').onclick = () => { X.checks++; X.bad = X.fill.map((ch, i) => ch && ch !== P.sol[i] ? i : -1).filter(i => i >= 0); save(); draw(); toast(X.bad.length ? (X.bad.length === 1 ? 'حرف واحد غلط' : X.bad.length === 2 ? 'حرفين غلط' : AR(X.bad.length) + (X.bad.length < 11 ? ' حروف غلط' : ' حرف غلط')) : 'كل اللي كتبته صح'); };
+  $('#xCheck').onclick = () => { X.checks++; X.bad = X.fill.map((ch, i) => ch && ch !== P.sol[i] ? i : -1).filter(i => i >= 0); save(); draw(); toast(X.bad.length ? (X.bad.length === 1 ? 'حرف واحد خاطئ' : X.bad.length === 2 ? 'حرفان خاطئان' : AR(X.bad.length) + (X.bad.length < 11 ? ' حروف خاطئة' : ' حرفًا خاطئًا')) : 'كل ما كتبته صحيح'); };
   const reveal = cells => { for (const i of cells) if (X.fill[i] !== P.sol[i]) { X.fill[i] = P.sol[i]; if (!X.rev.includes(i)) X.rev.push(i); } X.bad = X.bad.filter(i => !cells.includes(i)); save(); draw(); finished(); };
   $('#xRevL').onclick = () => { if (sel.i >= 0) reveal([sel.i]); };
   $('#xRevW').onclick = () => { const w = curWord(); if (w) reveal(w.cells); };
-  $('#xNew').onclick = () => { if (!X.done && X.fill.some(Boolean) && !confirm('تترك هذي الشبكة وتفتح وحدة جديدة؟')) return; start('o', true, X.sz, X.lv); };
+  $('#xNew').onclick = () => { if (!X.done && X.fill.some(Boolean) && !confirm('هل تريد ترك هذه الشبكة وفتح شبكة جديدة؟')) return; start('o', true, X.sz, X.lv); };
   $('#xHelp').onclick = help;
   $('#xMenu').onclick = () => { stopClock(); $('#xw').hidden = true; showMenu(); };
   addEventListener('keydown', e => {

@@ -203,7 +203,7 @@ function tags(){for(let p=0;p<4;p++){const seat=$('#s'+p);let dt=seat.querySelec
     const own=p===0&&R&&R.mode&&S.proj==='auto'&&R.proj[0].length&&!R.decl[0],show=R&&R.mode&&R.proj[p].length&&(R.decl[p]||own);
     tg.hidden=!show;if(!show)continue;tg.classList.remove('lose','up');
     if(R.rvOn&&R.showNow&&R.showNow[p]){tg.classList.add('up');tg.innerHTML=R.proj[p].map(x=>`${x.n} <span class="mcs">${x.cards.slice().sort((a,b)=>rk(b)-rk(a)).map(cardTxt).join('')}</span>`).join(' + ')}
-    else if(R.rvOn&&R.both&&R.pinfo[p]&&R.pinfo[p].length){tg.classList.add('lose');tg.textContent=R.proj[p].map(x=>x.n).join(' + ')+' · ما ينحسب'}
+    else if(R.rvOn&&R.both&&R.pinfo[p]&&R.pinfo[p].length){tg.classList.add('lose');tg.textContent=R.proj[p].map(x=>x.n).join(' + ')+' · لا يُحسب'}
     else tg.textContent=(own?'مشروعك: ':'')+R.proj[p].map(x=>x.n).join(' + ')}}
 function render(){if(HL)return;setTimeout(tags);
   setNum($('#us'),G.score[0]);setNum($('#them'),G.score[1]);
@@ -244,9 +244,9 @@ async function resolveProjects(){R.resolved=true;R.pinfo=[[],[],[],[]];R.shown=[
    then the winning team's cards are put down. */
 function showReveal(ds,best){hideReveal(true);const el=document.createElement('div');el.className='reveal';const t=best.p%2;
   let h='<b>المشاريع</b>';let d=0;
-  if(R.both){h+='<div class="q">كل واحد يقول أكبر ورقة في مشروعه</div>';
+  if(R.both){h+='<div class="q">كل لاعب يذكر أكبر ورقة في مشروعه</div>';
     ds.forEach(p=>{const b=topProj(p),w=p%2===t&&b===topProj(best.p)&&p===best.p;h+=`<div class="cmp${w?' w':''}" style="animation-delay:${d+=.45}s"><span class="who">${esc(NAMES[p])}</span><span>${b.n}</span><span class="tp">${RK[b.top]}</span>${w?'<span class="st">★ الأقوى</span>':''}</div>`})}
-  h+=`<div class="win" style="animation-delay:${d+.5}s"><div class="wt">${t===0?'مشاريعكم تنحسب':'مشاريع الخصم تنحسب'}</div><div class="q">كل مشروع ينكشف لما يلعب صاحبه ورقته</div></div>`;
+  h+=`<div class="win" style="animation-delay:${d+.5}s"><div class="wt">${t===0?'مشاريعكم تُحسب':'مشاريع الخصم تُحسب'}</div><div class="q">يُكشف كل مشروع عندما يلعب صاحبه ورقته</div></div>`;
   el.innerHTML=h;
   el.querySelectorAll('.cs').forEach(cs=>cs.dataset.c.split(',').forEach(c=>cs.appendChild(cardEl(+c))));
   $('.table').appendChild(el)}
@@ -258,7 +258,7 @@ function ask(buttons,hint){return wait(res=>{const el=$('#panel');el.innerHTML=h
   buttons.forEach(b=>{const e=document.createElement('button');e.className='btn'+(b.go?' go':'');e.textContent=b.label;e.onclick=()=>{el.innerHTML='';res(b.v)};el.appendChild(e)})})}
 function modal(html){return wait(res=>{$('#sheet').innerHTML=html;$('#modal').hidden=false;$('#sheet .btn').onclick=()=>{$('#modal').hidden=true;res()}})}
 if(!HL)$('#hand').addEventListener('click',e=>{const c=e.target.closest('.card');if(c&&pending&&c.classList.contains('ok')){const f=pending;pending=null;f({c:+c.dataset.c,rect:c.getBoundingClientRect()})}});
-function declare(name){const x=R.actual.find(x=>x.n===name&&!R.proj[0].some(y=>y.n===x.n&&y.top===x.top&&su(y.cards[0])===su(x.cards[0])));if(x){R.proj[0].push(x);R.decl[0]=true;say(0,name);render()}else say(0,'ما عندك '+name)}
+function declare(name){const x=R.actual.find(x=>x.n===name&&!R.proj[0].some(y=>y.n===x.n&&y.top===x.top&&su(y.cards[0])===su(x.cards[0])));if(x){R.proj[0].push(x);R.decl[0]=true;say(0,name);render()}else say(0,'ليس لديك '+name)}
 async function humanPlay(n){curLegal=S.mist==='block'?legal(0):R.hands[0].slice();render();
   if(n===0&&S.proj==='manual'){const el=$('#panel');el.innerHTML='<span class="hint">أعلن مشروعك ثم العب:</span>';
     ['سرا','خمسين','مية','أربعمية'].forEach(t=>{const b=document.createElement('button');b.className='btn sm';b.textContent=t;b.onclick=()=>declare(t);el.appendChild(b)})}
@@ -269,7 +269,7 @@ async function humanPlay(n){curLegal=S.mist==='block'?legal(0):R.hands[0].slice(
     b.onclick=()=>{if(pending){const f=pending;pending=null;f({sawa:true})}};el.appendChild(b)}
   const r=await wait(res=>pending=res);curLegal=null;panel('');return r}
 async function humanBid(phase,ctx,canAshkal){const ps=su(ctx.pub);
-  if(phase==='over')return{t:await ask([{label:'صن',v:'sun',go:1},{label:'بس',v:'pass'}],'تاخذها صن؟')};
+  if(phase==='over')return{t:await ask([{label:'صن',v:'sun',go:1},{label:'بس',v:'pass'}],'هل تأخذها صن؟')};
   if(phase===1){const b=[{label:'حكم '+SU[ps],v:'hokum',go:1},{label:'صن',v:'sun',go:1}];if(canAshkal)b.push({label:'أشكل',v:'ashkal'});b.push({label:'بس',v:'pass'});
     const v=await ask(b);return{t:v,suit:ps}}
   const b=[{label:'صن',v:'sun',go:1},{label:'حكم',v:'h',go:1}];if(canAshkal)b.push({label:'أشكل',v:'ashkal'});b.push({label:'ولا',v:'pass'});
@@ -291,7 +291,7 @@ async function bidding(){const d=G.dealer,order=[1,2,3,4].map(i=>(d+i)%4),ctx={p
     if(b.t==='hokum'){if(!(phase===2&&p===d))for(let i=1;i<4;i++){const q=(p+i)%4,o=await bid(q,'over',ctx);if(o.t==='sun')return{buyer:q,mode:'sun',taker:q}}
       const canSun=rk(ctx.pub)!==7;
       if(phase===1){let v;R.turn=p;render();
-        if(p===0&&!HL)v=await ask([{label:'أكّد الحكم',v:'hokum',go:1},...(canSun?[{label:'اقلبه صن',v:'sun'}]:[])],'حكم '+SU[b.suit]+': تأكّده ولا تقلبه صن؟');
+        if(p===0&&!HL)v=await ask([{label:'أكّد الحكم',v:'hokum',go:1},...(canSun?[{label:'اقلبه صن',v:'sun'}]:[])],'حكم '+SU[b.suit]+': هل تؤكّده أم تقلبه صن؟');
         else if(remote(p)&&(v=await rAsk(p,'confirm',{suit:b.suit,canSun}))){}
         else{await sleep(600);v=canSun&&sunScore(R.hands[p].concat(ctx.pub))>=8?'sun':'hokum'}
         say(p,v==='sun'?'صن':'أكّدت الحكم');await sleep(550);if(v==='sun')return{buyer:p,mode:'sun',taker:p};
@@ -307,8 +307,8 @@ const DBW={2:'دبل',3:'ثري',4:'فور',5:'قهوة'};
 async function doubling(c,reveal){R.mult=1;R.lock=false;R.lastDbl=-1;R.qahwa=false;const bt=c.buyer%2,opps=[(c.buyer+1)%4,(c.buyer+3)%4];
   const name=c.mode==='sun'?'الصن':c.hidden?'الحكم':'حكم '+SU[c.trump];
   const decide=async(q,lvl,lockable)=>{R.turn=q;render();let yes,lock=false,r0;
-    if(q===0&&!HL){yes=await ask([{label:DBW[lvl],v:1,go:1},{label:'بس',v:0}],lvl===2?`تدبّل على ${name}؟`:`${DBW[R.mult]} عليكم. ت${lvl===3?'ثرّي':lvl===4?'فوّر':'قهوي'}؟`);
-      if(yes&&lockable)lock=await ask([{label:'مفتوح',v:false,go:1},{label:'مقفل',v:true}],'مفتوح ولا مقفل؟')}
+    if(q===0&&!HL){yes=await ask([{label:DBW[lvl],v:1,go:1},{label:'بس',v:0}],lvl===2?`هل تدبّل على ${name}؟`:`${DBW[R.mult]} عليكم. هل ت${lvl===3?'ثرّي':lvl===4?'فوّر':'قهوي'}؟`);
+      if(yes&&lockable)lock=await ask([{label:'مفتوح',v:false,go:1},{label:'مقفل',v:true}],'مفتوح أم مقفل؟')}
     else if(remote(q)&&(r0=await rAsk(q,'dbl',{lvl,name,mult:R.mult,lockable}))){yes=!!r0.yes;lock=!!(lockable&&r0.lock)}
     else{await sleep(650);const h=R.hands[q].concat(q===c.taker?[R.pub]:[]);
       const want=t=>{const hs=hokScore(h,t),tr=h.filter(x=>su(x)===t).length,J=h.includes(t*8+4),N=h.includes(t*8+2);
@@ -342,7 +342,7 @@ async function playRound(){
   if(!HL){$('#hand').innerHTML='';clearSlots();hideReveal()}
   panel(`<span class="hint">${esc(NAMES[G.dealer])} يوزّع الورق</span>`);render();say(G.dealer,'أنا الموزع');await raw(RM?0:850);
   const c=await bidding();
-  if(!c){panel('<span class="hint">الكل قال بس، توزيع جديد</span>');await sleep(1300);if(!HL)$('#pub').innerHTML='';return null}
+  if(!c){panel('<span class="hint">الجميع قالوا بس، توزيع جديد</span>');await sleep(1300);if(!HL)$('#pub').innerHTML='';return null}
   const reveal=async()=>{if(!c.hidden)return;c.hidden=false;R.turn=c.buyer;render();say(c.buyer,'حكم '+SU[c.trump]);panel(`<span class="hint">${esc(NAMES[c.buyer])}: الحكم ${SU[c.trump]}</span>`);await sleep(1100)};
   await doubling(c,reveal);await reveal();
   if(!HL){const pe=$('#pub .card');if(pe){$('#pub').dataset.busy=1;await flyOut([pe],(c.taker===0?$('#hand'):$('#s'+c.taker)).getBoundingClientRect());delete $('#pub').dataset.busy;$('#pub').innerHTML=''}}
@@ -358,7 +358,7 @@ async function playRound(){
 async function playTricks(saved){
   if(saved.R){R=saved.R;R.who=R.who||{};R.pinfo=R.pinfo||[[],[],[],[]];if(!HL){$('#hand').innerHTML='';clearSlots();hideReveal();$('#pub').innerHTML=''}render();
     R.trick.forEach(x=>{if(!HL)placeTrick(x.p,x.c,(x.p===0?$('#hand'):$('#s'+x.p)).getBoundingClientRect(),.45)});
-    panel('<span class="hint">رجعنا لنفس الجولة</span>');await raw(RM?0:700)}
+    panel('<span class="hint">عدنا إلى الجولة نفسها</span>');await raw(RM?0:700)}
   const bq=saved.st.bq;let lead=saved.st.lead;
   for(let n=saved.st.n;n<8;n++){
     if(n===1&&!R.resolved)await resolveProjects();if(n===2)hideReveal();
@@ -371,9 +371,9 @@ async function playTricks(saved){
       else{await sleep(700);card=botPlay(p);if(!legal(p).includes(card))throw new Error('illegal');if(!HL)from=$('#s'+p+' .nm').getBoundingClientRect()}
       if(claim){const team=p%2,ok=(p!==0&&!remote(p))||HL||canSweep(p);R.turn=-1;render();say(p,'سوا');await sleep(700);
         if(!HL){hideReveal();for(let q=1;q<4;q++){const seat=$('#s'+q),f=document.createElement('div');f.className='faceup';R.hands[q].forEach(c=>f.appendChild(cardEl(c)));seat.querySelector('.backs').hidden=true;seat.appendChild(f)}
-          onlEv({e:'faceup',hands:R.hands.map(h=>h.slice())});await ask([{label:'كمّل',v:1,go:1}],`${esc(NAMES[p])} قال سوا. شيّك على الورق`);onlEv({e:'faceoff'});
+          onlEv({e:'faceup',hands:R.hands.map(h=>h.slice())});await ask([{label:'تابع',v:1,go:1}],`${esc(NAMES[p])} قال سوا. تحقق من الورق`);onlEv({e:'faceoff'});
           document.querySelectorAll('.faceup').forEach(e=>e.remove());document.querySelectorAll('.backs').forEach(e=>e.hidden=false)}
-        if(!ok){say((p+1+2*(Math.random()*2|0))%4,'قيد!');await sleep(1500);return penalty('قلت سوا وهي مو مضمونة، وانقيدت',team)}
+        if(!ok){say((p+1+2*(Math.random()*2|0))%4,'قيد!');await sleep(1500);return penalty('قلت سوا وهي غير مضمونة، فحُسب عليك قيد',team)}
         let pts=10,left=0;R.hands.forEach(h=>{h.forEach(c=>{pts+=val(c);R.played.add(c)});left=Math.max(left,h.length);h.length=0});
         R.ab[team]+=pts;R.tw[team]+=left;R.sawa=p;render();await sleep(600);return scoreRound()}
       {const sg=noteCard(p,card);if(sg&&(p!==0||HL))say(p,sg)}
@@ -383,7 +383,7 @@ async function playTricks(saved){
       if(n===0&&R.proj[p].length&&(p!==0||S.proj==='auto'||HL)){R.decl[p]=true;say(p,R.proj[p].map(x=>x.n).join(' + '));render()}
       if(bq[p]&&isTr(card)&&(rk(card)===5||rk(card)===6)&&!R.hands[p].some(x=>isTr(x)&&(rk(x)===5||rk(x)===6))){R.baloot=p;say(p,'بلوت')}
       R.turn=-1;render();saveRound({stage:'play',n,lead,bq});
-      if(bad&&S.mist==='catch'){await sleep(800);say(1+2*(Math.random()*2|0),'قفطتك!');await sleep(1500);clearSlots();return penalty()}}
+      if(bad&&S.mist==='catch'){await sleep(800);say(1+2*(Math.random()*2|0),'كشفتك!');await sleep(1500);clearSlots();return penalty()}}
     await sleep(650);
     const wi=winnerIdx(R.trick),w=R.trick[wi].p;
     if(!HL){const e=$('#t'+w).firstChild;if(e)e.classList.add('win')}
@@ -392,8 +392,8 @@ async function playTricks(saved){
     R.trick.forEach(x=>R.played.add(x.c));await collect(w);R.trick=[];lead=w;saveRound({stage:'play',n:n+1,lead,bq})}
   R.turn=-1;render();return scoreRound()}
 function projNote(s){if(!s.best)return'';const t=s.best.p%2,who=t===0?'مشاريعكم':'مشاريع الخصم',lost=[0,1,2,3].some(p=>p%2!==t&&R.proj[p].length);
-  let m=`المشروع الأقوى ${s.best.x.n} عند ${esc(NAMES[s.best.p])}، فانحسبت ${who}`+(lost?` وما انحسبت مشاريع ${t===0?'الخصم':'فريقكم'}`:'')+'.';
-  if(s.pjMoved)m+=' والمشتري خسر، فراحت مشاريعه للخصم.';if(s.pjLost)m+=' والكبوت يلغي مشاريع الفريق الخسران.';return `<br><span style="color:var(--ink)">${m}</span>`}
+  let m=`المشروع الأقوى ${s.best.x.n} عند ${esc(NAMES[s.best.p])}، فحُسبت ${who}`+(lost?` ولم تُحسب مشاريع ${t===0?'الخصم':'فريقكم'}`:'')+'.';
+  if(s.pjMoved)m+=' وخسر المشتري، فذهبت مشاريعه إلى الخصم.';if(s.pjLost)m+=' والكبوت يلغي مشاريع الفريق الخاسر.';return `<br><span style="color:var(--ink)">${m}</span>`}
 function summary(s){const pl=[];R.proj.forEach((ps,p)=>{if(ps.length)pl.push(NAMES[p]+': '+ps.map(x=>x.n).join('، '))});if(R.baloot>=0)pl.push(NAMES[R.baloot]+': بلوت');
   return `<h2>${s.note||(R.sawa>=0?'سوا من '+NAMES[R.sawa]:'نتيجة الجولة')}</h2><p>${R.mode==='sun'?'صن':'حكم '+SU[R.trump]}${R.mult>1?' · '+DBW[R.mult]+(R.lock?' مقفل':''):''} · المشتري: ${NAMES[R.buyer]}${pl.length?'<br>المشاريع المعلنة: '+pl.join(' | '):''}${projNote(s)}</p>
   <table><tr><th></th><th>لنا</th><th>لهم</th></tr>
@@ -407,12 +407,12 @@ function fresh(){G={score:[0,0],dealer:rnd4()};save();clearRound()}
 async function loop(){for(;;){const s=await playRound();clearRound();G.dealer=(G.dealer+1)%4;
   if(s){G.score[0]+=s.total[0];G.score[1]+=s.total[1];if(s.qahwa!=null){G.score[s.qahwa]=Math.max(G.score[s.qahwa],TARGET);if(G.score[s.qahwa]<=G.score[1-s.qahwa])G.score[s.qahwa]=G.score[1-s.qahwa]+1}save();render();await modal(summary(s))}
   const[a,b]=G.score;if((a>=TARGET||b>=TARGET)&&a!==b){onlEv({e:'final',score:G.score.slice()});
-    await modal(`<h2>${a>b?'مبروك، فزتوا!':'فازوا عليكم هالمرة'}</h2><p>النتيجة النهائية: لنا ${a} · لهم ${b}</p><button class="btn go wide">لعبة جديدة</button>`);fresh()}}}
+    await modal(`<h2>${a>b?'مبروك، فزتم!':'فازوا عليكم هذه المرة'}</h2><p>النتيجة النهائية: لنا ${a} · لهم ${b}</p><button class="btn go wide">لعبة جديدة</button>`);fresh()}}}
 async function main(){
   try{const s=JSON.parse(localStorage.getItem('baloot-set'));if(s&&s.names)Object.assign(S,s);if(!DECK[S.cards])S.cards='classic';if(S.ashkal==='all')S.ashkal='std'}catch(e){}
   try{const g=JSON.parse(localStorage.getItem('baloot'));if(g&&g.score)G=g;else{G.dealer=rnd4();save()}}catch(e){G.dealer=rnd4()}
   NAMES=S.names;applySet();
-  const ld=document.createElement('div');ld.id='loading';ld.innerHTML='<i></i>يحمّل الورق...';document.body.appendChild(ld);
+  const ld=document.createElement('div');ld.id='loading';ld.innerHTML='<i></i>جارٍ تحميل الورق...';document.body.appendChild(ld);
   await Promise.race([preloadDeck(S.cards),new Promise(r=>setTimeout(r,8000))]);ld.remove();
   for(;;){try{if(ONL.client)await wait(()=>{});else await loop()}catch(e){if(e!==ABORT)throw e}
     pending=null;curLegal=null;R=null;$('#modal').hidden=true;$('#hand').innerHTML='';$('#pub').innerHTML='';clearSlots();panel('')}}
@@ -423,9 +423,9 @@ const OPT={table:[['pif','الصندوق','#24211C'],['green','أخضر','#17454
   proj:[['auto','تلقائي'],['manual','يدوي']],
   aiMate:[['easy','سهل'],['medium','متوسط'],['pro','محترف']],
   aiOpp:[['easy','سهل'],['medium','متوسط'],['pro','محترف']],
-  mist:[['block','ممنوع الغلط'],['catch','مسموح والكمبيوتر يقفط'],['free','مسموح بدون قفط']],
+  mist:[['block','الخطأ ممنوع'],['catch','مسموح والكمبيوتر يكشفه'],['free','مسموح دون كشف']],
   ashkal:[['std','الدورة الأولى فقط'],['both','الأولى والثانية'],['off','بدون أشكل']],
-  sawa:[['sure','يطلع بس إذا مضمون'],['always','يطلع دايم (الغلط قيد)'],['off','بدون']],
+  sawa:[['sure','يظهر فقط إذا كان مضمونًا'],['always','يظهر دائمًا (الخطأ قيد)'],['off','بدون']],
   speed:[['normal','عادية'],['fast','سريعة']]};
 function applySet(){const r=document.documentElement;if(!HL)preloadDeck(S.cards);r.dataset.table=S.table;r.dataset.cards=S.cards;render();
   document.querySelectorAll('#setsheet .seg button').forEach(b=>b.setAttribute('aria-pressed',S[b.dataset.k]===b.dataset.v))}
@@ -442,7 +442,7 @@ function buildSet(){const seg=k=>`<div class="seg${k==='cards'?' cards':''}">`+O
   $('#setsheet').onclick=e=>{const b=e.target.closest('.seg button');if(b){S[b.dataset.k]=b.dataset.v;save();applySet()}};
   $('#done').onclick=()=>$('#set').hidden=true;
   let armed=0;$('#newg').onclick=function(){if(Date.now()-armed<3000){$('#set').hidden=true;fresh();[...aborts].forEach(f=>f(ABORT));aborts.clear()}
-    else{armed=Date.now();this.textContent='متأكد؟ اضغط مرة ثانية';setTimeout(()=>{this.textContent='لعبة جديدة'},3000)}}}
+    else{armed=Date.now();this.textContent='متأكد؟ اضغط مرة أخرى';setTimeout(()=>{this.textContent='لعبة جديدة'},3000)}}}
 if(!HL){
   $('#gear').onclick=()=>{buildSet();applySet();$('#set').hidden=false};main()}
 else module.exports={playRound,get R(){return R},G};
