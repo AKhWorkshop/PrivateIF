@@ -72,6 +72,12 @@ input[type=color]{padding:3px;height:44px}
 .td i{font-style:normal;font-weight:700;color:var(--gold)}
 .td.done em{background:transparent;color:var(--gold);padding:0}
 .td:active,.game:active{transform:scale(.985)}
+/* this week's table of friends */
+#wkBox{margin-bottom:24px}.wkH{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 12px}.wkH h2{font:700 20px/1.4 var(--disp)}
+.wkR{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:14px;margin-top:4px}.wkR.me{background:var(--gold-tint)}.wkR .av{width:44px;height:44px;flex:none}.wkR>div{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.4}
+.wkR .n{width:30px;height:30px;flex:none;border-radius:99px;display:grid;place-items:center;font:700 14px/1 var(--disp);color:var(--mute)}.wkR .n1{background:var(--gold);color:var(--charcoal)}.wkR .n2{background:#C5CEDA;color:var(--charcoal)}.wkR .n3{background:#E2AC7E;color:var(--charcoal)}
+.wkR>b{white-space:nowrap;font:700 15px/1.4 var(--disp)}.wkP{margin:12px 0 0;font-size:14px;color:var(--mute)}.wkP b{color:var(--ink)}
+.wkL{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:12px 16px;border-radius:16px;border:1px solid var(--line2);background:var(--card,var(--surface));color:var(--ink);text-decoration:none;font-size:14.5px}.wkL b{white-space:nowrap}
 /* games: the whole card opens the game */
 .games{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px}
 .game{color:var(--ink);text-decoration:none;background:var(--card,var(--surface));border:1px solid var(--line);border-radius:20px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 1px 2px rgba(20,20,20,.08),0 8px 24px rgba(20,20,20,.06);transition:transform .15s,box-shadow .15s}
@@ -179,7 +185,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 .gRow{display:grid;grid-template-columns:32px minmax(90px,1fr) 2fr auto;align-items:center;gap:10px;padding:6px 0;font-size:14px}.gRow img{width:32px;height:32px;border-radius:8px}.gRow small{color:var(--mute);font-size:12px;white-space:nowrap}
 .bar{height:8px;border-radius:99px;background:var(--line)}.bar i{display:block;height:100%;border-radius:99px;background:var(--gold)}
 .tw{overflow-x:auto}.stTb{width:100%;border-collapse:collapse;font-size:14px}.stTb th,.stTb td{padding:8px;border-bottom:1px solid var(--line);text-align:start;white-space:nowrap}.stTb th{color:var(--mute);font-weight:600;font-size:12px}.stTb .me{font-weight:700;background:var(--gold-tint)}
-.frR{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:14px}.frR small{color:var(--mute);font-size:12px;display:block;line-height:1.3}.frR>div{min-width:0;overflow-wrap:anywhere;line-height:1.35}.frR .av{width:52px;height:52px;font-size:16px}.frR .grow{flex:1}
+.frR{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 0;font-size:14px}.frR small{color:var(--mute);font-size:12px;display:block;line-height:1.3}.frR>div{flex:1 1 104px;min-width:0;overflow-wrap:anywhere;line-height:1.35}.frR .av{width:52px;height:52px;font-size:16px}.frR .bts{display:flex;gap:8px;margin-inline-start:auto}
 #frBox{gap:14px}#frBox h3,#stBox h3{font-size:13px;font-weight:600;color:var(--mute);margin:14px 0 4px}.stNote{font-size:12px;color:var(--mute);margin:8px 0 0}
 @media (min-width:1000px) and (max-width:1199px){
   .hwrap{flex-wrap:nowrap;gap:10px}#title,#whoName{display:none}#nav{gap:2px;margin-inline-start:4px}#nav a{padding:0 11px;font-size:14.5px;white-space:nowrap}
@@ -246,10 +252,12 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
   <div class="view" data-view="play">
     <h2 class="secT" data-t="todayT"></h2>
     <div class="today" id="today"></div>
+    <a class="wkL" id="wkL" href="#rooms" hidden></a>
     <h2 class="secT" data-t="yourGames"></h2>
     <div class="games" id="games"></div>
   </div>
   <div class="view" data-view="rooms" hidden>
+    <section class="card" id="wkBox" hidden></section>
     <div class="cols"><div class="colMain"><section class="card" id="roomsBox">
         <h2 data-t="rooms"></h2>
         <p class="mut" style="margin:4px 0 0" data-t="roomsS2"></p>
@@ -356,6 +364,8 @@ const TX={
   codeIs:['رمز الغرفة ',"Room code "],give:[' · أرسله إلى شركائك',' · give it to your partners'],lost:['انقطع الاتصال','Disconnected'],need:['اكتب اسم المستخدم وكلمة المرور','Write the username and the password'],
   gName:['الاسم','Name'],gNameEn:['الاسم بالإنجليزية','Name in English'],gId:['المعرف (mygame)','Id (mygame)'],gDesc:['الوصف','Description'],gDescEn:['الوصف بالإنجليزية','Description in English'],gPath:['المسار (mygame/)','Path (mygame/)'],gImg:['صورة (اختياري)','Picture (optional)'],gOnline:[' تُلعب عبر الشبكة',' has online play'],del:['احذف','Delete'],
   myGames:['ألعابي','My games'],
+  wkT:['ترتيب الأسبوع','This week'],wkS:['نقاطك ونقاط أصدقائك من الأحد إلى السبت.','Your points and your friends’, Sunday to Saturday.'],wkLast:['بطل الأسبوع الماضي: ','Last week’s winner: '],wkLasts:['أبطال الأسبوع الماضي: ','Last week’s winners: '],
+  wkAdd:['أضف أصدقاءك بالأسفل لتنافسهم على الصدارة.','Add friends below and race them to the top.'],wkZero:['لم يجمع أحد نقاطًا هذا الأسبوع. حُلّ تحديات اليوم لتتصدّر.','Nobody has points yet this week. Solve today’s puzzles to take the lead.'],wkMe:['ترتيبك هذا الأسبوع','Your place this week'],wkOf:[' من ',' of '],
   frT:['الأصدقاء','Friends'],frName:['اسم مستخدم صديقك','Friend\'s username'],frAdd:['أضف','Add'],frInc:['طلبات صداقة','Friend requests'],frMine:['أصدقائي','My friends'],frOut:['طلبات أرسلتها','Requests you sent'],
   frNone:['لا يوجد لديك أصدقاء بعد. أضف صديقك باسم المستخدم.','No friends yet. Add a friend by their username.'],frAcc:['اقبل','Accept'],frRej:['ارفض','Decline'],frDel:['احذف','Remove'],frCancel:['إلغاء','Cancel'],frWait:['بانتظار القبول','Waiting'],
   frSent:['أُرسل الطلب ✓','Request sent ✓'],frNow:['أصبحتما صديقين ✓','You are friends now ✓'],frSure:['هل تريد حذفه من أصدقائك؟','Remove this friend?'],
@@ -397,7 +407,7 @@ const GAME_LOGO={baloot:1,kalima:1,kalak:1,mafia:1,sudoku:1,hoops:1};const logoO
 function applyLang(){document.documentElement.lang=LANG;document.documentElement.dir=LANG==='ar'?'rtl':'ltr';
   for(const el of document.querySelectorAll('[data-t]'))el.textContent=T(el.dataset.t);
   for(const el of document.querySelectorAll('[data-tp]'))el.placeholder=T(el.dataset.tp);
-  $('lang').textContent=LANG==='ar'?'English':'عربي';paint();if(acc){drawMe();drawFriends();drawStats()}if(acc&&acc.admin)drawAG()}
+  $('lang').textContent=LANG==='ar'?'English':'عربي';paint();if(acc){drawMe();drawFriends();drawWeek();drawStats()}if(acc&&acc.admin)drawAG()}
 $('lang').onclick=()=>{LANG=LANG==='ar'?'en':'ar';try{localStorage.setItem('site-lang',LANG)}catch(e){}applyLang();if(acc)listRooms()};
 function paint(){const c=site||{},R_=document.documentElement.style;const acc=pick(c.accent,'accent',BRAND.accent),bg=pick(c.bg,'bg',BRAND.bg),cd=pick(c.card,'card',BRAND.card),dk=lum(cd)<.5,bgDk=lum(bg)<.5;
   R_.setProperty('--acc',acc);R_.setProperty('--bg',bg);R_.setProperty('--card',cd);R_.setProperty('--surface',cd);
@@ -428,14 +438,14 @@ const VIEWS=['play','rooms','stats','me'];
 function view(){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:'play';
   for(const e of document.querySelectorAll('[data-view]'))e.hidden=e.dataset.view!==v;
   for(const a of document.querySelectorAll('#nav a'))a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');scrollTo(0,0)}
-addEventListener('hashchange',view);
+addEventListener('hashchange',()=>{view();if(acc&&location.hash==='#rooms')loadWeek()});
 addEventListener('pageshow',()=>{if(site)drawToday()});
 async function boot(){
   try{site=fixSite(await GameNet.site(S))}catch(e){site=null}applyLang();
   acc=GameNet.signedIn(S);
   if(acc){try{const i=await acc.info();acc.cred.admin=!!i.admin}catch(e){if(e.status===401){GameNet.signOut(S);acc=null}}}
   show()}
-function show(){const tmp=!!acc&&acc.temp,inn=!!acc&&!tmp;$('newBox').hidden=!tmp;$('signBox').hidden=!!acc;$('home').hidden=!inn;$('who').hidden=!inn;$('nav').hidden=!inn;if(!inn)return;view();$('admTabs').hidden=$('meL').hidden=$('admPw').hidden=!acc.admin;$('pwF').hidden=acc.admin;PF=null;meTab('prof');drawMe();loadMe();if(acc.admin)adminFill();listRooms();loadFriends();ST={tab:ST.tab,me:null,fr:null,pub:null,kf:ST.kf};loadStats()}
+function show(){const tmp=!!acc&&acc.temp,inn=!!acc&&!tmp;$('newBox').hidden=!tmp;$('signBox').hidden=!!acc;$('home').hidden=!inn;$('who').hidden=!inn;$('nav').hidden=!inn;if(!inn)return;view();$('admTabs').hidden=$('meL').hidden=$('admPw').hidden=!acc.admin;$('pwF').hidden=acc.admin;PF=null;meTab('prof');drawMe();loadMe();if(acc.admin)adminFill();listRooms();loadFriends();loadWeek();ST={tab:ST.tab,me:null,fr:null,pub:null,kf:ST.kf};loadStats()}
 async function sign(kind){$('signErr').textContent='';const u=$('u').value.trim(),p=$('p').value;if(!u||!p){$('signErr').textContent=T('need');return}
   try{acc=await GameNet[kind](S,u,p);if(kind==='login'){const i=await acc.info();acc.cred.admin=!!i.admin}$('p').value='';show()}catch(e){$('signErr').textContent=msgOf(e)}}
 $('login').onclick=()=>sign('login');$('reg').onclick=()=>sign('register');$('p').onkeydown=e=>{if(e.key==='Enter')sign('login')};
@@ -545,7 +555,7 @@ let FR=null,ST={tab:'me',me:null,fr:null,pub:null,kf:'all'};
 async function loadFriends(){try{FR=await acc._c('/friends')}catch(e){FR=null}drawFriends()}
 function drawFriends(){const b=$('frList'),nw=FR?FR.incoming.length:0;$('nDot').hidden=!nw;$('nDot').textContent=nw;if(!FR){b.innerHTML='';return}
   const B=(k,u,t,cls)=>`<button class="${cls||'out'} sm" data-fa="${k}" data-u="${esc(u)}">${T(t)}</button>`;
-  const row=(u,btns,tag)=>{const o={u,...((FR.who||{})[u]||{})};return`<div class="frR">${avH(o)}<div><b>${esc(nameOf(o))}</b> ${lvH(o)}<small><bdi dir="ltr">@${esc(u)}</bdi>${tag?' · '+tag:''}</small></div><span class="grow"></span>${btns}</div>`};
+  const row=(u,btns,tag)=>{const o={u,...((FR.who||{})[u]||{})};return`<div class="frR">${avH(o)}<div><b>${esc(nameOf(o))}</b> ${lvH(o)}<small><bdi dir="ltr">@${esc(u)}</bdi>${tag?' · '+tag:''}</small></div><span class="bts">${btns}</span></div>`};
   let h='';
   if(FR.incoming.length)h+=`<h3>${T('frInc')}</h3>`+FR.incoming.map(u=>row(u,B('accept',u,'frAcc','dark')+B('remove',u,'frRej'))).join('');
   h+=`<h3>${T('frMine')} <span dir="ltr">(${FR.friends.length})</span></h3>`+(FR.friends.length?FR.friends.map(u=>row(u,B('remove',u,'frDel'))).join(''):`<div class="noPub">${T('frNone')}</div>`);
@@ -554,8 +564,17 @@ function drawFriends(){const b=$('frList'),nw=FR?FR.incoming.length:0;$('nDot').
 async function frDo(k,u){const E=$('frErr');E.textContent='';E.classList.remove('ok');
   if(k==='remove'&&FR&&FR.friends.includes(u)&&!confirm(T('frSure')))return;
   try{const r=await acc._c('/friends/'+k,{method:'POST',body:{user:u}});if(k==='add'){E.textContent=T(r.state==='friends'?'frNow':'frSent');E.classList.add('ok');$('frIn').value=''}
-    await loadFriends();ST.fr=null;ST.pub=null;if(ST.tab!=='me')loadStats()}catch(e){E.textContent=msgOf(e)}}
+    await loadFriends();loadWeek();ST.fr=null;ST.pub=null;if(ST.tab!=='me')loadStats()}catch(e){E.textContent=msgOf(e)}}
 $('frAdd').onclick=()=>{const u=$('frIn').value.trim();if(u)frDo('add',u)};$('frIn').onkeydown=e=>{if(e.key==='Enter')$('frAdd').click()};
+// this week's points: me and my friends
+let WK=null;
+async function loadWeek(){try{WK=await acc._c('/stats/week')}catch(e){WK=null}drawWeek()}
+const dLeft=n=>LANG==='ar'?(n===1?'ينتهي الليلة':n===2?'ينتهي غدًا':`بقي ${n} أيام`):n===1?'Ends tonight':n===2?'Ends tomorrow':n+' days left';
+function drawWeek(){const E=$('wkBox'),K=$('wkL');E.hidden=!WK;const me=WK&&WK.rows.find(r=>r.me),duel=!!me&&WK.rows.length>1;K.hidden=!duel;if(!me)return;
+  const row=r=>`<div class="wkR${r.me?' me':''}"><span class="n${r.pts&&r.rank<4?' n'+r.rank:''}">${r.pts?r.rank:'—'}</span>${avH(r)}<div>${esc(nameOf(r))}${r.me?T('you'):''} ${lvH(r)}</div><b>${nPts(r.pts)}</b></div>`,L=WK.rows,top=L.slice(0,10),W=WK.last;
+  E.innerHTML=`<div class="wkH"><h2>${T('wkT')}</h2><small class="mut">${dLeft(WK.left)}</small></div><p class="mut" style="margin:2px 0 8px">${T('wkS')}</p>`+top.map(row).join('')+(top.includes(me)?'':row(me))
+    +(!duel?`<p class="wkP">${T('wkAdd')}</p>`:L[0].pts?'':`<p class="wkP">${T('wkZero')}</p>`)+(W?`<p class="wkP">${T(W.who.length>1?'wkLasts':'wkLast')}<b>${W.who.map(r=>esc(nameOf(r))+(r.me?T('you'):'')).join(LANG==='ar'?'، ':', ')}</b> · ${nPts(W.pts)}</p>`:'');
+  K.innerHTML=`<span>${T('wkMe')}</span><b>${me.pts?`${me.rank}${T('wkOf')}${L.length} · `:''}${nPts(me.pts)}</b>`}
 // stats
 async function loadStats(){const t=ST.tab;try{
     if(!ST.me)ST.me=await acc._c('/stats/me');
@@ -564,7 +583,7 @@ async function loadStats(){const t=ST.tab;try{
   }catch(e){$('stBody').innerHTML=`<p class="err">${esc(msgOf(e))}</p>`;return}drawStats()}
 for(const b of document.querySelectorAll('#stBox [data-tab]'))b.onclick=()=>{ST.tab=b.dataset.tab;drawStats();loadStats()};
 $('priv').onchange=async()=>{try{await acc._c('/stats/privacy',{method:'PUT',body:{priv:$('priv').value}});ST.me.priv=$('priv').value;ST.pub=null;if(ST.tab==='pub'||ST.tab==='kal')loadStats();else drawStats()}catch(e){$('stBody').insertAdjacentHTML('afterbegin',`<p class="err">${esc(msgOf(e))}</p>`)}};
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&acc&&!$('home').hidden){ST.me=ST.fr=ST.pub=null;loadStats();loadFriends();loadMe()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&acc&&!$('home').hidden){ST.me=ST.fr=ST.pub=null;loadStats();loadFriends();loadWeek();loadMe()}});
 const tile=(v,k)=>`<div class="tile"><b dir="auto">${v}</b><small>${T(k)}</small></div>`;
 const pct=(a,b)=>b?Math.round(a/b*100)+'%':'—',avg=(a,b,d=1)=>b?(Math.round(a/b*Math.pow(10,d))/Math.pow(10,d)).toString():'—',sec=s=>s==null||s===''||isNaN(s)?'—':s<60?Math.round(s)+(LANG==='ar'?' ث':'s'):Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0');
 function gRows(rows,max){return rows.map(r=>`<div class="gRow">${logoOf(r.g)?`<img src="${logoOf(r.g)}" alt="">`:`<span class="av">${esc(initial(gName(r.g)))}</span>`}<b>${esc(gName(r.g))}</b><div class="bar"><i style="width:${Math.max(3,r.secs/max*100)}%"></i></div><small>${fmtH(r.secs)}${r.n!=null?' · '+r.n+'×':''}</small></div>`).join('')}
