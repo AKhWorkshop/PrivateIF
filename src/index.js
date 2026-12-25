@@ -41,6 +41,7 @@
 //    POST /stats/play              {game, secs, start}   play time from a game page (max 180 s a call)
 //    POST /stats/kalima            {m,l,k,won,n,s} one finished word, or {list:[...], import:true} once
 //    GET  /stats/me | /stats/friends | /stats/public
+//    GET  /stats/week              points this week (Sunday to Saturday, Riyadh) of me and my friends, and last week's winner
 //    GET  /stats/player?id=        one player's stats by the 7-digit number
 //    PUT  /stats/privacy           {priv: pub | anon}   anon hides the username, the name and the avatar; level, number and stats always show
 //                                  needs the secrets GITHUB_TOKEN and GITHUB_REPO ("owner/repo"); only paths under public/
@@ -68,6 +69,7 @@ const WORD_XP = { w: { easy: 30, hard: 50 }, p: { easy: 20, hard: 30 }, c: { eas
 const ladXp = (n, par) => n <= par ? 40 : n < par * 1.5 ? 30 : 10;
 const SUDOKU_XP = { 40: 20, 32: 30, 26: 50 }, KALAK_XP = [20, 10], KALAK_DAY = 3;
 const riyadhDay = () => Math.floor((Date.now() + 3 * 3600_000) / 864e5);
+const weekOf = d => d - (d + 4) % 7;   // the Sunday a week starts on
 
 const LIMITS = {
   tempPassMs: 24 * 3600_000,    // a temporary password works for a day
@@ -322,6 +324,7 @@ async function accountRoutes(req, env, url, route, sub, headers) {
         if (!["pub", "anon"].includes(priv)) throw fail(400, "bad privacy");
         return out(await X.setPriv(me.id, u, priv));
       }
+      if (M === "GET" && sub === "week") return out(await X.week(me.id, u));
       if (M === "GET" && sub === "me") return out(await X.me(me.id, u));
       if (M === "GET" && sub === "friends") return out(await X.friendStats(me.id));
       if (M === "GET" && sub === "player") return out(await X.player(me.id, +url.searchParams.get("id"), isAdmin));
@@ -448,6 +451,12 @@ export class Social extends DurableObject {
     const have = new Set(this.q("PRAGMA table_info(users)").map(c => c.name));
     for (const [c, t] of [["nick", "TEXT DEFAULT ''"], ["av", "TEXT DEFAULT ''"], ["xp", "INTEGER DEFAULT 0"], ["fr", "TEXT DEFAULT ''"], ["bg", "TEXT DEFAULT ''"], ["no", "INTEGER"]]) if (!have.has(c)) ctx.storage.sql.exec(`ALTER TABLE users ADD COLUMN ${c} ${t}`);
     ctx.storage.sql.exec("UPDATE users SET priv = 'anon' WHERE priv IN ('friends', 'none')");   // before 2.4 these kept the stats private: they start hidden
+    this.firstWeek();
+  }
+  // points began in the week of 20 December 2026, before the days were kept for the weekly table: what is missing of that week goes on its Tuesday
+  firstWeek() {
+    if (weekOf(riyadhDay()) !== 20807) return;
+    for (const r of this.q("SELECT u.a, u.xp - COALESCE((SELECT SUM(n) FROM xpd x WHERE x.a = u.a AND x.k = 'all'), 0) miss FROM users u WHERE u.xp > 0")) if (r.miss > 0) this.dayAdd(r.a, "all", r.miss, 20809);
   }
   // gives a number to the rows that have none yet
   async sync() {
@@ -462,7 +471,7 @@ export class Social extends DurableObject {
   dayAdd(a, k, n, d = riyadhDay()) { this.q("INSERT INTO xpd VALUES(?, ?, ?, ?) ON CONFLICT(a, day, k) DO UPDATE SET n = n + excluded.n", a, d, k, n); }
   // adds points and returns what the page shows
   give(a, pts) {
-    this.q("DELETE FROM xpd WHERE a = ? AND day < ?", a, riyadhDay() - 1);
+    this.q("DELETE FROM xpd WHERE a = ? AND (day < ? OR (day < ? AND k <> 'all'))", a, riyadhDay() - 14, riyadhDay() - 1);   // a day's total stays for the weekly table
     const add = Math.max(0, pts), xp = this.q("SELECT xp FROM users WHERE a = ?", a)[0].xp || 0, was = levelOf(xp).lvl;
     if (add) { this.dayAdd(a, "all", add); this.q("UPDATE users SET xp = ? WHERE a = ?", xp + add, a); }
     const now = levelOf(xp + add);
@@ -588,6 +597,14 @@ export class Social extends DurableObject {
     await this.sync();
     return { friends: this.q("SELECT u.a, u.u, u.no, u.nick, u.av, u.fr, u.bg, u.xp FROM fr f JOIN users u ON u.a = f.b WHERE f.a = ? AND f.st = 'ok' ORDER BY u.u", a)
       .map(r => ({ u: r.u, no: r.no, ...this.card(r), ...this.statsOf(r.a) })) };
+  }
+  week(a, u) {
+    this.touch(a, u);
+    const t = riyadhDay(), w = weekOf(t), L = this.q(`SELECT u.*, COALESCE(SUM(CASE WHEN x.day >= ? THEN x.n END), 0) pts, COALESCE(SUM(CASE WHEN x.day < ? THEN x.n END), 0) was
+      FROM users u LEFT JOIN xpd x ON x.a = u.a AND x.k = 'all' AND x.day >= ? WHERE u.a = ? OR u.a IN (SELECT b FROM fr WHERE a = ? AND st = 'ok') GROUP BY u.a ORDER BY pts DESC, u.xp DESC, u.u`, w, w, w - 7, a, a);
+    const best = Math.max(0, ...L.map(r => r.was)), at = r => 1 + L.filter(x => x.pts > r.pts).length;
+    return { left: w + 7 - t, rows: L.map(r => ({ u: r.u, ...this.card(r), pts: r.pts, rank: at(r), me: r.a === a })),
+      last: best && L.length > 1 ? { pts: best, who: L.filter(r => r.was === best).map(r => ({ u: r.u, ...this.card(r), me: r.a === a })) } : null };
   }
   // what others see of a player: a hidden one is only a level and a number
   face(r, me, all) { return { ...(all || r.priv === "pub" || r.a === me ? { u: r.u, ...this.card(r) } : { u: null, lvl: levelOf(r.xp).lvl }), no: r.no, me: r.a === me }; }
