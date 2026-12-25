@@ -82,9 +82,9 @@ canvas{display:block;width:100%;height:100%}
    World in meters: hoop center at the origin on the floor plan, y up, the backboard toward +z.
    The shooter stands somewhere on the court looking at the hoop; swipe up to shoot. */
 import * as THREE from './lib/three.module.min.js';
+import { G, BALL_R, RIM_Y, RIM_R, BOARD_Z, BOARD_W, BOARD_LO, BOARD_HI, BASE_Z, NET_H, STEP, STANDS, netR, newBall, step } from './physics.js';
 
-const G = 9.81, BALL_R = .12, RIM_Y = 3.05, RIM_R = .225, BOARD_Z = .375, BOARD_W = .9, BOARD_LO = 2.9, BOARD_HI = 4.0, THREE_PT = 6.75, BASE_Z = 1.575,
-  REL_Y = 1.35, ELEV = 54 * Math.PI / 180, VMAX = 12.8, EYE = 1.72;
+const THREE_PT = 6.75, REL_Y = 1.35, ELEV = 54 * Math.PI / 180, VMAX = 12.8, EYE = 1.72;
 const $ = s => document.querySelector(s), stage = $('#stage');
 const C = { charcoal: 0x141414, gold: 0xC9A227, ivory: 0xEFE6D2, rim: 0xE2561B };
 
@@ -157,10 +157,7 @@ const banner = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.2), new THREE.MeshSta
 }), roughness: .7 }));
 banner.position.set(0, 8.2, BASE_Z + 5.95); banner.rotation.y = Math.PI; scene.add(banner);
 const seatMat = new THREE.MeshStandardMaterial({ color: 0x2a2620, roughness: .85 }), seatGold = new THREE.MeshStandardMaterial({ color: 0x5a4a1c, roughness: .7 });
-for (const side of [-1, 1]) for (let i = 0; i < 6; i++) {
-  const step = new THREE.Mesh(new THREE.BoxGeometry(2, .45, 16), i % 2 ? seatMat : seatGold);
-  step.position.set(side * (10 + i * 1.3), .22 + i * .45, BASE_Z - 7); step.receiveShadow = true; scene.add(step);
-}
+STANDS.forEach((o, i) => { const m = new THREE.Mesh(new THREE.BoxGeometry(o.w * 2, o.h * 2, o.d * 2), i % 2 ? seatMat : seatGold); m.position.set(o.x, o.y, o.z); m.receiveShadow = true; scene.add(m); });
 const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: 0x2a2620 }));
 ceiling.rotation.x = Math.PI / 2; ceiling.position.y = 13; scene.add(ceiling);
 for (let i = -1; i <= 1; i++) for (let j = 0; j < 3; j++) {
@@ -188,7 +185,7 @@ bar(BOARD_W * 2 + .05, .05, 0, BOARD_HI, BOARD_Z + .015, frameMat); bar(BOARD_W 
 bar(.05, BOARD_HI - BOARD_LO, -BOARD_W, (BOARD_HI + BOARD_LO) / 2, BOARD_Z + .015, frameMat); bar(.05, BOARD_HI - BOARD_LO, BOARD_W, (BOARD_HI + BOARD_LO) / 2, BOARD_Z + .015, frameMat);
 // the small square above the rim (gold)
 const sq = new THREE.MeshStandardMaterial({ color: C.gold, roughness: .4, emissive: 0x2a2000 });
-bar(.59, .04, 0, 3.5, BOARD_Z - .002, sq); bar(.04, .45, -.295, 3.28, BOARD_Z - .002, sq); bar(.04, .45, .295, 3.28, BOARD_Z - .002, sq);
+bar(.59, .04, 0, 3.5, BOARD_Z + .014, sq); bar(.04, .45, -.295, 3.28, BOARD_Z + .014, sq); bar(.04, .45, .295, 3.28, BOARD_Z + .014, sq);
 const rimMat = new THREE.MeshStandardMaterial({ color: C.rim, roughness: .35, metalness: .7 });
 const rim = new THREE.Mesh(new THREE.TorusGeometry(RIM_R, .011, 14, 64), rimMat); rim.rotation.x = Math.PI / 2; rim.position.y = RIM_Y; rim.castShadow = true; hoop.add(rim);
 const neck = new THREE.Mesh(new THREE.BoxGeometry(.06, .03, BOARD_Z - RIM_R), rimMat); neck.position.set(0, RIM_Y, (RIM_R + BOARD_Z) / 2); hoop.add(neck);
@@ -201,7 +198,7 @@ pad.position.set(0, .8, BOARD_Z + 1.4); hoop.add(pad);
 const padGold = new THREE.Mesh(new THREE.BoxGeometry(.92, .08, .27), sq); padGold.position.set(0, 1.45, BOARD_Z + 1.4); hoop.add(padGold);
 
 // net: strands from the rim to a smaller ring below, criss-crossed
-const NS = 16, NL = 5, NET_H = .42;
+const NS = 16, NL = 5;
 const netPts = []; for (let l = 0; l <= NL; l++) for (let i = 0; i < NS; i++) netPts.push(new THREE.Vector3());
 const netIdx = [];
 for (let l = 0; l < NL; l++) for (let i = 0; i < NS; i++) { const a = l * NS + i, b = (l + 1) * NS + i, c = (l + 1) * NS + (i + 1) % NS; netIdx.push(a, b, a, c); }
@@ -211,7 +208,7 @@ let net = 0, netPush = { x: 0, z: 0 };
 function updNet(t) {
   const p = netGeo.attributes.position;
   for (let l = 0; l <= NL; l++) {
-    const k = l / NL, r = RIM_R * (1 - .42 * k), y = RIM_Y - NET_H * k, tw = k * .28 * (l % 2 ? 1 : -1) * 0;
+    const k = l / NL, r = netR(k), y = RIM_Y - NET_H * k, tw = k * .28 * (l % 2 ? 1 : -1) * 0;
     const sway = net * k * k, sx = Math.sin(t * 22) * .05 * sway + netPush.x * k, sz = Math.cos(t * 19) * .05 * sway + netPush.z * k, sy = net * k * .08 * Math.sin(t * 25);
     for (let i = 0; i < NS; i++) {
       const a = (i + (l % 2) * .5) / NS * Math.PI * 2 + tw;
@@ -321,25 +318,16 @@ function launchVec() {
 }
 function startPos() { const p = spotPos(spot), d = dirOf(spot); return { x: p.x + d.x * .45, y: REL_Y, z: p.z + d.z * .45 }; }
 function shoot(v) {
-  const s = startPos(), sp = Math.hypot(v.vx, v.vz) || 1;
-  balls.push({ ...s, vx: v.vx, vy: v.vy, vz: v.vz, age: 0, pts: spot.pts, touched: false, scored: false, done: false, mesh: ballMesh(), ax: v.vz / sp, az: -v.vx / sp, spin: -9 });
+  balls.push({ ...newBall(startPos(), v), pts: spot.pts, done: false, gone: 0, mesh: ballMesh() });
   shots++; $('#hint').hidden = true; hud();
 }
 
-/* ---------- physics ---------- */
-function bounce(b, nx, ny, nz, e) { const vn = b.vx * nx + b.vy * ny + b.vz * nz; if (vn < 0) { b.vx -= (1 + e) * vn * nx; b.vy -= (1 + e) * vn * ny; b.vz -= (1 + e) * vn * nz; } }
-function step(b, dt) {
-  b.age += dt; b.vy -= G * dt; const py = b.y, pz = b.z; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
-  // rim (a ring of radius RIM_R): push the ball off the closest point of the ring
-  const hr = Math.hypot(b.x, b.z) || 1e-6, qx = b.x / hr * RIM_R, qz = b.z / hr * RIM_R, dx = b.x - qx, dy = b.y - RIM_Y, dz = b.z - qz, d = Math.hypot(dx, dy, dz), min = BALL_R + .011;
-  if (d < min) { const nx = dx / d, ny = dy / d, nz = dz / d; b.x = qx + nx * min; b.y = RIM_Y + ny * min; b.z = qz + nz * min; bounce(b, nx, ny, nz, .55); b.vx *= .94; b.vz *= .94; b.touched = true; b.spin *= .5; }
-  // backboard
-  if (b.z + BALL_R > BOARD_Z && pz + BALL_R <= BOARD_Z + .002 && Math.abs(b.x) < BOARD_W && b.y > BOARD_LO - BALL_R && b.y < BOARD_HI + BALL_R) { b.z = BOARD_Z - BALL_R; b.vz = -Math.abs(b.vz) * .72; b.vy *= .9; b.touched = true; b.spin = 6; }
-  // net: a ball inside the ring and below it is slowed and pushes the net
-  if (b.y < RIM_Y && b.y > RIM_Y - NET_H && Math.hypot(b.x, b.z) < RIM_R) { b.vx *= .96; b.vz *= .96; netPush.x = b.x * .4; netPush.z = b.z * .4; net = Math.max(net, .6); }
-  if (!b.scored && py > RIM_Y && b.y <= RIM_Y && b.vy < 0 && Math.hypot(b.x, b.z) < RIM_R - BALL_R * .5) { b.scored = true; b.vx *= .3; b.vz *= .3; scored(b); }
-  if (b.y < BALL_R) { b.y = BALL_R; b.vy = Math.abs(b.vy) * .62; b.vx *= .82; b.vz *= .82; if (Math.abs(b.vy) < .5) b.vy = 0; }
-  if (!b.done && (b.age > 3.4 || (b.y < 1.3 && b.vy <= 0 && b.age > .6) || b.z > BASE_Z + 1.5)) { b.done = true; resolve(b); }
+/* ---------- the flight (physics.js) ---------- */
+function tick(b) {
+  const was = b.scored; if (step(b) && !was && !b.done) scored(b);
+  if (b.net) { netPush.x = b.x * .5; netPush.z = b.z * .5; net = Math.max(net, b.net * .6); }
+  // over: it fell below the hoop, or went far past it, or it rests somewhere up there
+  if (!b.done && b.age > .6 && ((b.y < 1.3 && b.vy <= 0) || b.z > BASE_Z + 1.5 || b.age > 7)) { b.done = true; resolve(b); }
 }
 function scored(b) {
   made++; streak++; net = 1; const swish = !b.touched; let p = b.pts; if (hot) p *= 2; if (swish) p += 1; score += p;
@@ -354,6 +342,7 @@ function resolve(b) {
 }
 
 /* ---------- frame ---------- */
+let acc = 0;
 const tmpQ = new THREE.Quaternion(), tmpV = new THREE.Vector3(), look = new THREE.Vector3(0, 2.35, 0);
 function placeCamera(dt) {
   if (walk) { walk.t = Math.min(1, walk.t + dt / .75); const k = ease(walk.t); camNow = { x: walk.from.x + (walk.to.x - walk.from.x) * k, y: EYE + Math.sin(k * Math.PI) * .06, z: walk.from.z + (walk.to.z - walk.from.z) * k }; if (walk.t >= 1) walk = null; }
@@ -363,13 +352,13 @@ function frame(now) {
   const dt = Math.min(.033, (now - last) / 1000); last = now;
   if (state === 'play' && MODES[mode].time && timeLeft > 0) { const before = Math.ceil(timeLeft); timeLeft = Math.max(0, timeLeft - dt); if (Math.ceil(timeLeft) !== before) hud(); }
   placeCamera(dt);
-  for (let i = 0; i < 8; i++) balls.forEach(b => step(b, dt / 8));
+  for (acc += dt; acc >= STEP; acc -= STEP) balls.forEach(tick);   // always the same small steps, so a shot is the same on every phone
   for (const b of balls) {
     b.mesh.position.set(b.x, b.y, b.z);
-    tmpV.set(b.ax, 0, b.az); tmpQ.setFromAxisAngle(tmpV, b.spin * dt); b.mesh.quaternion.premultiply(tmpQ);
-    if (b.y <= BALL_R + .001) b.spin *= .97;
+    const w = Math.hypot(b.wx, b.wy, b.wz); if (w > .01) { tmpV.set(b.wx / w, b.wy / w, b.wz / w); tmpQ.setFromAxisAngle(tmpV, w * dt); b.mesh.quaternion.premultiply(tmpQ); }
+    if (b.done) b.gone += dt;
   }
-  balls = balls.filter(b => { if (b.done && b.age > 5) { scene.remove(b.mesh); return false; } return true; });
+  balls = balls.filter(b => { if (b.done && b.gone > 3) { scene.remove(b.mesh); return false; } return true; });
   net = Math.max(0, net - dt * 1.2); netPush.x *= .9; netPush.z *= .9; updNet(now / 1000);
   if (state === 'play' && MODES[mode].time && timeLeft <= 0 && balls.every(b => b.done)) finish();
   // the ball in the hand
