@@ -85,7 +85,7 @@ input[type=color]{padding:3px;height:44px}
 .game .pic{position:relative;height:132px;background:var(--charcoal);display:grid;place-items:center;overflow:hidden}.game .pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 25%;display:block}
 .game .pic img.glogo{position:static;width:100px;height:100px;object-fit:contain}
 .game .pic .gl{font:700 84px/1 var(--disp);color:var(--gold)}
-.pill{position:absolute;top:10px;inset-inline-start:10px;padding:3px 10px;border-radius:999px;background:rgb(239 230 210/.14);color:var(--ivory);font-size:12px;font-weight:600;z-index:1}
+.pill{position:absolute;top:10px;inset-inline-start:10px;padding:3px 10px;border-radius:999px;background:rgb(239 230 210/.14);color:var(--ivory);font-size:12px;font-weight:600;z-index:1}.pill.new{inset-inline-start:auto;inset-inline-end:10px;background:var(--gold);color:var(--charcoal);font-weight:700}
 .game .gb{padding:16px 18px 18px;display:flex;flex-direction:column;gap:2px;flex:1}.game b{display:block;font:600 19px/1.4 var(--disp)}.game .gb span{font-size:14px;line-height:1.6;color:var(--mute)}
 .cols{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
 .colMain{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:24px}
@@ -205,7 +205,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
   .today{grid-template-columns:1fr;gap:8px}.td{padding:12px 14px;min-height:68px;border-radius:16px}.td img{width:42px;height:42px}.td b{font-size:16px}
   .games{grid-template-columns:1fr 1fr;gap:10px}.game{border-radius:18px}.game .pic{height:92px}.game .pic img.glogo{width:72px;height:72px}
   .game .gb{padding:10px 12px 12px}.game b{font-size:16px}.game .gb span{font-size:12.5px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  .pill{top:7px;inset-inline-start:7px;font-size:10.5px;padding:2px 8px}
+  .pill{top:7px;inset-inline-start:7px;font-size:10.5px;padding:2px 8px}.pill.new{inset-inline-start:auto;inset-inline-end:7px}
   .codeRow b{flex:1 0 100%}.codeRow select,.codeRow input{flex:1 1 90px}
   .gRow{grid-template-columns:32px 1fr auto}.gRow .bar{grid-column:2/4;grid-row:2}
   .stPriv{width:100%}.tabs button{flex:1;padding:0 6px;min-height:42px}
@@ -331,7 +331,7 @@ let LANG='ar';try{const v=localStorage.getItem('site-lang');LANG=v==='en'?'en':'
 const TX={
   out:['تسجيل الخروج','Sign out'],signT:['تسجيل الدخول','Sign in'],signS:['اسم مستخدم وكلمة مرور فقط، دون بريد إلكتروني.','Just a username and a password. No email needed.'],
   name:['اسم المستخدم','Username'],pass:['كلمة المرور','Password'],login:['دخول','Sign in'],reg:['حساب جديد','New account'],
-  nPlay:['الألعاب','Games'],nRooms:['الأصدقاء','Friends'],todayT:['اليوم','Today'],netPill:['عبر الشبكة','Online'],
+  nPlay:['الألعاب','Games'],nRooms:['الأصدقاء','Friends'],todayT:['اليوم','Today'],netPill:['عبر الشبكة','Online'],newPill:['جديد','New'],
   roomsS2:['افتح غرفة، وأرسل رابطها إلى أصدقائك، ويلعب كلٌّ من هاتفه.','Open a room, send the link to your friends, and everyone plays on their own phone.'],
   tMini:['متقاطعة مصغّرة','Mini crossword'],tMiniS:['شبكة ٥×٥ في دقيقة أو دقيقتين','A 5×5 grid, a minute or two'],tLad:['سلّم اليوم','Ladder of the day'],tLadS:['خمسة حروف، مستوى صعب','Five letters, hard'],tWord:['كلمة اليوم','Word of the day'],tWordS:['كلمة واحدة للجميع كل يوم','One word for everyone, every day'],
   tSudD:['سودوكو اليوم','Sudoku of the day'],tSudDS:['ثلاثة ألغاز: سهل ومتوسط وصعب','Three puzzles: easy, medium, hard'],tSolved:['المحلول: ','Solved '],tSud:['سودوكو مفتوح','Open sudoku'],tSudS:['لغزك الذي لم يكتمل','Your unfinished puzzle'],tBal:['بلوت','Baloot'],tUs:['لنا ','Us '],tThem:[' · لهم ',' · Them '],tStart:['ابدأ','Start'],tGo:['تابع','Continue'],tDone:['أنهيتها ✓','Done ✓'],tUpTo:['حتى ','Up to '],tIn:['أنهيتها في ','Done in '],tHard:['جرّب الآن المستوى الصعب','Now try the hard one'],
@@ -390,7 +390,10 @@ const DESC_AR={'صن وحكم، مشاريع وقفط، وحساب على أصو
   'أدوار سرية، ليل ونهار، ونقاش وتصويت. الجوال يوزّع الأدوار ويكون هو الراوي. من 5 إلى 16 لاعب.':'أدوار سرية، وليل ونهار، ونقاش وتصويت. يوزّع الجوال الأدوار ويروي الأحداث. من 5 إلى 16 لاعبًا.',
   'علامات زاوية ووسط، تلوين الخانات، وثلاث مستويات. الصعب يحتاج تفكير فعلًا.':'علامات في الزوايا والوسط، وتلوين للخانات، وثلاثة مستويات. الصعب يحتاج إلى تفكير حقيقي.',
   'اسحب لفوق وارمِ. ثنائيات وثلاثيات من مسافات تتغير، وثلاث متتالية تولّعك.':'اسحب إلى الأعلى وارمِ. رميات ثنائية وثلاثية من مسافات متغيّرة، وثلاث متتالية تشعل حماسك.'};
-const fixSite=c=>{for(const g of c&&c.games||[])g.desc=DESC_AR[g.desc]||g.desc;return c};
+/* games added by the code: shown until the admin saves his own list once (then the list, "seen" with it, decides), and marked new until the date */
+const ADDED=[{id:'billiard',name:'بلياردو',name_en:'Billiards',desc:'ثماني كرات بحركة واقعية. العب ضد الكمبيوتر، أو مع صديقك عبر الشبكة.',desc_en:'8-ball with lifelike movement. Play the computer, or a friend online.',path:'billiard/',online:true,img:''}],NEW_TILL={billiard:'2027-01-28'};
+const isNew=id=>NEW_TILL[id]&&Date.now()<Date.parse(NEW_TILL[id]);
+const fixSite=c=>{if(c&&c.games)for(const a of ADDED)if(!(c.seen||[]).includes(a.id)&&!c.games.some(g=>g.id===a.id))c.games.unshift({...a});for(const g of c&&c.games||[])g.desc=DESC_AR[g.desc]||g.desc;return c};
 /* a game's name / description in the chosen language. With no English written yet, a known game uses its own English name */
 const KNOWN_EN={},AR_EN={'ألعابي':'My games','صندوق الاستثمارات الخاصة':'Private Investment Fund'};
 const gTx=(g,k)=>{if(LANG!=='en')return g[k]||'';return g[k+'_en']||(KNOWN_EN[g.id]||{})[k]||AR_EN[g[k]]||g[k]||''};
@@ -403,7 +406,7 @@ const lum=c=>{const v=parseInt(c.slice(1),16);return(.299*(v>>16)+.587*(v>>8&255
 const mix=(a,b,t)=>{const A=parseInt(a.slice(1),16),B=parseInt(b.slice(1),16),f=(x,y)=>Math.round(x+(y-x)*t);return'#'+[f(A>>16,B>>16),f(A>>8&255,B>>8&255),f(A&255,B&255)].map(x=>x.toString(16).padStart(2,'0')).join('')};
 const pick=(c,k,d)=>hexOk(c)&&!OLD_DEF[k].includes(c.toLowerCase())?c:d;
 const BRAND={accent:'#C9A227',bg:'#EFE6D2',card:'#FAF6EC'};
-const GAME_LOGO={baloot:1,kalima:1,kalak:1,mafia:1,sudoku:1,hoops:1};const logoOf=id=>GAME_LOGO[id]?'brand/games/'+id+'.svg':'';
+const GAME_LOGO={baloot:1,kalima:1,kalak:1,mafia:1,sudoku:1,hoops:1,billiard:1};const logoOf=id=>GAME_LOGO[id]?'brand/games/'+id+'.svg':'';
 function applyLang(){document.documentElement.lang=LANG;document.documentElement.dir=LANG==='ar'?'rtl':'ltr';
   for(const el of document.querySelectorAll('[data-t]'))el.textContent=T(el.dataset.t);
   for(const el of document.querySelectorAll('[data-tp]'))el.placeholder=T(el.dataset.tp);
@@ -416,7 +419,7 @@ function paint(){const c=site||{},R_=document.documentElement.style;const acc=pi
   R_.setProperty('--bgInk',bgDk?'#EFE6D2':'#141414');R_.setProperty('--bgMute',bgDk?'#A8A08F':'#5E574B');R_.setProperty('--accInk',lum(acc)>.5?'#141414':'#FFFFFF');
   document.documentElement.style.colorScheme=dk?'dark':'light';
   const ttl=LANG==='en'?(c.title_en||AR_EN[c.title]||(/[\u0600-\u06FF]/.test(c.title||'')?'My games':c.title)||'My games'):(c.title||T('myGames'));$('title').textContent=ttl;$('brandBig').innerHTML=LANG==='en'?'Private<b>IF</b>':'الصندوق';document.title=(LANG==='en'?'PrivateIF':'الصندوق')+' · '+ttl;
-  $('games').innerHTML=(c.games||[]).map(g=>{const pic=g.img||'',lg=logoOf(g.id);return`<a class="game" href="${esc(g.path)}"><div class="pic">${pic?`<img src="${esc(pic)}" alt="">`:lg?`<img class="glogo" src="${lg}" alt="">`:`<span class="gl" aria-hidden="true">${esc(initial(gTx(g,'name')))}</span>`}${g.online||ONLINE_IDS.includes(g.id)?`<span class="pill">${T('netPill')}</span>`:''}</div><div class="gb"><b>${esc(gTx(g,'name'))}</b><span>${esc(gTx(g,'desc'))}</span></div></a>`}).join('');
+  $('games').innerHTML=(c.games||[]).map(g=>{const pic=g.img||'',lg=logoOf(g.id);return`<a class="game" href="${esc(g.path)}"><div class="pic">${pic?`<img src="${esc(pic)}" alt="">`:lg?`<img class="glogo" src="${lg}" alt="">`:`<span class="gl" aria-hidden="true">${esc(initial(gTx(g,'name')))}</span>`}${g.online||ONLINE_IDS.includes(g.id)?`<span class="pill">${T('netPill')}</span>`:''}${isNew(g.id)?`<span class="pill new">${T('newPill')}</span>`:''}</div><div class="gb"><b>${esc(gTx(g,'name'))}</b><span>${esc(gTx(g,'desc'))}</span></div></a>`}).join('');
   drawToday();
   drawOnl()}
 /* today: the daily puzzles and what was left unfinished, read from the games' own saves in this browser */
@@ -547,7 +550,7 @@ function drawAG(open){const inp=(i,k,v,tp,dir,w)=>`<label class="f${w?' w':''}">
   for(const el of $('aGames').querySelectorAll('input'))el.oninput=el.onchange=()=>{const g=AG[+el.dataset.i];g[el.dataset.k]=el.type==='checkbox'?el.checked:el.value};
   for(const b of $('aGames').querySelectorAll('[data-del]'))b.onclick=()=>{const i=+b.dataset.del;if(!confirm(T('gDelQ')+(gTx(AG[i],'name')||T('gNew'))))return;AG.splice(i,1);drawAG(-1)}}
 $('aAdd').onclick=()=>{AG.push({id:'',name:'',name_en:'',desc:'',desc_en:'',path:'',img:'',online:false});drawAG(AG.length-1)};
-for(const b of document.querySelectorAll('[data-save]'))b.onclick=async()=>{const E=b.parentNode.querySelector('.err');E.textContent='';E.classList.remove('ok');try{if(!site){site=fixSite(await GameNet.site(S));paint();adminFill();return}site=fixSite(await acc.setSite({title:$('aTitle').value,title_en:$('aTitleEn').value,accent:$('aAcc').value,bg:$('aBg').value,card:$('aCard').value,games:AG}));paint();adminFill();E.textContent=T('saved');E.classList.add('ok')}catch(e){E.textContent=msgOf(e)}};
+for(const b of document.querySelectorAll('[data-save]'))b.onclick=async()=>{const E=b.parentNode.querySelector('.err');E.textContent='';E.classList.remove('ok');try{if(!site){site=fixSite(await GameNet.site(S));paint();adminFill();return}site=fixSite(await acc.setSite({title:$('aTitle').value,title_en:$('aTitleEn').value,accent:$('aAcc').value,bg:$('aBg').value,card:$('aCard').value,games:AG,seen:ADDED.map(a=>a.id)}));paint();adminFill();E.textContent=T('saved');E.classList.add('ok')}catch(e){E.textContent=msgOf(e)}};
 // friends
 const fmtH=s=>{s=+s||0;const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return LANG==='ar'?(h?h+' س ':'')+m+' د':(h?h+'h ':'')+m+'m'};
 const gName=id=>{const g=((site&&site.games)||[]).find(x=>x.id===id);return g?gTx(g,'name'):id};

@@ -74,6 +74,8 @@
     try { return localStorage.getItem(NAME_KEY) || ""; } catch (e) { return ""; }
   }
   function keepName(n) { try { localStorage.setItem(NAME_KEY, n); } catch (e) {} }
+  // the name used in each room, so a player who reloads the page gets his own seat back
+  const seatKey = c => "pif-seat:" + c, seatName = c => { try { return sessionStorage.getItem(seatKey(c)) || ""; } catch (e) { return ""; } };
   const codeFromLink = () => (new URLSearchParams(location.search).get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   function dropLink() { if (/[?&](room|online)=/.test(location.search)) history.replaceState(null, "", location.pathname); }
   const linkOf = code => location.origin + location.pathname + "?room=" + code;
@@ -99,7 +101,7 @@
       $("#jn").onclick = () => { const n = name(), c = $("#cd").value.trim().toUpperCase(); if (!n) return; if (c.length < 4) { $("#err").textContent = "اكتب رمز الغرفة."; return; } connect(n, c); };
       $("#cd").onkeydown = e => { if (e.key === "Enter") $("#jn").click(); };
       $("#bk").onclick = back;
-      if (codeIn && myName()) connect(myName(), codeIn);
+      const nm = codeIn && (seatName(codeIn) || myName()); if (nm) connect(nm, codeIn);
     }
 
     async function connect(name, code) {
@@ -113,6 +115,7 @@
         if ($("#err")) $("#err").textContent = /full/i.test(m) ? "الغرفة ممتلئة." : /exist|not found|no such|closed/i.test(m) || code ? "لم نجد غرفة بهذا الرمز." : "تعذّر الاتصال. حاول مرة أخرى.";
         return;
       }
+      try { sessionStorage.setItem(seatKey(room.code), name); } catch (e) {}
       if (room.state.started) { // the game is already on: wait for the host to send us our screen
         return begin(room.state.started);
       }
