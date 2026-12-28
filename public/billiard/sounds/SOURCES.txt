@@ -1,7 +1,0 @@
-Real recordings from freesound.org, all under Creative Commons 0 (public domain), cut to single hits:
-cue1, cue2, ball1  SPRTIndor_Billiards Cue Strike x 3, harrisonlace   https://freesound.org/people/harrisonlace/sounds/886454/
-ball2              Pool Ball Strike, ChloePieterse                    https://freesound.org/people/ChloePieterse/sounds/763603/
-ball3              billiard ball clack, Za-Games                      https://freesound.org/people/Za-Games/sounds/539854/
-rail               pool-ball-bounce-off-rail, mccarthy@bedmas.com     https://freesound.org/people/mccarthy@bedmas.com/sounds/42364/
-pocket             B_1 pool ball falling, Yarmonics                   https://freesound.org/people/Yarmonics/sounds/441857/
-break              pool_break, reg7783                                https://freesound.org/people/reg7783/sounds/204187/

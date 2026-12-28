@@ -1,0 +1,10 @@
+{
+  "NAME": "الصندوق",
+  "NAME_EN": "PrivateIF",
+  "NAME_EN_HTML": "Private<b>IF</b>",
+  "TITLE": "صندوق الاستثمارات الخاصة",
+  "TITLE_EN": "Private Investment Fund",
+  "ICON": "brand/privateif-favicon.svg?v=2",
+  "WORKER": "privateif",
+  "colors": {}
+}

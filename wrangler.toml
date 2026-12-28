@@ -1,5 +1,5 @@
 name = "privateif"
-main = "src/index.js"
+main = "dist/src/index.js"
 compatibility_date = "2025-06-01"
 
 # the site's own domain (and www); the old workers.dev address keeps working too
@@ -8,6 +8,11 @@ routes = [
   { pattern = "privateif.site", custom_domain = true },
   { pattern = "www.privateif.site", custom_domain = true },
 ]
+
+# the games and the server come from the shared repository (games.json says which version); build.mjs joins them with this site's own files
+[build]
+command = "node build.mjs"
+watch_dir = ["public", "../websiteGames-Common/public", "../websiteGames-Common/src"]
 
 # One Durable Object per room, one per game for the public room list.
 # SQLite-backed classes are the ones allowed on Cloudflare's free plan.
@@ -50,7 +55,7 @@ ALLOWED_ORIGINS = "*"
 # the repository the admin saves to (the key itself, GITHUB_TOKEN, stays a Secret in Cloudflare)
 GITHUB_REPO = "AKhWorkshop/PrivateIF"
 
-# Game files (public/<game>/) are served by this same Worker; any path that
+# Game files are served by this same Worker; any path that
 # is not a file goes to src/index.js (rooms, accounts, saves).
 [assets]
-directory = "./public"
+directory = "./dist/public"
