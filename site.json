@@ -4,6 +4,12 @@
   "NAME_EN_HTML": "Private<b>IF</b>",
   "TITLE": "صندوق الاستثمارات الخاصة",
   "TITLE_EN": "Private Investment Fund",
+  "SHELF": "محفظتك",
+  "SHELF_EN": "Your portfolio",
+  "ADMIN": "مجلس الإدارة",
+  "ADMIN_EN": "The board",
+  "GOLD": "ذهبي",
+  "DARK": "فحمي",
   "ICON": "brand/privateif-favicon.svg?v=2",
   "WORKER": "privateif",
   "colors": {}
