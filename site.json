@@ -12,5 +12,10 @@
   "DARK": "فحمي",
   "ICON": "brand/privateif-favicon.svg?v=2",
   "WORKER": "privateif",
+  "IVORY": "عاجي",
+  "BG": "#EFE6D2",
+  "CARD": "#FAF6EC",
+  "OLD": "",
+  "SCHEME": "",
   "colors": {}
 }
