@@ -54,6 +54,8 @@ new_sqlite_classes = ["Social"]
 ALLOWED_ORIGINS = "*"
 # the repository the admin saves to (the key itself, GITHUB_TOKEN, stays a Secret in Cloudflare)
 GITHUB_REPO = "AKhWorkshop/PrivateIF"
+# the other site that shares the admin's changes to Habda's questions (each site asks the other for its changes)
+BANK_PEER = "https://familia.beauty"
 
 # Game files are served by this same Worker; any path that
 # is not a file goes to src/index.js (rooms, accounts, saves).
